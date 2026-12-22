@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Task Progress Dashboard — Interactive demo · Kyle Bonachita</title>
+<meta name="description" content="Interactive recreation of the NVIDIA task progress dashboard: targets, LI 1/LI 2 progress, session episode integrity and an output calculator. Sample data only.">
+<link rel="icon" href="../../assets/favicon.svg">
+<link rel="stylesheet" href="../shared/kit.css">
+<style>
+  :root { --nv:#76b900; --nv2:#5f9600; --bg:#f4f4f4; --card:#fff; --text:#2b2f33; --muted:#6b7280; --line:#e5e7eb; }
+  * { box-sizing:border-box; } html, body { margin:0; } [hidden] { display:none !important; }
+  body { min-height:100vh; font-family:"Segoe UI", system-ui, -apple-system, sans-serif; color:var(--text); background:var(--bg); }
+  nav.top { position:sticky; top:0; z-index:20; display:flex; align-items:center; gap:18px; padding:0 20px; height:64px; color:#fff; background:#1a1a1a; box-shadow:0 2px 10px rgba(0,0,0,.25); }
+  .logo { padding:6px 9px; font-weight:800; color:#fff; background:var(--nv); border-radius:4px; } .brand { font-weight:700; font-size:16px; }
+  .links { display:flex; gap:4px; margin-left:auto; } .links button { padding:8px 14px; font:inherit; font-size:14px; color:#e5e5e5; cursor:pointer; background:transparent; border:0; border-radius:6px; } .links button.on, .links button:hover { color:#fff; background:#2e2e2e; }
+  .user { padding:7px 12px; font-size:12.5px; color:#ddd; background:#2e2e2e; border-radius:6px; }
+  main { max-width:1180px; margin:0 auto; padding:26px 20px 70px; }
+  h1 { margin:6px 0 18px; font-size:28px; } .lead { margin:-10px 0 18px; color:var(--muted); }
+  .kpis { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:12px; margin-bottom:20px; }
+  .kpi { padding:16px; background:var(--card); border-radius:10px; box-shadow:0 2px 10px rgba(0,0,0,.06); border-top:3px solid var(--nv); } .kpi span { font-size:12px; color:var(--muted); } .kpi b { display:block; margin-top:4px; font-size:24px; }
+  .card { padding:18px 20px; margin-bottom:20px; background:var(--card); border-radius:10px; box-shadow:0 2px 10px rgba(0,0,0,.06); }
+  .card h2 { margin:0 0 14px; padding-bottom:10px; font-size:18px; border-bottom:2px solid var(--nv); }
+  .chart { min-height:240px; }
+  table { width:100%; border-collapse:collapse; } th, td { padding:10px 12px; text-align:left; border-bottom:1px solid var(--line); font-size:14px; } th { font-size:12px; font-weight:700; color:var(--muted); background:#fafafa; text-transform:uppercase; letter-spacing:.04em; }
+  .prog { position:relative; height:18px; min-width:120px; overflow:hidden; background:#e9ecef; border-radius:999px; } .prog i { display:block; height:100%; background:linear-gradient(90deg,var(--nv2),var(--nv)); } .prog span { position:absolute; inset:0; display:grid; place-items:center; font-size:11px; font-weight:700; color:#1d2a0c; }
+  .st { padding:3px 9px; font-size:12px; font-weight:700; border-radius:999px; } .s-Active { color:#3d6b00; background:#e8f5d0; } .s-Completed { color:#1e40af; background:#dbeafe; } .s-Inactive { color:#6b7280; background:#f3f4f6; }
+  .btn { padding:8px 14px; font:inherit; font-weight:600; color:#fff; cursor:pointer; background:var(--nv); border:0; border-radius:6px; } .btn.ghost { color:var(--text); background:#eef0f2; } .btn.sm { padding:5px 10px; font-size:12.5px; }
+  .tabs { display:flex; gap:8px; margin-bottom:14px; } .tabs button { padding:9px 14px; font:inherit; font-weight:600; cursor:pointer; background:#eef0f2; border:0; border-radius:8px; } .tabs button.on { color:#fff; background:var(--nv); }
+  .lis { display:grid; grid-template-columns:1fr 1fr; gap:16px; } .li { padding:14px; background:#fafcf6; border:1px solid #dfeccb; border-radius:10px; } .li h3 { margin:0 0 6px; } .li p { margin:0 0 10px; color:var(--muted); font-size:13.5px; }
+  .form { max-width:700px; margin:0 auto; } .field { display:grid; gap:6px; margin-bottom:14px; } .field label { font-size:13.5px; font-weight:700; } .field small { color:var(--muted); font-style:italic; }
+  select, input { height:44px; padding:0 12px; font:inherit; color:var(--text); background:#fff; border:1px solid #cfd4da; border-radius:8px; } select:focus, input:focus { outline:2px solid rgba(118,185,0,.4); border-color:var(--nv); }
+  .res { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; } .res div { padding:14px; text-align:center; background:#f7fbef; border:1px solid #dfeccb; border-radius:10px; } .res b { display:block; font-size:26px; color:#3d6b00; } .res span { color:var(--muted); font-size:13px; }
+  .total { margin-top:14px; padding:16px; text-align:center; color:#fff; background:linear-gradient(135deg,#5f9600,#76b900); border-radius:10px; } .total b { font-size:30px; }
+  dialog { width:min(680px,94vw); padding:0; border:0; border-radius:12px; box-shadow:0 30px 80px rgba(0,0,0,.35); } dialog::backdrop { background:rgba(0,0,0,.45); } .dh { display:flex; justify-content:space-between; align-items:center; padding:14px 18px; color:#fff; background:#1a1a1a; } .db { padding:16px 18px 18px; }
+  .integrity { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; margin-bottom:12px; } .integrity div { padding:10px; text-align:center; background:#f8f9fa; border-radius:8px; } .integrity b { display:block; font-size:20px; } .bad { color:#b91c1c; } .good { color:#3d6b00; }
+  @media (max-width: 960px) { .kpis { grid-template-columns:repeat(2,1fr); } .lis, .res, .integrity { grid-template-columns:1fr 1fr; } .links button { padding:8px; font-size:12.5px; } .brand, .user { display:none; } }
+</style>
+</head>
+<body data-demo="task-dashboard" data-app="NVIDIA Task Dashboard">
+<nav class="top"><span class="logo">TD</span><span class="brand">NVIDIA - Task Ops</span><div class="links"><button data-p="dash" class="on">📊 Dashboard</button><button data-p="tasks">📋 Tasks</button><button data-p="sessions">🗂️ Sessions</button><button data-p="calc">🧮 Calculator</button></div><span class="user">Lead · demo</span></nav>
+<main id="main"></main>
+<dialog id="dlg"><div class="dh"><b id="dt"></b><button class="btn sm ghost" id="dc">Close</button></div><div class="db" id="db"></div></dialog>
+
+<script src="../shared/kit.js"></script>
+<script>
+const { $, $$, esc, toast, rng, pick, int, fmtDate, human } = Kit;
+const r = rng(14);
+const TASKS = [
+  ["stack_unstack_cups", "use both hands to stack the cups", "use both hands to unstack the cups"],
+  ["open_close_drawer", "open the drawer with the right hand", "close the drawer with the right hand"],
+  ["fold_unfold_towel", "fold the towel in half", "unfold the towel flat"],
+  ["pack_unpack_lunchbox", "pack the containers into the lunchbox", "unpack the containers from the lunchbox"],
+  ["plug_unplug_charger", "plug the charger into the power strip", "unplug the charger from the power strip"],
+  ["load_unload_dish_rack", "load the plates into the rack", "unload the plates from the rack"],
+  ["zip_unzip_pouch", "zip the pouch closed", "unzip the pouch"],
+  ["hang_unhang_shirt", "hang the shirt on the hanger", "take the shirt off the hanger"],
+].map(([name, li1, li2], i) => { const target = pick([800, 1000, 1200, 1500], r); const status = i === 5 ? "Completed" : i === 7 ? "Inactive" : "Active"; const pct = status === "Completed" ? 1 : status === "Inactive" ? .18 : .25 + r() * .6; const c1 = Math.round((target / 2) * Math.min(1, pct + (r() - .5) * .1)), c2 = Math.round((target / 2) * Math.min(1, pct - .04)); return { name, li1, li2, target, c1: status === "Completed" ? target / 2 : c1, c2: status === "Completed" ? target / 2 : c2, status }; });
+const OPS = ["andrea_santos", "paolo_reyes", "mika_delacruz", "kristine_lim", "jerome_bautista", "bea_navarro"];
+const sessions = Array.from({ length: 26 }, (_, i) => { const d = Kit.daysAgo(int(0, 20, r)); d.setHours(int(6, 21, r), int(0, 59, r), int(0, 59, r)); const t = pick(TASKS.filter((x) => x.status !== "Inactive"), r); const eps = int(18, 32, r); const m4 = r() > .8 ? int(1, 3, r) : 0, sa = r() > .88 ? 1 : 0, md = r() > .9 ? 1 : 0; const p = (n) => String(n).padStart(2, "0"); return { id: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}-${p(d.getMinutes())}-${p(d.getSeconds())}`, date: d, op: pick(OPS, r), task: t.name, li: pick(["LI 1", "LI 2"], r), eps, m4, sa, md }; }).sort((a, b) => b.date - a.date);
+let page = "dash", tab = "Active", calcRes = null;
+const collected = (t) => t.c1 + t.c2;
+const pct = (t) => Math.min(100, Math.round((collected(t) / t.target) * 100));
+const progress = (v) => `<div class="prog"><i style="width:${v}%"></i><span>${v}%</span></div>`;
+$$(".links button").forEach((b) => b.addEventListener("click", () => go(b.dataset.p)));
+$("#dc").addEventListener("click", () => $("#dlg").close());
+function go(p, arg) { page = p; $$(".links button").forEach((x) => x.classList.toggle("on", x.dataset.p === (p === "detail" ? "tasks" : p))); ({ dash, tasks, sessions: sessionsPage, calc, detail })[p](arg); window.scrollTo(0, 0); }
+
+function dash() {
+  const active = TASKS.filter((t) => t.status === "Active"), all = TASKS.reduce((s, t) => s + collected(t), 0), tgt = TASKS.reduce((s, t) => s + t.target, 0);
+  $("#main").innerHTML = `<h1>📊 Dashboard Overview</h1><div class="kpis"><div class="kpi"><span>Total Tasks</span><b>${TASKS.length}</b></div><div class="kpi"><span>Active Tasks</span><b>${active.length}</b></div><div class="kpi"><span>Total Collected</span><b>${all.toLocaleString()}</b></div><div class="kpi"><span>Global Target</span><b>${tgt.toLocaleString()}</b></div><div class="kpi"><span>Remaining</span><b>${(tgt - all).toLocaleString()}</b></div><div class="kpi"><span>Completion</span><b>${Math.round((all / tgt) * 100)}%</b></div></div>
+    <section class="card"><h2>📈 Weekly Upload Trends</h2><div class="chart" id="w"></div></section>
+    <section class="card"><h2>📅 Daily Upload Trends (Last 30 Days)</h2><div class="chart" id="d"></div></section>
+    <section class="card"><h2>🏆 Top 5 Active Tasks</h2><table><thead><tr><th>Rank</th><th>Task Name</th><th>Episodes Collected</th><th>Completion %</th><th>Status</th></tr></thead><tbody>${active.sort((a, b) => collected(b) - collected(a)).slice(0, 5).map((t, i) => `<tr><td>${i + 1}</td><td><a href="#" data-t="${t.name}">${t.name}</a></td><td>${collected(t)}</td><td>${progress(pct(t))}</td><td><span class="st s-${t.status}">${t.status}</span></td></tr>`).join("")}</tbody></table></section>`;
+  const rr = rng(2); const weeks = Array.from({ length: 8 }, (_, i) => `W${i + 1}`);
+  Kit.bars($("#w"), { labels: weeks, series: [{ name: "LI 1", color: "#76b900", values: weeks.map(() => int(220, 420, rr)) }, { name: "LI 2", color: "#9bd14b", values: weeks.map(() => int(200, 400, rr)) }], grid: "#eceff1", text: "#6b7280" });
+  const days = Array.from({ length: 30 }, (_, i) => human(Kit.daysAgo(29 - i)));
+  Kit.line($("#d"), { labels: days, series: [{ name: "Episodes", color: "#76b900", values: days.map((_, i) => (new Date(Kit.daysAgo(29 - i)).getDay() % 6 === 0 ? int(10, 40, rr) : int(90, 170, rr))) }], grid: "#eceff1", text: "#6b7280" });
+  $$("[data-t]").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); go("detail", a.dataset.t); }));
+}
+function tasks() {
+  const list = TASKS.filter((t) => t.status === tab);
+  $("#main").innerHTML = `<h1>📋 Task Overview</h1><div class="tabs">${["Active", "Completed", "Inactive"].map((s) => `<button data-s="${s}" class="${s === tab ? "on" : ""}">${s === "Active" ? "✅" : s === "Completed" ? "🏁" : "⏸️"} ${s} Tasks (${TASKS.filter((t) => t.status === s).length})</button>`).join("")}</div>
+    <section class="card" style="overflow:auto"><table><thead><tr><th>Task Name</th><th>LI 1</th><th>LI 2</th><th>Collected</th><th>Target</th><th>Remaining</th><th>Progress</th><th>Status</th><th>Action</th></tr></thead><tbody>${list.map((t) => `<tr><td><b>${t.name}</b></td><td>${t.c1}</td><td>${t.c2}</td><td>${collected(t)}</td><td>${t.target}</td><td>${Math.max(0, t.target - collected(t))}</td><td>${progress(pct(t))}</td><td><span class="st s-${t.status}">${t.status}</span></td><td><button class="btn sm" data-v="${t.name}">View</button></td></tr>`).join("") || `<tr><td colspan="9">No tasks.</td></tr>`}</tbody></table></section>`;
+  $$("[data-s]").forEach((b) => b.addEventListener("click", () => { tab = b.dataset.s; tasks(); }));
+  $$("[data-v]").forEach((b) => b.addEventListener("click", () => go("detail", b.dataset.v)));
+}
+function detail(name) {
+  const t = TASKS.find((x) => x.name === name), half = t.target / 2, s = sessions.filter((x) => x.task === name);
+  const p1 = Math.min(100, Math.round((t.c1 / half) * 100)), p2 = Math.min(100, Math.round((t.c2 / half) * 100));
+  $("#main").innerHTML = `<p><a href="#" id="back">← Back to tasks</a></p><h1>${t.name}</h1><p class="lead">Target ${t.target} episodes · ${t.status}</p>
+    <section class="card"><h2>Overall Progress</h2>${progress(pct(t))}</section>
+    <div class="lis"><div class="li"><h3>📝 LI 1</h3><p>${esc(t.li1)}</p><b>${t.c1}</b> / ${half}${progress(p1)}</div><div class="li"><h3>📝 LI 2</h3><p>${esc(t.li2)}</p><b>${t.c2}</b> / ${half}${progress(p2)}</div></div>
+    <section class="card" style="margin-top:20px"><h2>Sources</h2><table><thead><tr><th>Source</th><th>LI 1</th><th>LI 2</th><th>Total</th></tr></thead><tbody><tr><td>Drive episodes (counted)</td><td>${t.c1}</td><td>${t.c2}</td><td>${collected(t)}</td></tr><tr><td>Output tracker (submitted)</td><td>${t.c1 + 6}</td><td>${t.c2 + 4}</td><td>${collected(t) + 10}</td></tr><tr><td>Difference to check</td><td class="bad">+6</td><td class="bad">+4</td><td class="bad">+10</td></tr></tbody></table></section>
+    <section class="card"><h2>Recent sessions (${s.length})</h2><table><thead><tr><th>Session ID</th><th>Operator</th><th>LI</th><th>Episodes</th><th>Missing</th></tr></thead><tbody>${s.slice(0, 8).map((x) => `<tr><td>${x.id}</td><td>${x.op}</td><td>${x.li}</td><td>${x.eps}</td><td class="${x.m4 + x.sa + x.md ? "bad" : "good"}">${x.m4 + x.sa + x.md || "—"}</td></tr>`).join("")}</tbody></table></section>`;
+  $("#back").addEventListener("click", (e) => { e.preventDefault(); go("tasks"); });
+}
+function sessionsPage() {
+  $("#main").innerHTML = `<h1>🗂️ Sessions</h1><p class="lead">Indexed from the session folders. “Missing” counts episodes without their video, state-action or metadata file.</p><section class="card" style="overflow:auto"><div style="display:flex;justify-content:flex-end;margin-bottom:10px"><button class="btn sm" id="ref">Refresh</button></div><table><thead><tr><th>Session ID</th><th>Date</th><th>Operator</th><th>Task</th><th>LI</th><th>Episodes</th><th>Missing</th><th>Action</th></tr></thead><tbody>${sessions.map((x, i) => `<tr><td>${x.id}</td><td>${human(x.date)}</td><td>${x.op}</td><td>${x.task}</td><td>${x.li}</td><td>${x.eps}</td><td class="${x.m4 + x.sa + x.md ? "bad" : "good"}"><b>${x.m4 + x.sa + x.md || "✔ 0"}</b></td><td><button class="btn sm" data-i="${i}">View</button></td></tr>`).join("")}</tbody></table></section>`;
+  $("#ref").addEventListener("click", () => toast("Sessions index refreshed (sample).", "ok"));
+  $$("[data-i]").forEach((b) => b.addEventListener("click", () => {
+    const x = sessions[+b.dataset.i], bad = x.m4 + x.sa + x.md, list = Array.from({ length: x.eps }, (_, k) => k).filter((k) => k % 7 === 3).slice(0, bad);
+    $("#dt").textContent = `Session ${x.id}`;
+    $("#db").innerHTML = `<p style="margin-top:0">${x.task} · ${x.li} · operator ${x.op}</p><h3 style="margin:0 0 8px">📦 Episode Integrity</h3><div class="integrity"><div><b>${x.eps}</b>Episodes</div><div><b class="good">${x.eps - bad}</b>Complete</div><div><b class="${x.m4 ? "bad" : ""}">${x.m4}</b>Missing MP4</div><div><b class="${x.sa ? "bad" : ""}">${x.sa}</b>Missing state-action</div><div><b class="${x.md ? "bad" : ""}">${x.md}</b>Missing metadata</div></div>${bad ? `<table><thead><tr><th>Episode</th><th>Problem</th></tr></thead><tbody>${list.map((k, j) => `<tr><td>episode_${String(k).padStart(6, "0")}</td><td class="bad">${j < x.m4 ? "video.mp4 missing" : j < x.m4 + x.sa ? "state_action.hdf5 missing" : "metadata.json missing"}</td></tr>`).join("")}</tbody></table>` : `<p class="good"><b>✔ All episodes complete.</b></p>`}`;
+    $("#dlg").showModal();
+  }));
+}
+function calc() {
+  const opts = TASKS.filter((t) => t.status === "Active").map((t) => `<option>${t.name}</option>`).join("");
+  $("#main").innerHTML = `<div class="form"><h1>🧮 Task Output Calculator</h1><p class="lead">Estimate your daily, weekly, and monthly episode output based on task selection and trajectory duration.</p>
+    <section class="card"><h2>🎯 Main Task</h2><div class="field"><label for="mt">Select Main Task</label><select id="mt"><option value="">-- Select main task --</option>${opts}</select><small>Your primary task for data collection</small></div><div class="field"><label for="ml">Main Task LI</label><select id="ml"><option>LI 1</option><option>LI 2</option></select><small id="mld">Select task first to see description</small></div>
+      <h2 style="margin-top:20px">🎯 Secondary Task</h2><div class="field"><label for="st2">Select Secondary Task</label><select id="st2"><option value="">-- Select secondary task --</option>${opts}</select><small>Your alternate task for data collection</small></div><div class="field"><label for="sl">Secondary Task LI</label><select id="sl"><option>LI 1</option><option>LI 2</option></select></div>
+      <h2 style="margin-top:20px">⚙️ Configuration</h2><div class="field"><label for="dur">Trajectory Duration (seconds per episode)</label><input id="dur" type="number" min="5" value="45"></div><div class="field"><label for="hrs">Work Hours per Day</label><input id="hrs" type="number" min="1" max="12" step="0.5" value="7.5"></div>
+      <button class="btn" id="go" style="width:100%;height:46px;font-size:15px">Calculate Output →</button></section>
+    <div id="out"></div></div>`;
+  const desc = () => { const t = TASKS.find((x) => x.name === $("#mt").value); $("#mld").textContent = t ? ($("#ml").value === "LI 1" ? t.li1 : t.li2) : "Select task first to see description"; };
+  $("#mt").addEventListener("change", desc); $("#ml").addEventListener("change", desc);
+  $("#go").addEventListener("click", () => {
+    const mt = $("#mt").value, st = $("#st2").value, dur = +$("#dur").value, hrs = +$("#hrs").value;
+    if (!mt) { toast("Select a main task first.", "warn"); return; } if (!(dur >= 5) || !(hrs > 0)) { toast("Enter a valid duration and work hours.", "warn"); return; }
+    const reset = 15, overhead = .2, effective = hrs * 3600 * (1 - overhead), perEp = dur + reset;
+    const mainShare = st ? .7 : 1, mainDaily = Math.floor((effective * mainShare) / perEp), secDaily = st ? Math.floor((effective * (1 - mainShare)) / perEp) : 0;
+    const row = (name, li, d) => `<h3 style="margin:14px 0 8px">${name} · ${li}</h3><div class="res"><div><b>${d}</b><span>episodes / day</span></div><div><b>${d * 5}</b><span>episodes / week (5 days)</span></div><div><b>${d * 22}</b><span>episodes / month (22 days)</span></div></div>`;
+    $("#out").innerHTML = `<section class="card"><h2>📊 Estimated Output Results</h2>${row(mt, $("#ml").value, mainDaily)}${st ? row(st, $("#sl").value, secDaily) : ""}<div class="total">🎯 Total Combined Output<br><b>${mainDaily + secDaily}</b> episodes / day · ${(mainDaily + secDaily) * 22} / month</div></section>
+      <section class="card"><h2>📋 Calculation Assumptions</h2><ul style="margin:0;padding-left:18px;line-height:1.8"><li>${Math.round(overhead * 100)}% of the shift reserved for setup, breaks and huddles.</li><li>${reset} seconds of reset time between episodes.</li><li>${st ? "70% main task / 30% secondary task time split." : "100% of collection time on the main task."}</li><li>Sample assumptions — the live tool used each task's real average trajectory duration from the tracker.</li></ul></section>`;
+    $("#out").scrollIntoView({ behavior: "smooth" });
+  });
+}
+go("dash");
+</script>
+</body>
+</html>

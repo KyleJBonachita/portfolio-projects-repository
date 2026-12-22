@@ -1,0 +1,12 @@
+{
+  "name": "portfolio-projects-repository",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Directory and interactive demos of the internal tools Kyle Josef Bonachita built for NVIDIA GR00T robotics operations at HCLTech Philippines.",
+  "scripts": {
+    "shots": "node scripts/capture-screenshots.js"
+  },
+  "devDependencies": {
+    "playwright": "1.66.0"
+  }
+}

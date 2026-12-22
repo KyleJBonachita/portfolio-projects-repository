@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Morning Tech Team Reminder (Power Automate) — Interactive demo · Kyle Bonachita</title>
+<meta name="description" content="Interactive simulation of a scheduled Power Automate flow that posts a weekday Adaptive Card reminder in Microsoft Teams, with run history.">
+<link rel="icon" href="../../assets/favicon.svg">
+<link rel="stylesheet" href="../shared/kit.css">
+<style>
+  * { box-sizing:border-box; } html, body { margin:0; }
+  body { min-height:100vh; font-family:"Segoe UI", system-ui, -apple-system, sans-serif; font-size:14px; color:#242424; background:#f5f5f5; }
+  .bar { display:flex; align-items:center; gap:12px; height:48px; padding:0 18px; color:#fff; background:#0f6cbd; } .bar b { font-weight:600; } .bar .sp { flex:1; } .bar small { opacity:.9; }
+  .grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:18px; padding:18px 18px 80px; max-width:1360px; margin:0 auto; }
+  .pane { overflow:hidden; background:#fff; border:1px solid #e0e0e0; border-radius:10px; box-shadow:0 2px 8px rgba(0,0,0,.05); }
+  .ph { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; padding:12px 16px; border-bottom:1px solid #eee; } .ph b { font-size:15px; } .ph small { display:block; color:#616161; }
+  .btn { display:inline-flex; align-items:center; gap:6px; height:32px; padding:0 12px; font:inherit; font-size:13px; font-weight:600; color:#242424; cursor:pointer; background:#fff; border:1px solid #d1d1d1; border-radius:4px; } .btn:hover { background:#f5f5f5; } .btn.pri { color:#fff; background:#0f6cbd; border-color:#0f6cbd; } .btn.pri:hover { background:#115ea3; }
+  .tabs { display:flex; gap:2px; padding:0 16px; border-bottom:1px solid #eee; } .tab { padding:10px 12px; font:inherit; font-weight:600; color:#616161; cursor:pointer; background:none; border:0; border-bottom:2px solid transparent; } .tab.on { color:#0f6cbd; border-bottom-color:#0f6cbd; }
+  .designer { padding:20px 16px 26px; background:#faf9f8; min-height:520px; }
+  .step { position:relative; max-width:520px; margin:0 auto; background:#fff; border:1px solid #e1dfdd; border-radius:6px; box-shadow:0 1px 3px rgba(0,0,0,.08); }
+  .step + .arrow { display:block; width:2px; height:26px; margin:0 auto; background:#a19f9d; position:relative; } .arrow::after { content:""; position:absolute; bottom:-2px; left:-4px; border:5px solid transparent; border-top-color:#a19f9d; }
+  .sh { display:flex; align-items:center; gap:10px; padding:10px 12px; font-weight:600; cursor:pointer; } .ic { width:28px; height:28px; display:grid; place-items:center; color:#fff; border-radius:4px; font-size:14px; } .sh small { margin-left:auto; color:#616161; font-weight:400; }
+  .sb { padding:4px 14px 14px; border-top:1px solid #f0f0f0; } .sb[hidden] { display:none; }
+  .kv { display:grid; grid-template-columns:150px 1fr; gap:8px; align-items:center; margin-top:10px; font-size:13px; } .kv span { color:#616161; }
+  .days { display:flex; flex-wrap:wrap; gap:4px; } .days label { display:inline-flex; align-items:center; gap:4px; padding:3px 7px; font-size:12px; border:1px solid #d1d1d1; border-radius:4px; cursor:pointer; } .days input { margin:0; }
+  input, select { height:30px; padding:0 8px; font:inherit; font-size:13px; border:1px solid #d1d1d1; border-radius:4px; }
+  pre.json { margin:0; padding:14px 16px; max-height:520px; overflow:auto; font:12.5px/1.55 Consolas, monospace; color:#1e1e1e; background:#faf9f8; }
+  table { width:100%; border-collapse:collapse; } th, td { padding:10px 14px; text-align:left; border-bottom:1px solid #f0f0f0; font-size:13px; } th { color:#616161; font-weight:600; }
+  .ok { color:#107c10; font-weight:600; } .fail { color:#c50f1f; font-weight:600; } .skip { color:#8a8886; }
+  /* Teams */
+  .teams { display:flex; flex-direction:column; height:100%; min-height:620px; color:#fff; background:#1f1f1f; }
+  .th { display:flex; align-items:center; gap:10px; padding:12px 16px; background:#292929; border-bottom:1px solid #3d3d3d; } .th .av { width:32px; height:32px; display:grid; place-items:center; font-weight:700; background:#5b5fc7; border-radius:6px; } .th b { display:block; } .th small { color:#adadad; }
+  .feed { flex:1; overflow:auto; padding:16px; } .post { margin-bottom:14px; } .meta { display:flex; align-items:center; gap:8px; margin-bottom:6px; font-size:12px; color:#adadad; } .meta b { color:#fff; font-size:13px; } .bot { width:28px; height:28px; display:grid; place-items:center; font-size:14px; background:#0f6cbd; border-radius:50%; }
+  .ac { max-width:440px; padding:14px 16px; color:#fff; background:#2b2b2b; border:1px solid #3d3d3d; border-left:4px solid #5b5fc7; border-radius:6px; }
+  .ac h4 { margin:0 0 4px; font-size:16px; } .ac p { margin:0 0 10px; color:#d6d6d6; } .facts { display:grid; grid-template-columns:110px 1fr; gap:4px 10px; margin-bottom:12px; font-size:13px; } .facts span { color:#adadad; }
+  .acbtn { width:100%; height:34px; font:inherit; font-weight:600; color:#fff; cursor:pointer; background:#5b5fc7; border:0; border-radius:4px; } .acbtn:hover { background:#4f52b2; }
+  .replies { margin:6px 0 0 36px; font-size:12.5px; color:#d6d6d6; } .replies div { margin-top:4px; } .replies b { color:#fff; }
+  .sys { margin:10px 0; text-align:center; font-size:12px; color:#8a8886; }
+  .clock { display:flex; align-items:center; gap:8px; padding:10px 16px; background:#292929; border-top:1px solid #3d3d3d; font-size:12.5px; color:#d6d6d6; } .clock b { color:#fff; } .clock .sp { flex:1; }
+  .tbtn { height:30px; padding:0 12px; font:inherit; font-size:12.5px; font-weight:600; color:#fff; cursor:pointer; background:#5b5fc7; border:0; border-radius:4px; } .tbtn.alt { background:#3d3d3d; }
+  @media (max-width: 1000px) { .grid { grid-template-columns:1fr; } }
+</style>
+</head>
+<body data-demo="teams-reminder" data-app="Morning Tech Team Reminder">
+<div class="bar"><b>Power Automate</b><small>· My flows › Morning Tech Team Reminder</small><span class="sp"></span><small id="flowState">● On</small></div>
+<div class="grid">
+  <section class="pane">
+    <div class="ph"><div><b>Morning Tech Team Reminder</b><small>Scheduled cloud flow · Owner: Tech Team</small></div><div style="display:flex;gap:6px"><button class="btn" id="toggle">Turn off</button><button class="btn pri" id="test">▶ Test (run now)</button></div></div>
+    <div class="tabs"><button class="tab on" data-t="design">Designer</button><button class="tab" data-t="json">Adaptive Card JSON</button><button class="tab" data-t="history">Run history</button></div>
+    <div id="t-design" class="designer">
+      <div class="step"><div class="sh" data-s="1"><span class="ic" style="background:#1f85ff">◷</span>Recurrence<small>Trigger</small></div><div class="sb" id="s1">
+        <div class="kv"><span>Interval</span><span>1 · Week</span><span>Time zone</span><span>(UTC+08:00) Manila</span><span>On these days</span><div class="days" id="days"></div><span>At these hours</span><input id="hour" type="number" min="0" max="23" value="6" style="width:80px"><span>At these minutes</span><input id="min" type="number" min="0" max="59" value="0" style="width:80px"><span>Preview</span><b id="preview"></b></div></div></div>
+      <span class="arrow"></span>
+      <div class="step"><div class="sh" data-s="2"><span class="ic" style="background:#8764b8">{ }</span>Compose — daily log card<small>Data operation</small></div><div class="sb" id="s2" hidden><div class="kv"><span>Inputs</span><span>Adaptive Card JSON with today's date and the work-log link (see the JSON tab).</span></div></div></div>
+      <span class="arrow"></span>
+      <div class="step"><div class="sh" data-s="3"><span class="ic" style="background:#5b5fc7">T</span>Post card in a chat or channel<small>Microsoft Teams</small></div><div class="sb" id="s3" hidden><div class="kv"><span>Post as</span><span>Flow bot</span><span>Post in</span><span>Channel</span><span>Team</span><span>Tech Team (sample)</span><span>Channel</span><span>Daily Log</span><span>Adaptive Card</span><span>Outputs of “Compose”</span></div></div></div>
+    </div>
+    <div id="t-json" hidden><pre class="json" id="json"></pre></div>
+    <div id="t-history" hidden><table><thead><tr><th>Start</th><th>Duration</th><th>Trigger</th><th>Status</th></tr></thead><tbody id="runs"></tbody></table><p style="padding:0 14px 14px;color:#616161;font-size:12.5px">Failed runs show the failing step and can be resubmitted from here.</p></div>
+  </section>
+
+  <section class="pane teams">
+    <div class="th"><span class="av">TT</span><span><b>Tech Team › Daily Log</b><small>Microsoft Teams · channel (simulated)</small></span></div>
+    <div class="feed" id="feed"></div>
+    <div class="clock"><span>Virtual clock: <b id="clock"></b></span><span class="sp"></span><button class="tbtn alt" id="fail">Simulate outage</button><button class="tbtn" id="next">Next 6:00 AM</button></div>
+  </section>
+</div>
+<script src="../shared/kit.js"></script>
+<script>
+const { $, $$, esc, toast, sleep } = Kit;
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+let on = true, failNext = false, runs = [], clock = new Date(); clock.setHours(5, 58, 0, 0);
+const sel = new Set([1, 2, 3, 4, 5]);
+$("#days").innerHTML = DAYS.map((d, i) => `<label><input type="checkbox" data-d="${i}" ${sel.has(i) ? "checked" : ""}>${d}</label>`).join("");
+$$("[data-d]").forEach((c) => c.addEventListener("change", () => { c.checked ? sel.add(+c.dataset.d) : sel.delete(+c.dataset.d); preview(); }));
+$("#hour").addEventListener("input", preview); $("#min").addEventListener("input", preview);
+function preview() { $("#preview").textContent = `Runs at ${String($("#hour").value).padStart(2, "0")}:${String($("#min").value).padStart(2, "0")} every ${[...sel].sort().map((d) => DAYS[d]).join(", ") || "— (no days selected)"}`; $("#json").textContent = JSON.stringify(card(clock), null, 2); }
+$$(".sh").forEach((h) => h.addEventListener("click", () => { const b = $("#s" + h.dataset.s); b.hidden = !b.hidden; }));
+$$(".tab").forEach((t) => t.addEventListener("click", () => { $$(".tab").forEach((x) => x.classList.toggle("on", x === t)); ["design", "json", "history"].forEach((k) => ($("#t-" + k).hidden = k !== t.dataset.t)); }));
+function card(d) {
+  return { type: "AdaptiveCard", $schema: "http://adaptivecards.io/schemas/adaptive-card.json", version: "1.4", body: [
+    { type: "TextBlock", text: "Good morning, Tech Team!", weight: "Bolder", size: "Medium" },
+    { type: "TextBlock", text: "Please log today's work before the end of your shift.", wrap: true },
+    { type: "FactSet", facts: [{ title: "Date", value: d.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }) }, { title: "Log by", value: "End of shift" }, { title: "Where", value: "Daily work log" }] } ],
+    actions: [{ type: "Action.OpenUrl", title: "Open the daily work log", url: "https://example.com/daily-log" }] };
+}
+function post(d) {
+  const c = card(d), facts = c.body[2].facts;
+  const el = document.createElement("div"); el.className = "post";
+  el.innerHTML = `<div class="meta"><span class="bot">W</span><b>Workflows (Flow bot)</b><span>${d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })} ${d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span></div>
+    <div class="ac"><h4>${esc(c.body[0].text)}</h4><p>${esc(c.body[1].text)}</p><div class="facts">${facts.map((f) => `<span>${f.title}</span><b>${esc(f.value)}</b>`).join("")}</div><button class="acbtn">${c.actions[0].title}</button></div><div class="replies"></div>`;
+  $("#feed").appendChild(el); $("#feed").scrollTop = 1e9;
+  el.querySelector(".acbtn").addEventListener("click", () => toast("In Teams this opens the team's daily work log (link set in the card).", "info", 4000));
+  const names = ["Jordan", "Rina", "Marco"]; names.forEach((n, i) => setTimeout(() => { el.querySelector(".replies").insertAdjacentHTML("beforeend", `<div><b>${n}</b> · logged</div>`); $("#feed").scrollTop = 1e9; }, 900 + i * 700));
+}
+function sysMsg(t) { $("#feed").insertAdjacentHTML("beforeend", `<div class="sys">${esc(t)}</div>`); $("#feed").scrollTop = 1e9; }
+function renderClock() { $("#clock").textContent = clock.toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }); }
+function renderRuns() { $("#runs").innerHTML = runs.slice().reverse().map((r) => `<tr><td>${r.at.toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</td><td>${r.dur}</td><td>${r.trigger}</td><td class="${r.cls}">${r.status}${r.retry ? ` <button class="btn" data-re="${runs.indexOf(r)}" style="height:24px;margin-left:6px">Resubmit</button>` : ""}</td></tr>`).join("") || `<tr><td colspan="4" class="skip">No runs yet.</td></tr>`;
+  $$("[data-re]").forEach((b) => b.addEventListener("click", async () => { const r = runs[+b.dataset.re]; r.retry = false; r.status = "Failed (resubmitted)"; await run("Resubmit", new Date(clock)); })); }
+async function run(trigger, at) {
+  if (failNext) { failNext = false; runs.push({ at, dur: "2s", trigger, status: "Failed — Teams: 503 Service Unavailable", cls: "fail", retry: true }); sysMsg(`${at.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} — no post: the Teams step failed (see run history)`); toast("Run failed at “Post card”. Open Run history to resubmit.", "err", 4500); renderRuns(); return; }
+  await sleep(350); post(at); runs.push({ at, dur: `${(1 + Math.random() * 2).toFixed(1)}s`, trigger, status: "Succeeded", cls: "ok" }); renderRuns();
+}
+$("#test").addEventListener("click", () => { if (!on) { toast("The flow is turned off.", "warn"); return; } run("Manual test", new Date(clock)); });
+$("#next").addEventListener("click", async () => {
+  const h = +$("#hour").value, m = +$("#min").value;
+  let d = new Date(clock); d.setDate(d.getDate() + (d.getHours() * 60 + d.getMinutes() >= h * 60 + m ? 1 : 0)); d.setHours(h, m, 0, 0);
+  let guard = 0;
+  while (!sel.has(d.getDay()) && guard++ < 7) { sysMsg(`${DAYS[d.getDay()]} ${d.toLocaleDateString(undefined, { month: "short", day: "numeric" })} — no run (not a selected day)`); runs.push({ at: new Date(d), dur: "—", trigger: "Recurrence", status: "Skipped (schedule)", cls: "skip" }); d.setDate(d.getDate() + 1); }
+  clock = d; renderClock();
+  if (!on) { sysMsg("Flow is off — nothing posted."); renderRuns(); return; }
+  if (!sel.size) { toast("No days selected in the Recurrence trigger.", "warn"); return; }
+  await run("Recurrence", new Date(d));
+});
+$("#fail").addEventListener("click", () => { failNext = true; toast("The next run will fail at the Teams step, so you can see it in run history.", "info", 4200); });
+$("#toggle").addEventListener("click", () => { on = !on; $("#toggle").textContent = on ? "Turn off" : "Turn on"; $("#flowState").textContent = on ? "● On" : "○ Off"; });
+preview(); renderClock(); renderRuns();
+sysMsg("Channel created for daily work-log reminders (sample).");
+(async () => { const d = new Date(clock); d.setDate(d.getDate() - 1); while (!sel.has(d.getDay())) d.setDate(d.getDate() - 1); d.setHours(6, 0, 0, 0); post(d); runs.push({ at: d, dur: "1.6s", trigger: "Recurrence", status: "Succeeded", cls: "ok" }); renderRuns(); })();
+</script>
+</body>
+</html>

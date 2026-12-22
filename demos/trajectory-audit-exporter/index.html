@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trajectory Audit Exporter — Interactive demo · Kyle Bonachita</title>
+<meta name="description" content="Interactive recreation of the Trajectory Audit Exporter: verified folder scans, duplicate-safe audit rows and reserve-then-write uploads for concurrent QA auditors. Simulated Drive and sheet.">
+<link rel="icon" href="../../assets/favicon.svg">
+<link rel="stylesheet" href="../shared/kit.css">
+<style>
+  :root { --bg:#edf2f6; --surface:#fff; --soft:#f6f8fa; --line:#d8e0ea; --line2:#b8c5d1; --text:#132238; --muted:#607086; --navy:#10283f; --navy2:#193750; --accent:#087669; --accent-soft:#e6f4f2; --blue:#2f67a5; --success:#087a4b; --danger:#b42318; --warning:#a15c05; }
+  * { box-sizing:border-box; } html, body { margin:0; } [hidden] { display:none !important; }
+  body { min-height:100vh; font-family: Inter, ui-sans-serif, -apple-system, "Segoe UI", sans-serif; font-size:14px; color:var(--text); background:linear-gradient(180deg,#e9eff5,#f4f7fa); }
+  .wrap { max-width:1200px; margin:0 auto; padding:20px 18px 80px; }
+  .hero { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:14px; padding:20px 22px; color:#fff; background:linear-gradient(135deg,var(--navy),var(--navy2)); border-radius:16px; box-shadow:0 14px 36px rgba(16,40,63,.18); }
+  .hero .l { display:flex; align-items:center; gap:14px; } .qa { width:50px; height:50px; display:grid; place-items:center; font-weight:800; color:#fff; background:linear-gradient(145deg,#12a493,#087669); border-radius:12px; border:1px solid rgba(255,255,255,.25); }
+  .eyebrow { margin:0; font-size:10.5px; font-weight:800; letter-spacing:.16em; color:#7fe0d2; text-transform:uppercase; } .hero h1 { margin:2px 0; font-size:24px; } .hero small { color:#c5d4e3; }
+  .ready { padding:6px 12px; font-size:11px; font-weight:800; letter-spacing:.06em; border:1px solid rgba(255,255,255,.35); border-radius:999px; }
+  .btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; height:40px; padding:0 16px; font:inherit; font-weight:700; color:var(--text); cursor:pointer; background:var(--surface); border:1px solid var(--line2); border-radius:9px; } .btn:disabled { opacity:.5; cursor:not-allowed; }
+  .btn.pri { color:#fff; background:linear-gradient(145deg,#12a493,#087669); border-color:transparent; } .btn.sm { height:32px; padding:0 11px; font-size:12.5px; }
+  .feat { display:flex; flex-wrap:wrap; justify-content:space-between; gap:10px; margin:12px 4px 14px; font-size:12px; color:var(--muted); } .feat span::before { content:"●"; margin-right:6px; color:var(--accent); } .feat b { color:var(--text); }
+  .cols { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:16px; align-items:start; }
+  .card { background:var(--surface); border:1px solid var(--line); border-radius:14px; box-shadow:0 8px 22px rgba(23,32,51,.06); }
+  .ch { display:flex; gap:12px; padding:16px 18px; border-bottom:1px solid var(--line); } .num { width:28px; height:28px; flex:none; display:grid; place-items:center; font-weight:800; color:#fff; background:var(--navy); border-radius:7px; } .ch b { font-size:16px; } .ch small { display:block; color:var(--muted); }
+  .cb { padding:16px 18px; }
+  .sec { margin:4px 0 10px; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--navy); text-transform:uppercase; }
+  label.f { display:grid; gap:6px; margin-bottom:12px; font-size:13px; font-weight:700; } .q { display:inline-grid; place-items:center; width:16px; height:16px; margin-left:4px; font-size:10px; color:var(--navy); background:#e3ebf3; border-radius:50%; cursor:help; }
+  select, input, textarea { height:40px; padding:0 11px; font:inherit; color:var(--text); background:#fff; border:1px solid var(--line2); border-radius:9px; } textarea { height:82px; padding:9px 11px; resize:vertical; } select:focus, input:focus, textarea:focus { outline:3px solid rgba(8,118,105,.18); border-color:var(--accent); }
+  .g2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  details { border:1px solid var(--line); border-radius:9px; } summary { padding:11px 12px; font-weight:700; cursor:pointer; } .adv { display:grid; grid-template-columns:1fr 1fr; gap:10px; padding:4px 12px 12px; font-size:13px; } .adv label { display:flex; gap:8px; align-items:center; }
+  .dest { padding:14px; color:#fff; background:var(--navy); border-radius:11px; } .dest small { font-size:10.5px; font-weight:800; letter-spacing:.1em; color:#8fb3d4; } .dest b { display:block; margin:4px 0 8px; font-size:15px; } .dest span { display:inline-block; margin:2px 4px 0 0; padding:3px 9px; font-size:11px; color:#d7e4f1; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.15); border-radius:999px; }
+  .prog { margin-top:12px; padding:12px; border:1px solid var(--line); border-radius:11px; } .bar { height:8px; margin:8px 0 6px; overflow:hidden; background:#e7edf3; border-radius:999px; } .bar i { display:block; height:100%; width:0; background:linear-gradient(90deg,#12a493,#087669); transition:width .2s; }
+  .proto { display:flex; gap:10px; margin-top:12px; padding:12px; font-size:12px; color:var(--muted); background:var(--soft); border:1px solid var(--line); border-radius:11px; } .proto b { display:block; color:var(--text); font-size:12.5px; }
+  .recon { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; } .recon div { padding:10px 12px; border:1px solid var(--line); border-radius:10px; } .recon div.ok { background:#f0fbf6; border-color:#b8e6cf; } .recon span { font-size:12px; color:var(--muted); font-weight:600; } .recon b { display:block; margin-top:2px; font-size:20px; } .recon .ok b { color:var(--success); }
+  .tabs { display:flex; flex-wrap:wrap; gap:6px; padding:12px 18px 0; } .tab { padding:7px 12px; font:inherit; font-size:12.5px; font-weight:700; color:var(--muted); cursor:pointer; background:var(--soft); border:1px solid var(--line); border-radius:8px; } .tab.on { color:#fff; background:var(--navy); border-color:var(--navy); }
+  .tw { max-height:360px; overflow:auto; margin:12px 18px 18px; border:1px solid var(--line); border-radius:10px; }
+  table { width:100%; border-collapse:collapse; } th, td { padding:8px 10px; text-align:left; white-space:nowrap; border-bottom:1px solid #edf1f5; font-size:12.5px; } th { position:sticky; top:0; font-size:11px; color:var(--muted); background:var(--soft); text-transform:uppercase; }
+  .s-new { color:var(--blue); font-weight:700; } .s-up { color:var(--success); font-weight:700; } .s-dup { color:var(--warning); font-weight:700; } .s-err { color:var(--danger); font-weight:700; }
+  .log { margin:12px 18px 18px; padding:10px 12px; max-height:300px; overflow:auto; font:12px/1.55 Consolas, monospace; white-space:pre-wrap; background:var(--soft); border:1px solid var(--line); border-radius:10px; }
+  .tools { display:flex; flex-wrap:wrap; gap:6px; padding:0 18px; }
+  @media (max-width: 960px) { .cols, .g2, .adv { grid-template-columns:1fr; } }
+</style>
+</head>
+<body data-demo="trajectory-audit-exporter" data-app="Trajectory Audit Exporter">
+<div class="wrap">
+  <header class="hero"><div class="l"><span class="qa">QA</span><div><p class="eyebrow">Quality operations</p><h1>Trajectory Audit Exporter</h1><small>Demo build · simulated Drive folders and audit sheet</small></div></div><div style="display:flex;gap:10px;align-items:center"><span class="ready" id="ready">READY</span><button class="btn pri" id="scan">Start Verified Scan</button></div></header>
+  <div class="feat"><span><b>Reserved rows</b> prevent QA upload collisions</span><span><b>Retry-safe</b> uploads reuse the same reservation</span><span><b>Source-safe</b> Drive files are never modified</span></div>
+  <div class="cols">
+    <section class="card"><div class="ch"><span class="num">1</span><div><b>Configure the audit</b><small>Select the source folders and confirm exactly where results will be written.</small></div></div>
+      <div class="cb">
+        <p class="sec">Folders</p>
+        <label class="f"><span>Session type <span class="q" title="Which rig's trajectory folder layout to expect">?</span></span><select id="type" style="max-width:320px"><option>Both Gr00t and hand-rig</option><option>Gr00t only</option><option>Hand-rig only</option></select></label>
+        <label class="f"><span>Folder links <span class="q" title="One Drive folder link per line">?</span></span><textarea id="links">https://drive.google.com/drive/folders/SAMPLE-TASK-A
+https://drive.google.com/drive/folders/SAMPLE-TASK-B</textarea></label>
+        <p class="sec">Sheet</p>
+        <div class="g2"><label class="f">Spreadsheet link or ID<input id="sheetId" value="SAMPLE-AUDIT-SHEET-ID"></label><label class="f">Sheet name<input id="sheetName" value="Audit — Week 47"></label></div>
+        <details><summary>Advanced options</summary><div class="adv">
+          <label><input type="checkbox" id="saveProg" checked> Save progress while scanning</label><label><input type="checkbox" id="avoid" checked> Avoid rows already in this sheet</label>
+          <label><input type="checkbox" id="force"> Force full rescan and upload duplicates</label><label><input type="checkbox" id="fillDur" checked> Fill duration during scan</label>
+          <label>Session batch size <input id="sb" type="number" value="5" style="width:80px;height:32px"></label><label>Trajectory batch size <input id="tb" type="number" value="25" style="width:80px;height:32px"></label>
+        </div></details>
+      </div></section>
+    <section class="card"><div class="ch"><span class="num">2</span><div><b>Run and reconcile</b><small>A run is complete only when every discovered trajectory is accounted for.</small></div></div>
+      <div class="cb">
+        <div class="dest"><small>CURRENT DESTINATION</small><b id="destName">Audit — Week 47</b><span id="destFolders">2 source folders</span><span id="destDup">Duplicate protection on</span></div>
+        <div class="prog"><b id="pStatus">Ready.</b><div class="bar"><i id="pBar"></i></div><small id="pPct" style="color:var(--muted)">0% (0/0)</small></div>
+        <div class="proto"><span style="font-size:18px">↳</span><div><b>Concurrent-safe upload protocol</b>Rows are reserved briefly, written independently, then committed to the dedupe index. Interrupted retries reuse the same rows.</div></div>
+        <p class="sec" style="margin-top:14px">Reconciliation</p>
+        <div class="recon" id="recon"></div>
+      </div></section>
+  </div>
+  <section class="card" style="margin-top:16px"><div class="ch"><span class="num">3</span><div><b>Review evidence</b><small>Rows to upload, dedupe decisions, errors and the run log.</small></div></div>
+    <div class="tools" style="margin-top:12px"><button class="btn sm pri" id="upload" disabled>Upload Pending</button><button class="btn sm" id="dl" disabled>Download CSV</button><button class="btn sm" id="dur" disabled>Fill Missing Durations</button><button class="btn sm" id="clr">Clear Temporary Checkpoint</button><label class="btn sm" style="gap:8px"><input type="checkbox" id="second"> Simulate a second auditor</label></div>
+    <div class="tabs" id="tabs"></div><div id="panel"></div></section>
+</div>
+<script src="../shared/kit.js"></script>
+<script>
+const { $, $$, esc, toast, sleep, rng, pick, int, download, csv } = Kit;
+const r = rng(77);
+const OPS = ["Andrea Santos", "Paolo Reyes", "Mika Dela Cruz", "Kristine Lim", "Jerome Bautista"];
+const DESC = ["use both hands to stack the cups", "use both hands to unstack the cups", "open the drawer with the right hand", "close the drawer with the right hand"];
+const pad = (n) => String(n).padStart(2, "0");
+let sheetRows = 118; // rows already in the audit sheet (header + data)
+const existing = new Set();
+let rows = [], decisions = [], errors = [], logText = "", tab = "Rows", counters = { sessions: 0, discovered: 0, resolved: 0, uploaded: 0, present: 0, dupSkipped: 0, errors: 0 };
+function buildSource() {
+  const out = [];
+  for (let s = 0; s < 6; s++) { const d = new Date(2026, 10, 17 + (s % 3), 8 + s, int(0, 59, r), int(0, 59, r)); const sid = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}-${pad(d.getHours())}-${pad(d.getMinutes())}-${pad(d.getSeconds())}`; const op = pick(OPS, r), desc = pick(DESC, r); const n = int(4, 7, r);
+    for (let t = 0; t < n; t++) out.push({ session: sid, traj: `${sid}_traj_${String(t).padStart(3, "0")}`, date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, op, desc, link: `https://drive.google.com/drive/folders/SAMPLE-${s}-${t}`, dur: s === 4 && t < 2 ? null : int(28, 64, r), bad: s === 5 && t === 3 }); }
+  return out;
+}
+const SOURCE = buildSource();
+SOURCE.slice(0, 7).forEach((x) => existing.add(x.traj)); // first session already audited last week
+const log = (m) => { logText += `[${new Date().toLocaleTimeString()}] ${m}\n`; if (tab === "Logs") renderPanel(); };
+function renderRecon() {
+  const remaining = Math.max(0, counters.discovered - counters.resolved);
+  $("#recon").innerHTML = [["Sessions", counters.sessions], ["Discovered", counters.discovered], ["Resolved", counters.resolved, 1], ["Remaining", remaining, 1], ["Uploaded", counters.uploaded], ["Already present", counters.present], ["Duplicates skipped", counters.dupSkipped], ["Errors", counters.errors]].map(([k, v, ok]) => `<div class="${ok ? "ok" : ""}"><span>${k}</span><b>${v}</b></div>`).join("");
+}
+function renderTabs() { $("#tabs").innerHTML = ["Rows", "Decisions", "Errors", "Logs"].map((t) => `<button class="tab${t === tab ? " on" : ""}" data-t="${t}">${t} ${t === "Rows" ? rows.length : t === "Decisions" ? decisions.length : t === "Errors" ? errors.length : ""}</button>`).join(""); $$("[data-t]").forEach((b) => b.addEventListener("click", () => { tab = b.dataset.t; renderTabs(); renderPanel(); })); }
+function renderPanel() {
+  if (tab === "Rows") $("#panel").innerHTML = `<div class="tw"><table><thead><tr><th>Trajectory ID</th><th>Date of Collection</th><th>Name of Operator</th><th>Task Description</th><th>Link</th><th>Feedback</th><th>Duration</th><th>Status</th></tr></thead><tbody>${rows.map((x) => `<tr><td>${x.traj}</td><td>${x.date}</td><td>${x.op}</td><td>${esc(x.desc)}</td><td><a href="#" onclick="return false">open folder</a></td><td></td><td>${x.dur == null ? `<span class="s-dup">missing</span>` : x.dur + "s"}</td><td class="${x.status === "Uploaded" ? "s-up" : "s-new"}">${x.status}${x.row ? ` · row ${x.row}` : ""}</td></tr>`).join("") || `<tr><td colspan="8" style="color:var(--muted)">Run a verified scan to build audit rows.</td></tr>`}</tbody></table></div>`;
+  if (tab === "Decisions") $("#panel").innerHTML = `<div class="tw"><table><thead><tr><th>Trajectory ID</th><th>Decision</th><th>Reason</th><th>Matched Row</th><th>Key Hash</th></tr></thead><tbody>${decisions.map((d) => `<tr><td>${d.traj}</td><td class="${d.cls}">${d.decision}</td><td>${d.reason}</td><td>${d.row || "—"}</td><td style="font-family:Consolas,monospace;color:var(--muted)">${d.hash}</td></tr>`).join("") || `<tr><td colspan="5" style="color:var(--muted)">No decisions yet.</td></tr>`}</tbody></table></div>`;
+  if (tab === "Errors") $("#panel").innerHTML = `<div class="tw"><table><thead><tr><th>Session ID</th><th>Trajectory ID</th><th>Message</th></tr></thead><tbody>${errors.map((e) => `<tr><td>${e.session}</td><td>${e.traj}</td><td class="s-err">${e.msg}</td></tr>`).join("") || `<tr><td colspan="3" style="color:var(--muted)">No errors.</td></tr>`}</tbody></table></div>`;
+  if (tab === "Logs") $("#panel").innerHTML = `<div class="log">${esc(logText || "No log entries yet.")}</div>`;
+}
+const hash = (s) => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h.toString(16).padStart(8, "0"); };
+$("#sheetName").addEventListener("input", () => ($("#destName").textContent = $("#sheetName").value || "No sheet selected"));
+$("#links").addEventListener("input", () => ($("#destFolders").textContent = `${$("#links").value.split(/\n+/).filter((l) => l.trim()).length} source folders`));
+$("#avoid").addEventListener("change", () => ($("#destDup").textContent = $("#avoid").checked ? "Duplicate protection on" : "Duplicate protection off"));
+$("#scan").addEventListener("click", async () => {
+  const links = $("#links").value.split(/\n+/).filter((l) => /drive\.google\.com\/drive\/folders\//.test(l));
+  if (!links.length) { toast("Paste at least one Drive folder link.", "warn"); return; }
+  if (!$("#sheetId").value.trim() || !$("#sheetName").value.trim()) { toast("Choose the destination spreadsheet and sheet name.", "warn"); return; }
+  $("#scan").disabled = true; $("#ready").textContent = "SCANNING"; rows = []; decisions = []; errors = []; logText = "";
+  counters = { sessions: 6, discovered: SOURCE.length, resolved: 0, uploaded: 0, present: 0, dupSkipped: 0, errors: 0 };
+  log(`Verified scan started on ${links.length} folder(s) → “${$("#sheetName").value}”. Discovered 6 sessions, ${SOURCE.length} trajectories.`);
+  const seen = new Set();
+  for (let i = 0; i < SOURCE.length; i++) {
+    await sleep(45); const x = SOURCE[i];
+    if (x.bad) { errors.push({ session: x.session, traj: x.traj, msg: "metadata.json unreadable — row not created (source left untouched)" }); counters.errors++; decisions.push({ traj: x.traj, decision: "Error", reason: "Unreadable metadata", cls: "s-err", hash: hash(x.traj) }); }
+    else if ($("#avoid").checked && !$("#force").checked && existing.has(x.traj)) { counters.present++; decisions.push({ traj: x.traj, decision: "Already present", reason: "Same identity found in this sheet", row: 30 + i, cls: "s-dup", hash: hash(x.traj) }); }
+    else if (seen.has(x.traj)) { counters.dupSkipped++; decisions.push({ traj: x.traj, decision: "Duplicate skipped", reason: "Repeated in the source folders", cls: "s-dup", hash: hash(x.traj) }); }
+    else { rows.push({ ...x, dur: $("#fillDur").checked ? x.dur : null, status: "Pending" }); decisions.push({ traj: x.traj, decision: "New row", reason: "Not in sheet", cls: "s-new", hash: hash(x.traj) }); }
+    seen.add(x.traj); counters.resolved++;
+    $("#pBar").style.width = `${Math.round(((i + 1) / SOURCE.length) * 100)}%`; $("#pPct").textContent = `${Math.round(((i + 1) / SOURCE.length) * 100)}% (${i + 1}/${SOURCE.length})`; $("#pStatus").textContent = `Scanning ${x.session}…`;
+    if (i % 8 === 7) renderRecon();
+  }
+  renderRecon(); renderTabs(); renderPanel();
+  $("#pStatus").textContent = counters.resolved === counters.discovered ? `Reconciled: ${rows.length} new, ${counters.present} already present, ${counters.errors} error(s). Remaining 0.` : "Incomplete.";
+  log(`Scan reconciled. ${rows.length} pending row(s), ${counters.present} already present, ${counters.errors} error(s).`);
+  $("#ready").textContent = "READY"; $("#scan").disabled = false; $("#upload").disabled = !rows.length; $("#dl").disabled = !rows.length; $("#dur").disabled = !rows.some((x) => x.dur == null);
+});
+$("#upload").addEventListener("click", async () => {
+  const pending = rows.filter((x) => x.status === "Pending"); if (!pending.length) { toast("Nothing pending.", "info"); return; }
+  $("#upload").disabled = true;
+  const start = sheetRows + 1; sheetRows += pending.length;
+  log(`Reserved rows ${start}–${start + pending.length - 1} for this upload (lock held briefly).`);
+  if ($("#second").checked) { const bStart = sheetRows + 1; sheetRows += 9; log(`Auditor B reserved rows ${bStart}–${bStart + 8} at the same time — no overlap, both uploads proceed.`); toast(`A second auditor got rows ${bStart}–${bStart + 8}. No collision.`, "ok", 4500); }
+  for (let i = 0; i < pending.length; i++) { await sleep(60); pending[i].status = "Uploaded"; pending[i].row = start + i; existing.add(pending[i].traj); counters.uploaded++; if (i % 5 === 4) { renderRecon(); renderPanel(); } }
+  log(`Wrote ${pending.length} row(s) and committed them to the dedupe index. A retry would reuse rows ${start}–${start + pending.length - 1}.`);
+  renderRecon(); renderTabs(); renderPanel(); toast(`${pending.length} audit rows uploaded to “${$("#sheetName").value}”.`, "ok");
+});
+$("#dl").addEventListener("click", () => download(`trajectory-audit-${$("#sheetName").value.replace(/\W+/g, "-").toLowerCase()}.csv`, csv([["Trajectory ID", "Date of Collection", "Name of Operator", "Task Description", "Link", "Feedback", "Duration"], ...rows.map((x) => [x.traj, x.date, x.op, x.desc, x.link, "", x.dur ?? ""])]), "text/csv"));
+$("#dur").addEventListener("click", async () => { const miss = rows.filter((x) => x.dur == null); for (const x of miss) { await sleep(120); x.dur = int(30, 60, r); } log(`Filled ${miss.length} missing duration(s) from the video files.`); $("#dur").disabled = true; renderPanel(); toast(`${miss.length} duration(s) filled.`, "ok"); });
+$("#clr").addEventListener("click", () => { log("Temporary checkpoint cleared."); toast("Temporary checkpoint cleared. The next scan starts fresh.", "ok"); });
+renderRecon(); renderTabs(); renderPanel();
+if (Kit.shot) $("#scan").click();
+</script>
+</body>
+</html>

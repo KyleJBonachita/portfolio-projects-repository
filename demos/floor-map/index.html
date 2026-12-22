@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Production Equipment Floor Map — Interactive demo · Kyle Bonachita</title>
+<meta name="description" content="Interactive recreation of the Production Equipment Floor Map: station markers, equipment, asset health, iPhone checks and the daily audit. Fictional floor and data.">
+<link rel="icon" href="../../assets/favicon.svg">
+<link rel="stylesheet" href="../shared/kit.css">
+<style>
+  :root { --page:#101612; --panel:#18211b; --soft:#1c2720; --surface:#1b251f; --hover:#23352a; --line:#34443a; --line-soft:#29372f; --ink:#e5eee8; --muted:#9aaca0; --topbar:rgba(20,29,23,.97); --accent:#3fb26b; --shadow:0 10px 28px rgba(0,0,0,.32);
+    --active:#46c37b; --issue:#e3c14a; --maint:#e58a3c; --bad:#e2575b; --inv:#6f9de6; --inactive:#8d968f; }
+  .light { --page:#eef2ef; --panel:#ffffff; --soft:#fbfcfb; --surface:#f9fbf9; --hover:#eef6f1; --line:#d8dfda; --line-soft:#e7ece8; --ink:#1d2a22; --muted:#657169; --topbar:rgba(255,255,255,.96); --shadow:0 8px 24px rgba(34,56,43,.08); }
+  * { box-sizing:border-box; } html, body { margin:0; }
+  body { min-height:100vh; font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; font-size:13.5px; color:var(--ink); background:var(--page); }
+  header { position:sticky; top:0; z-index:20; display:flex; flex-wrap:wrap; align-items:center; gap:12px; padding:10px 16px; background:var(--topbar); border-bottom:1px solid var(--line); }
+  .logo { width:40px; height:40px; display:grid; place-items:center; font-weight:800; color:#fff; background:linear-gradient(145deg,#2f9d5d,#1f6f41); border-radius:10px; }
+  .ttl b { display:block; font-size:18px; } .ttl small { color:var(--muted); }
+  .search { flex:1; min-width:220px; display:flex; align-items:center; gap:8px; height:40px; padding:0 12px; background:var(--soft); border:1px solid var(--line); border-radius:10px; }
+  .search input { flex:1; min-width:0; color:var(--ink); background:transparent; border:0; outline:0; font:inherit; font-size:14px; }
+  select, .btn { height:40px; padding:0 12px; font:inherit; font-weight:600; color:var(--ink); background:var(--soft); border:1px solid var(--line); border-radius:10px; cursor:pointer; }
+  .btn:hover { background:var(--hover); }
+  .btn.pri { color:#fff; background:#2f9d5d; border-color:#2f9d5d; }
+  .chip { padding:7px 11px; font-size:11px; font-weight:800; letter-spacing:.06em; color:#bfe9cf; background:rgba(63,178,107,.12); border:1px solid rgba(63,178,107,.4); border-radius:999px; }
+  .light .chip { color:#1f6f41; }
+  .tabs { display:flex; gap:6px; padding:10px 16px 0; }
+  .tab { height:36px; padding:0 14px; font:inherit; font-weight:700; color:var(--muted); cursor:pointer; background:transparent; border:1px solid transparent; border-bottom:0; border-radius:10px 10px 0 0; }
+  .tab.on { color:var(--ink); background:var(--panel); border-color:var(--line); }
+  .wrap { display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:14px; padding:12px 16px 70px; }
+  .view[hidden] { display:none; }
+  .kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-bottom:10px; }
+  .kpi { display:flex; justify-content:space-between; align-items:center; padding:14px; background:var(--panel); border:1px solid var(--line); border-radius:12px; }
+  .kpi b { font-size:22px; } .kpi small { display:block; margin-top:3px; font-size:10px; font-weight:800; letter-spacing:.08em; color:var(--accent); text-transform:uppercase; cursor:pointer; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:12px; box-shadow:var(--shadow); }
+  .maphead { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:4px 2px 8px; }
+  .maphead b { font-size:15px; } .maphead small { display:block; color:var(--muted); }
+  .zoom { display:flex; gap:6px; } .zoom .btn { height:34px; min-width:34px; padding:0 10px; }
+  .mapbox { position:relative; height:560px; overflow:hidden; padding:10px; cursor:grab; background-image:radial-gradient(var(--line-soft) 1px, transparent 1px); background-size:22px 22px; }
+  .mapbox.drag { cursor:grabbing; }
+  svg.floor { width:100%; height:100%; user-select:none; }
+  .legend { display:flex; flex-wrap:wrap; gap:6px 14px; padding:10px 4px 0; font-size:11.5px; color:var(--muted); }
+  .legend i { display:inline-block; width:10px; height:10px; margin-right:6px; vertical-align:-1px; border-radius:50%; }
+  .side { display:grid; gap:14px; align-content:start; }
+  .listp { max-height:300px; display:flex; flex-direction:column; }
+  .ph { display:flex; justify-content:space-between; align-items:center; padding:12px 14px; border-bottom:1px solid var(--line-soft); } .ph b { font-size:15px; } .ph small { color:var(--muted); }
+  .glist { overflow-y:auto; padding:6px; }
+  .gi { display:flex; align-items:center; gap:9px; width:100%; padding:8px 9px; font:inherit; color:var(--ink); text-align:left; cursor:pointer; background:transparent; border:1px solid transparent; border-radius:9px; }
+  .gi:hover, .gi.sel { background:var(--hover); border-color:var(--line); }
+  .dot { width:10px; height:10px; flex:none; border-radius:50%; }
+  .gi small { margin-left:auto; color:var(--muted); }
+  .detail { padding:14px; }
+  .empty { display:grid; place-items:center; min-height:240px; text-align:center; color:var(--muted); } .empty b { display:block; margin:8px 0 4px; font-size:17px; color:var(--ink); }
+  .dgrid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:10px 0; }
+  .dgrid div { padding:8px 10px; background:var(--soft); border:1px solid var(--line-soft); border-radius:9px; } .dgrid span { display:block; font-size:10px; font-weight:700; letter-spacing:.06em; color:var(--muted); text-transform:uppercase; } .dgrid b { font-weight:600; }
+  .eq { display:flex; justify-content:space-between; gap:8px; padding:7px 0; border-bottom:1px dashed var(--line-soft); font-size:12.5px; } .eq:last-child { border-bottom:0; }
+  .tagbad { color:var(--bad); font-weight:700; } .tagok { color:var(--active); font-weight:700; } .tagwarn { color:var(--issue); font-weight:700; }
+  .acts { display:flex; flex-wrap:wrap; gap:6px; margin-top:12px; } .acts .btn { height:34px; font-size:12.5px; }
+  .badge { display:inline-flex; align-items:center; gap:5px; padding:3px 9px; font-size:11px; font-weight:700; border-radius:999px; background:var(--soft); border:1px solid var(--line); }
+  table { width:100%; border-collapse:collapse; } th, td { padding:9px 10px; text-align:left; border-bottom:1px solid var(--line-soft); white-space:nowrap; } th { font-size:11px; font-weight:700; letter-spacing:.05em; color:var(--muted); text-transform:uppercase; } td input, td select { height:30px; padding:0 8px; font:inherit; font-size:12.5px; color:var(--ink); background:var(--soft); border:1px solid var(--line); border-radius:7px; }
+  .tscroll { overflow:auto; }
+  .bar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding:12px 14px; border-bottom:1px solid var(--line-soft); }
+  .stats { display:flex; flex-wrap:wrap; gap:6px; }
+  dialog { width:min(720px,94vw); padding:0; color:var(--ink); background:var(--panel); border:1px solid var(--line); border-radius:14px; box-shadow:0 30px 80px rgba(0,0,0,.5); }
+  dialog::backdrop { background:rgba(0,0,0,.55); }
+  .dh { display:flex; justify-content:space-between; align-items:center; padding:12px 16px; border-bottom:1px solid var(--line-soft); } .db { padding:14px 16px 16px; }
+  .md { width:100%; min-height:300px; padding:12px; font:12.5px/1.55 Consolas, monospace; color:var(--ink); background:var(--soft); border:1px solid var(--line); border-radius:10px; }
+  .form { display:grid; grid-template-columns:1fr 1fr; gap:10px; } .form label { display:grid; gap:4px; font-size:12px; font-weight:600; color:var(--muted); } .form .full { grid-column:1/-1; } .form input, .form select, .form textarea { height:36px; padding:0 10px; font:inherit; color:var(--ink); background:var(--soft); border:1px solid var(--line); border-radius:8px; } .form textarea { height:70px; padding:8px 10px; }
+  @media (max-width: 1080px) { .wrap { grid-template-columns:1fr; } .kpis { grid-template-columns:repeat(2,1fr); } .mapbox { height:440px; } }
+</style>
+</head>
+<body data-demo="floor-map" data-app="Production Equipment Floor Map">
+<header>
+  <span class="logo">FM</span>
+  <div class="ttl"><b>Production Equipment Floor Map</b><small>Live station and equipment overview</small></div>
+  <label class="search"><span aria-hidden="true">⌕</span><input id="q" placeholder="Find Gear 10, B-03, iPhone, locker…" aria-label="Search stations and equipment"></label>
+  <select id="filter" aria-label="Filter stations"><option value="">All stations</option><option value="active">Active</option><option value="issue">Issue reported</option><option value="maint">Maintenance</option><option value="bad">Not usable / missing</option><option value="inv">Inventory / standby</option><option value="inactive">Inactive / planned</option></select>
+  <button class="btn" id="theme">◐ Light mode</button>
+  <span class="chip">TECH TEAM · EDITOR</span>
+</header>
+<nav class="tabs" role="tablist">
+  <button class="tab on" data-v="map">Floor map</button><button class="tab" data-v="health">Asset status</button><button class="tab" data-v="phones">iPhone checks</button><button class="tab" data-v="audit">Daily audit</button>
+</nav>
+<div class="wrap">
+  <div>
+    <section class="view" id="v-map">
+      <div class="kpis">
+        <div class="kpi"><span>Deployed laptops<small id="kpiBreak">View breakdown</small></span><b id="kDeployed">—</b></div>
+        <div class="kpi"><span>Mapped</span><b id="kMapped">—</b></div>
+        <div class="kpi"><span>Equipment</span><b id="kEquip">—</b></div>
+        <div class="kpi"><span>Missing</span><b id="kMissing" style="color:var(--bad)">—</b></div>
+      </div>
+      <div class="maphead"><div><b>Landscape floor plan</b><small>Click a laptop marker for details. Scroll to zoom; drag to pan.</small></div><div class="zoom"><button class="btn" id="zOut" aria-label="Zoom out">−</button><button class="btn" id="zReset">100%</button><button class="btn" id="zIn" aria-label="Zoom in">+</button></div></div>
+      <div class="panel mapbox" id="mapbox"><svg class="floor" id="floor" viewBox="0 0 1200 640" role="img" aria-label="Fictional production floor plan"></svg></div>
+      <div class="legend"><span><i style="background:var(--active)"></i>Active</span><span><i style="background:var(--issue)"></i>Issue reported</span><span><i style="background:var(--maint)"></i>Maintenance</span><span><i style="background:var(--bad)"></i>Not usable / missing</span><span><i style="background:var(--inv)"></i>Inventory / standby</span><span><i style="background:var(--inactive)"></i>Inactive / planned</span><span><i style="background:transparent;border:2px dashed var(--muted)"></i>Not mapped</span></div>
+    </section>
+    <section class="view panel" id="v-health" hidden></section>
+    <section class="view panel" id="v-phones" hidden></section>
+    <section class="view panel" id="v-audit" hidden></section>
+  </div>
+  <aside class="side">
+    <section class="panel listp"><div class="ph"><div><b>Gear / stations</b><br><small id="shown">0 shown</small></div></div><div class="glist" id="glist"></div></section>
+    <section class="panel detail" id="detail"><div class="empty"><div><span style="font-size:22px">⌖</span><b>Select a Gear / station</b>Click a marker or choose a station from the list to see assigned Gear, iPhones, cables, cameras, grippers, lockers, and status.</div></div></section>
+  </aside>
+</div>
+<dialog id="dlg"><div class="dh"><b id="dTitle"></b><button class="btn" id="dClose" style="height:32px">Close</button></div><div class="db" id="dBody"></div></dialog>
+
+<script src="../shared/kit.js"></script>
+<script>
+const { $, $$, esc, toast, copy, download, csv, rng, pick, int, fmtDate } = Kit;
+const COLORS = { active: "var(--active)", issue: "var(--issue)", maint: "var(--maint)", bad: "var(--bad)", inv: "var(--inv)", inactive: "var(--inactive)" };
+const LABEL = { active: "Active", issue: "Issue reported", maint: "Maintenance", bad: "Not usable / missing", inv: "Inventory / standby", inactive: "Inactive / planned" };
+const r = rng(11);
+const BAYS = ["A", "B", "C", "D", "E", "F", "G", "H"];
+const NAMES = ["Andrea Santos", "Paolo Reyes", "Mika Dela Cruz", "Kristine Lim", "Jerome Bautista", "Bea Navarro", "Luis Garcia", "Janelle Tan"];
+const stations = [];
+let gearNo = 1;
+BAYS.forEach((bay, bi) => {
+  for (let s = 0; s < 4; s++) {
+    const id = `${bay}-${String(s + 1).padStart(2, "0")}`;
+    const hasGear = !(bay === "H" && s > 1) && !(bay === "G" && s === 3);
+    const status = !hasGear ? "inactive" : pick(["active", "active", "active", "active", "active", "issue", "maint", "inv", "bad"], r);
+    const n = hasGear ? gearNo++ : 0;
+    stations.push({ id, bay, idx: s, x: 70 + (bi % 4) * 255 + (s % 2) * 112, y: (bi < 4 ? 70 : 350) + Math.floor(s / 2) * 110, gear: hasGear ? `Gear ${String(n).padStart(2, "0")}` : "", host: hasGear ? `gear-${String(n).padStart(2, "0")}` : "", type: hasGear ? (n % 7 === 0 ? "Nitro" : "Production Ubuntu") : "", status, use: hasGear ? (status === "inv" ? "Spare" : pick(["Production", "Production", "Training", "QA"], r)) : "", ssh: hasGear ? r() > .15 : false, mapped: hasGear ? r() > .06 : true, remarks: status === "issue" ? "Right gripper slips on close" : status === "maint" ? "Waiting for replacement cable" : status === "bad" ? "Laptop not booting — sent to Tech Room" : "", verified: Kit.daysAgo(int(0, 5, r)), port: `LAN-${bay}${s + 1}`,
+      equip: hasGear ? [
+        { type: "iPhone pair", id: `PAIR-${String(n).padStart(2, "0")}`, st: status === "bad" ? "In Locker" : "Deployed" },
+        { type: "Gripper assembly", id: `GRP-${100 + n}`, st: status === "issue" ? "Issue" : "OK" },
+        { type: "Head OAK camera", id: `CAM-${200 + n}`, st: r() > .9 ? "Missing" : "OK" },
+        { type: "Cable set", id: `CBL-${300 + n}`, st: status === "maint" ? "Replace" : "OK" },
+        { type: "Foot pedal", id: `PED-${400 + n}`, st: "OK" },
+      ] : [] });
+  }
+});
+const health = [
+  { asset: "GRP-103", type: "Gripper assembly", cond: "With issue", occ: 3, first: Kit.daysAgo(12), last: Kit.daysAgo(1), detail: "Right finger slips when closing", res: "" },
+  { asset: "CAM-211", type: "Head OAK camera", cond: "Watch", occ: 1, first: Kit.daysAgo(4), last: Kit.daysAgo(4), detail: "Feed froze once after 40 min", res: "" },
+  { asset: "CBL-307", type: "Cable set", cond: "Not usable", occ: 2, first: Kit.daysAgo(9), last: Kit.daysAgo(2), detail: "USB-C connector loose", res: "Replacement requested" },
+  { asset: "PED-415", type: "Foot pedal", cond: "Resolved", occ: 1, first: Kit.daysAgo(20), last: Kit.daysAgo(18), detail: "Double key presses", res: "Remapped and tested" },
+];
+const phoneChecks = {};
+stations.filter((s) => s.gear).forEach((s) => (phoneChecks[s.id] = { am: r() > .25 ? "Present · no issue" : "", pm: r() > .6 ? "Present · no issue" : "", agents: pick(NAMES, r) }));
+let sel = null, zoom = 1, pan = { x: 0, y: 0 };
+
+// ---------- floor ----------
+function drawFloor() {
+  const q = $("#q").value.trim().toLowerCase(), f = $("#filter").value;
+  let svg = `<rect x="20" y="20" width="1160" height="600" rx="10" fill="var(--surface)" stroke="var(--line)" stroke-width="2"/>`;
+  BAYS.forEach((bay, bi) => {
+    const x = 50 + (bi % 4) * 255, y = bi < 4 ? 46 : 326;
+    svg += `<rect x="${x}" y="${y}" width="235" height="246" rx="8" fill="none" stroke="var(--line)" stroke-dasharray="5 5"/><text x="${x + 10}" y="${y + 18}" font-size="12" font-weight="700" fill="var(--muted)">BAY ${bay}</text>`;
+  });
+  svg += `<rect x="1080" y="46" width="80" height="246" rx="8" fill="rgba(111,157,230,.12)" stroke="var(--line)"/><text x="1120" y="174" font-size="11" text-anchor="middle" fill="var(--muted)" transform="rotate(-90 1120 174)">TECH ROOM</text>`;
+  svg += `<rect x="1080" y="326" width="80" height="246" rx="8" fill="rgba(63,178,107,.1)" stroke="var(--line)"/><text x="1120" y="452" font-size="11" text-anchor="middle" fill="var(--muted)" transform="rotate(-90 1120 452)">TRAINING</text>`;
+  svg += `<text x="600" y="312" font-size="11" text-anchor="middle" fill="var(--muted)" letter-spacing="3">MAIN AISLE</text>`;
+  stations.forEach((s) => {
+    const match = (!q || `${s.id} ${s.gear} ${s.host} ${s.equip.map((e) => e.id + " " + e.type).join(" ")}`.toLowerCase().includes(q)) && (!f || s.status === f);
+    const c = COLORS[s.status], isSel = sel === s;
+    svg += `<g class="st" data-id="${s.id}" style="cursor:pointer;opacity:${match ? 1 : .18}" tabindex="0" role="button" aria-label="${s.id} ${s.gear || "empty"} ${LABEL[s.status]}">
+      <rect x="${s.x}" y="${s.y}" width="96" height="84" rx="8" fill="var(--panel)" stroke="${isSel ? "#fff" : "var(--line)"}" stroke-width="${isSel ? 2.5 : 1}"/>
+      <rect x="${s.x + 8}" y="${s.y + 30}" width="80" height="12" rx="3" fill="var(--line-soft)"/>
+      <circle cx="${s.x + 48}" cy="${s.y + 58}" r="13" fill="${s.mapped ? c : "transparent"}" stroke="${s.mapped ? "rgba(0,0,0,.25)" : "var(--muted)"}" stroke-width="2" ${s.mapped ? "" : 'stroke-dasharray="4 3"'}/>
+      <text x="${s.x + 48}" y="${s.y + 62}" font-size="10" font-weight="800" text-anchor="middle" fill="${s.mapped ? "#0d130f" : "var(--muted)"}">${s.gear ? s.gear.replace("Gear ", "") : "—"}</text>
+      <text x="${s.x + 8}" y="${s.y + 18}" font-size="11" font-weight="700" fill="var(--ink)">${s.id}</text>
+      ${s.equip.some((e) => e.st === "Missing" || e.st === "Issue") ? `<circle cx="${s.x + 84}" cy="${s.y + 13}" r="7" fill="var(--bad)"/><text x="${s.x + 84}" y="${s.y + 17}" font-size="10" font-weight="800" text-anchor="middle" fill="#fff">!</text>` : ""}
+    </g>`;
+  });
+  const fl = $("#floor"); fl.innerHTML = svg;
+  const w = 1200 / zoom, h = 640 / zoom; fl.setAttribute("viewBox", `${600 - w / 2 + pan.x} ${320 - h / 2 + pan.y} ${w} ${h}`);
+  $$(".st", fl).forEach((g) => { g.addEventListener("click", () => select(g.dataset.id)); g.addEventListener("keydown", (e) => { if (e.key === "Enter") select(g.dataset.id); }); });
+  // list + kpis
+  const shown = stations.filter((s) => s.gear && (!q || `${s.id} ${s.gear} ${s.host} ${s.equip.map((e) => e.id).join(" ")}`.toLowerCase().includes(q)) && (!f || s.status === f));
+  $("#shown").textContent = `${shown.length} shown`;
+  $("#glist").innerHTML = shown.map((s) => `<button class="gi${sel === s ? " sel" : ""}" data-id="${s.id}"><span class="dot" style="background:${COLORS[s.status]}"></span><b>${s.gear}</b><span style="color:var(--muted)">${s.id}</span><small>${LABEL[s.status]}</small></button>`).join("");
+  $$("#glist .gi").forEach((b) => b.addEventListener("click", () => select(b.dataset.id)));
+  const gears = stations.filter((s) => s.gear);
+  $("#kDeployed").textContent = gears.filter((s) => s.status !== "inv").length;
+  $("#kMapped").textContent = gears.filter((s) => s.mapped).length + "/" + gears.length;
+  $("#kEquip").textContent = gears.reduce((n, s) => n + s.equip.length, 0);
+  $("#kMissing").textContent = gears.reduce((n, s) => n + s.equip.filter((e) => e.st === "Missing").length, 0) + gears.filter((s) => s.status === "bad").length;
+}
+function select(id) { sel = stations.find((s) => s.id === id); drawFloor(); renderDetail(); }
+function renderDetail() {
+  const s = sel; if (!s) return;
+  if (!s.gear) { $("#detail").innerHTML = `<b style="font-size:17px">${s.id}</b><p style="color:var(--muted)">Empty station (inactive / planned). No Gear assigned.</p><div class="acts"><button class="btn pri" data-a="assign">+ Assign Gear here</button></div>`; $("[data-a=assign]").addEventListener("click", () => toast("In the live tool this opens “Add Gear / laptop location” with conflict checks.", "info", 4000)); return; }
+  const cls = (st) => (st === "OK" || st === "Deployed") ? "tagok" : (st === "Missing" || st === "Issue" || st === "Replace") ? "tagbad" : "tagwarn";
+  $("#detail").innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px">${s.gear}</b><span class="badge"><span class="dot" style="background:${COLORS[s.status]}"></span>${LABEL[s.status]}</span></div>
+    <div style="color:var(--muted);margin-top:2px">${s.host} · Station ${s.id} · ${s.port}</div>
+    <div class="dgrid"><div><span>Workstation type</span><b>${s.type}</b></div><div><span>Deployment use</span><b>${s.use}</b></div><div><span>SSH server ready</span><b>${s.ssh ? "Yes" : "No"}</b></div><div><span>Last verified</span><b>${Kit.human(s.verified)}</b></div></div>
+    ${s.remarks ? `<div style="padding:8px 10px;margin-bottom:8px;background:rgba(227,193,74,.1);border:1px solid rgba(227,193,74,.35);border-radius:9px">Note: ${esc(s.remarks)}</div>` : ""}
+    <b style="font-size:12px;letter-spacing:.06em;color:var(--muted);text-transform:uppercase">Station equipment</b>
+    ${s.equip.map((e) => `<div class="eq"><span>${e.type} <span style="color:var(--muted)">· ${e.id}</span></span><span class="${cls(e.st)}">${e.st}</span></div>`).join("")}
+    <div class="acts"><button class="btn" data-a="status">Change status</button><button class="btn" data-a="health">Update health</button><button class="btn pri" data-a="verify">Verify now</button></div>`;
+  $("[data-a=verify]").addEventListener("click", () => { s.verified = new Date(); toast(`${s.gear} verified by Jordan Cruz at ${new Date().toLocaleTimeString()}.`, "ok"); renderDetail(); });
+  $("[data-a=status]").addEventListener("click", () => {
+    openDlg(`Change status — ${s.gear}`, `<div class="form"><label>Gear status<select id="ns">${Object.keys(LABEL).map((k) => `<option value="${k}"${k === s.status ? " selected" : ""}>${LABEL[k]}</option>`).join("")}</select></label><label>Deployment use<select id="nu">${["Production", "Training", "QA", "Spare"].map((u) => `<option${u === s.use ? " selected" : ""}>${u}</option>`).join("")}</select></label><label class="full">Remarks<textarea id="nr">${esc(s.remarks)}</textarea></label><div class="full"><button class="btn pri" id="ok">Save Gear location</button></div></div>`);
+    $("#ok").addEventListener("click", () => { s.status = $("#ns").value; s.use = $("#nu").value; s.remarks = $("#nr").value; $("#dlg").close(); toast("Saved. Change written to the audit trail.", "ok"); drawFloor(); renderDetail(); });
+  });
+  $("[data-a=health]").addEventListener("click", () => healthForm(s.equip[1].id, s.equip[1].type));
+}
+function openDlg(title, html) { $("#dTitle").textContent = title; $("#dBody").innerHTML = html; $("#dlg").showModal(); }
+$("#dClose").addEventListener("click", () => $("#dlg").close());
+$("#dlg").addEventListener("click", (e) => { if (e.target === $("#dlg")) $("#dlg").close(); });
+
+// zoom & pan
+const applyZoom = (z) => { zoom = Math.min(3, Math.max(.6, z)); $("#zReset").textContent = Math.round(zoom * 100) + "%"; drawFloor(); };
+$("#zIn").addEventListener("click", () => applyZoom(zoom * 1.2)); $("#zOut").addEventListener("click", () => applyZoom(zoom / 1.2)); $("#zReset").addEventListener("click", () => { pan = { x: 0, y: 0 }; applyZoom(1); });
+$("#mapbox").addEventListener("wheel", (e) => { e.preventDefault(); applyZoom(zoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1)); }, { passive: false });
+(() => { let d = null; const box = $("#mapbox");
+  box.addEventListener("pointerdown", (e) => { if (e.target.closest(".st")) return; d = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y }; box.classList.add("drag"); box.setPointerCapture(e.pointerId); });
+  box.addEventListener("pointermove", (e) => { if (!d) return; const k = 1200 / zoom / box.clientWidth; pan.x = d.px - (e.clientX - d.x) * k; pan.y = d.py - (e.clientY - d.y) * k; drawFloor(); });
+  box.addEventListener("pointerup", () => { d = null; box.classList.remove("drag"); }); })();
+$("#q").addEventListener("input", () => { drawFloor(); if (view !== "map") renderView(); });
+$("#filter").addEventListener("change", drawFloor);
+$("#theme").addEventListener("click", () => { const l = document.documentElement.classList.toggle("light"); $("#theme").textContent = l ? "◐ Dark mode" : "◐ Light mode"; });
+$("#kpiBreak").addEventListener("click", () => {
+  const g = stations.filter((s) => s.gear), by = {}; g.forEach((s) => { const k = `${s.type} · ${s.use}`; by[k] = (by[k] || 0) + 1; });
+  openDlg("Laptop and station breakdown", `<table><thead><tr><th>Type · use</th><th>Count</th></tr></thead><tbody>${Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join("")}</tbody></table>`);
+});
+
+// ---------- tabs ----------
+let view = "map";
+$$(".tab").forEach((t) => t.addEventListener("click", () => { view = t.dataset.v; $$(".tab").forEach((x) => x.classList.toggle("on", x === t)); ["map", "health", "phones", "audit"].forEach((v) => ($("#v-" + v).hidden = v !== view)); renderView(); }));
+function renderView() {
+  if (view === "health") {
+    $("#v-health").innerHTML = `<div class="bar"><div><b style="font-size:15px">Asset status &amp; health</b><br><small style="color:var(--muted)">Health is tracked separately from location and deployment status.</small></div><button class="btn pri" id="addH">Update asset health</button></div>
+      <div class="tscroll"><table><thead><tr><th>Asset</th><th>Type</th><th>Condition</th><th>Occurrences</th><th>First observed</th><th>Last observed</th><th>Issue details</th><th>Resolution</th></tr></thead><tbody>${health.map((h) => `<tr><td><b>${h.asset}</b></td><td>${h.type}</td><td class="${h.cond === "Resolved" ? "tagok" : h.cond === "Watch" ? "tagwarn" : "tagbad"}">${h.cond}</td><td>${h.occ}</td><td>${Kit.human(h.first)}</td><td>${Kit.human(h.last)}</td><td>${esc(h.detail)}</td><td>${esc(h.res || "—")}</td></tr>`).join("")}</tbody></table></div>`;
+    $("#addH").addEventListener("click", () => healthForm("", "Gripper assembly"));
+  }
+  if (view === "phones") {
+    const rows = stations.filter((s) => s.gear && s.status !== "inv");
+    $("#v-phones").innerHTML = `<div class="bar"><div><b style="font-size:15px">Production iPhone checks</b><br><small style="color:var(--muted)">Deployed Gear and assigned iPhones · one check per shift</small></div><div style="display:flex;gap:8px"><button class="btn" id="expP">Export CSV</button></div></div>
+      <div class="tscroll"><table><thead><tr><th>Gear</th><th>Station</th><th>iPhone pair</th><th>Agent(s)</th><th>Latest AM</th><th>Latest PM</th><th>Actions</th></tr></thead><tbody>${rows.map((s) => { const c = phoneChecks[s.id]; return `<tr><td><b>${s.gear}</b></td><td>${s.id}</td><td>${s.equip[0].id}</td><td>${c.agents}</td><td class="${c.am ? "tagok" : "tagwarn"}">${c.am || "Not checked"}</td><td class="${c.pm ? "tagok" : "tagwarn"}">${c.pm || "Not checked"}</td><td><button class="btn" style="height:30px" data-chk="${s.id}">Mark pair present · no issue</button></td></tr>`; }).join("")}</tbody></table></div>`;
+    $$("[data-chk]").forEach((b) => b.addEventListener("click", () => { const shift = new Date().getHours() < 15 ? "am" : "pm"; phoneChecks[b.dataset.chk][shift] = `Present · no issue (${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })})`; toast(`Shift check saved for ${b.dataset.chk} (${shift.toUpperCase()}).`, "ok"); renderView(); }));
+    $("#expP").addEventListener("click", () => download(`iphone-checks-${fmtDate(new Date())}.csv`, csv([["gear", "station", "iphone_pair", "agents", "latest_am", "latest_pm"], ...rows.map((s) => [s.gear, s.id, s.equip[0].id, phoneChecks[s.id].agents, phoneChecks[s.id].am, phoneChecks[s.id].pm])]), "text/csv"));
+  }
+  if (view === "audit") {
+    const rows = stations.filter((s) => s.gear);
+    const c = (k) => rows.filter((s) => s.status === k).length;
+    $("#v-audit").innerHTML = `<div class="bar"><div><b style="font-size:15px">Daily audit</b><br><small style="color:var(--muted)">Production station checks · ${new Date().toLocaleDateString()} · ${new Date().getHours() < 15 ? "AM · 6:00 AM–3:00 PM" : "PM · 3:00 PM–12:00 AM"}</small></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="allOk">Mark visible equipment OK</button><button class="btn pri" id="gen">Generate update</button></div></div>
+      <div class="bar"><div class="stats"><span class="badge">Stations ${rows.length}</span><span class="badge" style="color:var(--active)">Active ${c("active")}</span><span class="badge">Idle ${c("inv")}</span><span class="badge" style="color:var(--issue)">Needs attention ${c("issue") + c("maint") + c("bad")}</span></div></div>
+      <div class="tscroll"><table><thead><tr><th>Row #</th><th>Bay / area</th><th>Station</th><th>Gear</th><th>Gripper 1</th><th>Gripper 2</th><th>Status</th><th>Cables</th><th>Remarks</th></tr></thead><tbody>${rows.map((s, i) => `<tr><td>${i + 1}</td><td>Bay ${s.bay}</td><td>${s.id}</td><td><b>${s.gear}</b></td>${["g1", "g2"].map((g) => `<td><select data-au="${s.id}" data-f="${g}"><option>OK</option><option${s.status === "issue" && g === "g2" ? " selected" : ""}>Abnormal</option><option>Missing</option></select></td>`).join("")}<td><select data-au="${s.id}" data-f="status">${Object.keys(LABEL).map((k) => `<option value="${k}"${k === s.status ? " selected" : ""}>${LABEL[k]}</option>`).join("")}</select></td><td><select data-au="${s.id}" data-f="cables"><option>Complete</option><option${s.status === "maint" ? " selected" : ""}>Incomplete</option></select></td><td><input data-au="${s.id}" data-f="remarks" value="${esc(s.remarks)}" style="width:220px"></td></tr>`).join("")}</tbody></table></div>`;
+    $$("[data-au]").forEach((el) => el.addEventListener("change", () => { const s = stations.find((x) => x.id === el.dataset.au); if (el.dataset.f === "status") s.status = el.value; if (el.dataset.f === "remarks") s.remarks = el.value; s.audit = s.audit || {}; s.audit[el.dataset.f] = el.value; }));
+    $("#allOk").addEventListener("click", () => { $$('select[data-f="g1"], select[data-f="g2"]').forEach((x) => (x.value = "OK")); $$('select[data-f="cables"]').forEach((x) => (x.value = "Complete")); toast("Visible grippers and cables marked OK. Review any exceptions before generating.", "ok"); });
+    $("#gen").addEventListener("click", () => {
+      const vals = (id, f) => $(`[data-au="${id}"][data-f="${f}"]`).value;
+      const issues = rows.filter((s) => vals(s.id, "g1") !== "OK" || vals(s.id, "g2") !== "OK" || vals(s.id, "cables") !== "Complete" || ["issue", "maint", "bad"].includes(s.status));
+      const md = `### Daily inspection update — ${new Date().toLocaleDateString()} (${new Date().getHours() < 15 ? "AM" : "PM"} shift)\n\n| Metric | Count |\n|---|---|\n| Stations audited | ${rows.length} |\n| Active | ${rows.filter((s) => s.status === "active").length} |\n| Idle / standby | ${rows.filter((s) => s.status === "inv").length} |\n| Needs attention | ${issues.length} |\n\n**Exceptions**\n\n| Station | Gear | Finding | Remarks |\n|---|---|---|---|\n${issues.map((s) => `| ${s.id} | ${s.gear} | ${[vals(s.id, "g1") !== "OK" ? "Gripper 1 " + vals(s.id, "g1") : "", vals(s.id, "g2") !== "OK" ? "Gripper 2 " + vals(s.id, "g2") : "", vals(s.id, "cables") !== "Complete" ? "Cables incomplete" : "", ["issue", "maint", "bad"].includes(s.status) ? LABEL[s.status] : ""].filter(Boolean).join("; ")} | ${vals(s.id, "remarks") || "—"} |`).join("\n")}\n\n_All other stations: equipment present and working._`;
+      openDlg("Daily inspection update", `<p style="margin:0 0 8px;color:var(--muted)">Management update (Markdown) — ready to paste into Teams or email.</p><textarea class="md" id="md">${esc(md)}</textarea><div class="acts"><button class="btn pri" id="cp">Copy update</button></div>`);
+      $("#cp").addEventListener("click", () => copy($("#md").value, "Update copied — paste it into Teams."));
+    });
+  }
+}
+function healthForm(asset, type) {
+  openDlg("Update asset health", `<div class="form"><label>Asset ID<input id="ha" value="${esc(asset)}" placeholder="e.g. GRP-103"></label><label>Asset type<select id="ht">${["Gripper assembly", "Head OAK camera", "Cable set", "Foot pedal", "iPhone pair"].map((t) => `<option${t === type ? " selected" : ""}>${t}</option>`).join("")}</select></label><label>Health condition<select id="hc"><option>With issue</option><option>Watch</option><option>Not usable</option><option>Resolved</option></select></label><label>Occurrences<input id="ho" type="number" min="1" value="1"></label><label class="full">Issue details<textarea id="hd" placeholder="What was observed?"></textarea></label><div class="full"><button class="btn pri" id="hs">Save health condition</button></div></div>`);
+  $("#hs").addEventListener("click", () => {
+    const a = $("#ha").value.trim(); if (!a || !$("#hd").value.trim()) { toast("Asset ID and issue details are required.", "warn"); return; }
+    const ex = health.find((h) => h.asset === a);
+    if (ex) { ex.occ += +$("#ho").value || 1; ex.last = new Date(); ex.cond = $("#hc").value; ex.detail = $("#hd").value; } else health.unshift({ asset: a, type: $("#ht").value, cond: $("#hc").value, occ: +$("#ho").value || 1, first: new Date(), last: new Date(), detail: $("#hd").value, res: "" });
+    $("#dlg").close(); toast(ex ? `Occurrence added to ${a}. History kept.` : `Health record created for ${a}.`, "ok"); if (view === "health") renderView();
+  });
+}
+drawFloor();
+if (Kit.shot) select("B-03");
+</script>
+</body>
+</html>

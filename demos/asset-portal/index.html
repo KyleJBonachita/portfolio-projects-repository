@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NVIDIA Asset Management Portal — Interactive demo · Kyle Bonachita</title>
+<meta name="description" content="Interactive recreation of the Asset Management Portal: KPIs and charts, action queues, assignments, registration with smart suggestions and duplicate checks. Sample data only.">
+<link rel="icon" href="../../assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/kit.css">
+<style>
+  :root { --bg:#090d13; --bg-soft:#0f1520; --panel:#121a25; --panel-alt:#0d141e; --line:#243446; --line-soft:#1b2837; --text:#e9f0f8; --muted:#94a8bd; --accent:#78ff62; --accent2:#46ce3d; --glow:rgba(120,255,98,.18); --focus:rgba(120,255,98,.25); --danger:#ff6c6c; --warn:#ffc65c; --info:#68b8ff; }
+  .light { --bg:#f4f7fb; --bg-soft:#e9eff6; --panel:#ffffff; --panel-alt:#f2f7fc; --line:#c9d8e7; --line-soft:#d8e3ef; --text:#1c2a38; --muted:#5e748c; --accent:#48b93c; --accent2:#2f9b27; --glow:rgba(72,185,60,.14); --focus:rgba(72,185,60,.22); }
+  * { box-sizing:border-box; } html, body { margin:0; }
+  body { min-height:100vh; font-family: "Inter", "Segoe UI", Tahoma, sans-serif; font-size:13.5px; color:var(--text); background: radial-gradient(900px 400px at 0% 100%, rgba(120,255,98,.06), transparent), var(--bg); }
+  .top { position:sticky; top:0; z-index:30; display:flex; align-items:center; gap:14px; padding:12px 18px; background:rgba(9,13,19,.9); border-bottom:1px solid var(--line-soft); backdrop-filter:blur(10px); }
+  .light .top { background:rgba(255,255,255,.92); }
+  .ham { width:38px; height:38px; font-size:18px; color:var(--text); cursor:pointer; background:var(--panel); border:1px solid var(--line); border-radius:9px; }
+  .brand { font-family:Rajdhani, Inter, sans-serif; font-size:20px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; }
+  .sp { flex:1; }
+  .pill { padding:7px 12px; font-size:12px; color:var(--muted); border:1px solid var(--line); border-radius:999px; }
+  .btn { display:inline-flex; align-items:center; gap:6px; height:36px; padding:0 14px; font:inherit; font-weight:700; color:var(--text); cursor:pointer; background:var(--panel); border:1px solid var(--line); border-radius:9px; }
+  .btn:hover { border-color:var(--accent); } .btn.pri { color:#07120a; background:var(--accent); border-color:var(--accent); } .btn.danger { color:var(--danger); border-color:rgba(255,108,108,.45); } .btn.sm { height:30px; padding:0 10px; font-size:12px; }
+  .layout { display:grid; grid-template-columns:270px minmax(0,1fr); }
+  .layout.collapsed { grid-template-columns:0 minmax(0,1fr); } .layout.collapsed .nav { visibility:hidden; }
+  .nav { position:sticky; top:62px; height:calc(100vh - 62px); overflow:auto; padding:14px 12px 70px; border-right:1px solid var(--line-soft); background:var(--panel-alt); }
+  .ni { display:block; width:100%; margin-bottom:6px; padding:11px 12px; font:inherit; text-align:left; color:var(--text); cursor:pointer; background:transparent; border:1px solid transparent; border-radius:10px; }
+  .ni b { display:block; font-weight:700; } .ni small { color:var(--muted); font-size:11.5px; }
+  .ni:hover { background:var(--panel); } .ni.on { background:var(--panel); border-color:var(--accent); box-shadow:0 0 0 3px var(--glow); }
+  main { min-width:0; padding:18px 18px 70px; }
+  .page { padding:18px; background:var(--panel); border:1px solid var(--line); border-radius:16px; }
+  .ph { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:14px; }
+  h1 { margin:0; font-family:Rajdhani, Inter, sans-serif; font-size:30px; font-weight:700; } h2 { margin:0 0 10px; font-size:12.5px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; }
+  .sub { margin:4px 0 0; color:var(--muted); }
+  .kpis { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; margin-bottom:12px; }
+  .kpi { padding:12px; background:linear-gradient(135deg,var(--panel-alt),var(--panel)); border:1px solid var(--line); border-radius:12px; box-shadow:inset 0 -30px 40px -40px var(--accent); }
+  .kpi span { font-size:10.5px; font-weight:700; letter-spacing:.06em; color:var(--muted); text-transform:uppercase; } .kpi b { display:block; margin-top:4px; font-family:Rajdhani, sans-serif; font-size:26px; }
+  .note { padding:9px 12px; margin-bottom:12px; font-size:12.5px; color:var(--muted); border:1px solid var(--line); border-radius:10px; }
+  .g3 { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-bottom:12px; } .g2 { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-bottom:12px; }
+  .box { min-width:0; padding:12px; background:var(--panel-alt); border:1px solid var(--line); border-radius:12px; } .box small.cap { display:block; margin-top:6px; font-size:11px; color:var(--muted); }
+  .chart { min-height:190px; }
+  table { width:100%; border-collapse:collapse; } th, td { padding:8px 9px; text-align:left; border-bottom:1px solid var(--line-soft); white-space:nowrap; } th { font-size:10.5px; font-weight:800; letter-spacing:.06em; color:var(--muted); text-transform:uppercase; }
+  .tw { overflow:auto; max-height:420px; border:1px solid var(--line-soft); border-radius:10px; }
+  .st { display:inline-flex; padding:2px 9px; font-size:11px; font-weight:700; border-radius:999px; } .st-Inventory { color:var(--info); background:rgba(104,184,255,.12); } .st-Released { color:var(--accent); background:var(--glow); } .st-Returned { color:var(--warn); background:rgba(255,198,92,.12); }
+  .cd-Good { color:var(--accent); font-weight:700; } .cd-With { color:var(--danger); font-weight:700; }
+  .queues { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; margin-bottom:12px; }
+  .q { padding:12px; text-align:left; font:inherit; color:var(--text); cursor:pointer; background:var(--panel-alt); border:1px solid var(--line); border-radius:12px; } .q.on { border-color:var(--accent); box-shadow:0 0 0 3px var(--glow); } .q b { display:block; font-family:Rajdhani, sans-serif; font-size:26px; } .q span { font-size:12px; color:var(--muted); }
+  .form { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; } .form label { display:grid; gap:5px; font-size:11.5px; font-weight:700; letter-spacing:.04em; color:var(--muted); text-transform:uppercase; } .form .full { grid-column:1/-1; }
+  input, select, textarea { height:38px; padding:0 10px; font:inherit; font-size:13.5px; color:var(--text); background:var(--bg-soft); border:1px solid var(--line); border-radius:9px; outline:none; } textarea { height:110px; padding:8px 10px; font-family:Consolas, monospace; } input:focus, select:focus, textarea:focus { border-color:var(--accent); box-shadow:0 0 0 3px var(--focus); }
+  .warnbox { padding:9px 12px; font-size:12.5px; color:var(--warn); background:rgba(255,198,92,.08); border:1px solid rgba(255,198,92,.35); border-radius:9px; }
+  .seg { display:inline-flex; padding:3px; background:var(--bg-soft); border:1px solid var(--line); border-radius:10px; } .seg button { padding:6px 14px; font:inherit; font-weight:700; color:var(--muted); cursor:pointer; background:transparent; border:0; border-radius:8px; } .seg button.on { color:#07120a; background:var(--accent); }
+  .filters { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px; }
+  .pager { display:flex; justify-content:space-between; align-items:center; margin-top:10px; color:var(--muted); }
+  dialog { width:min(620px,94vw); padding:0; color:var(--text); background:var(--panel); border:1px solid var(--line); border-radius:14px; box-shadow:0 30px 80px rgba(0,0,0,.55); }
+  dialog::backdrop { background:rgba(0,0,0,.6); } .dh { display:flex; justify-content:space-between; align-items:center; padding:12px 16px; border-bottom:1px solid var(--line-soft); } .db { padding:14px 16px 16px; }
+  .brief { white-space:pre-wrap; padding:12px; font:12.5px/1.6 Consolas, monospace; background:var(--bg-soft); border:1px solid var(--line); border-radius:10px; }
+  @media print { body * { visibility:hidden; } #printArea, #printArea * { visibility:visible; } #printArea { position:absolute; inset:0; padding:30px; color:#000; background:#fff; } }
+  @media (max-width: 1050px) { .layout { grid-template-columns:1fr; } .nav { position:static; height:auto; } .kpis, .queues { grid-template-columns:repeat(2,1fr); } .g3, .g2, .form { grid-template-columns:1fr; } }
+</style>
+</head>
+<body data-demo="asset-portal" data-app="NVIDIA Asset Management Portal">
+<header class="top"><button class="ham" id="ham" aria-label="Toggle navigation">☰</button><span class="brand">NVIDIA Asset Management Portal</span><span class="sp"></span><button class="btn" id="mode">Light Mode</button><span class="pill" id="nextRow">Next row: —</span></header>
+<div class="layout" id="layout">
+  <nav class="nav" aria-label="Portal">
+    <button class="ni on" data-p="dash"><b>Dashboard</b><small>Management overview &amp; KPIs</small></button>
+    <button class="ni" data-p="action"><b>Action Center</b><small>Release-ready, issues, and cleanup queues</small></button>
+    <button class="ni" data-p="assign"><b>Assignment Center</b><small>People, sets, and bulk counts</small></button>
+    <button class="ni" data-p="summary"><b>Management Summary</b><small>Copy-ready operational snapshot</small></button>
+    <button class="ni" data-p="register"><b>Inventory Registration</b><small>Intake workflow with smart suggestions</small></button>
+    <button class="ni" data-p="list"><b>Inventory List</b><small>Search, filter, sort, edit, delete</small></button>
+  </nav>
+  <main><section class="page" id="page"></section></main>
+</div>
+<dialog id="dlg"><div class="dh"><b id="dt"></b><button class="btn sm" id="dc">Close</button></div><div class="db" id="db"></div></dialog>
+<div id="printArea" hidden></div>
+
+<script src="../shared/kit.js"></script>
+<script>
+const { $, $$, esc, toast, copy, download, csv, rng, pick, int, fmtDate, human } = Kit;
+const r = rng(21);
+const TYPES = { "Laptop": ["Dell Latitude 5440", "Acer Nitro V15"], "iPhone": ["iPhone 15 Pro", "iPhone 14 Pro"], "Vive Tracker": ["Vive Tracker 3.0"], "Dongle": ["Tracker Dongle"], "Head Camera": ["OAK-D Pro"], "Wrist Strap": ["Wrist Strap v2"], "Dock": ["USB-C Dock"], "Cable C-C": ["USB-C to USB-C 2m"], "Cable C-A": ["USB-C to USB-A 1m"], "Extender": ["USB Extender 5m"] };
+const PEOPLE = ["Andrea Santos", "Paolo Reyes", "Mika Dela Cruz", "Kristine Lim", "Jerome Bautista", "Bea Navarro", "Luis Garcia", "Janelle Tan"];
+const PFX = { "Laptop": "LT", "iPhone": "IP", "Vive Tracker": "VT", "Dongle": "DG", "Head Camera": "HC", "Wrist Strap": "WS", "Dock": "DK", "Cable C-C": "CC", "Cable C-A": "CA", "Extender": "EX" };
+let id = 1;
+const items = [];
+for (let i = 0; i < 72; i++) {
+  const type = pick(Object.keys(TYPES), r), bulk = ["Wrist Strap", "Cable C-C", "Cable C-A", "Extender", "Dock"].includes(type);
+  const status = pick(["Inventory", "Inventory", "Released", "Released", "Released", "Returned"], r);
+  const d = Kit.daysAgo(int(0, 34, r));
+  items.push({ id: id++, date: fmtDate(d), releaseDate: status === "Released" ? fmtDate(Kit.daysAgo(int(0, 10, r))) : "", type, name: type, model: pick(TYPES[type], r), serial: bulk ? "" : `SN-${PFX[type]}-${int(10000, 99999, r)}`, qty: bulk ? int(2, 12, r) : 1, assigned: status === "Released" ? pick(PEOPLE, r) : "", status, cond: r() > .86 ? "With issue" : "Good" });
+}
+items[5].serial = items[9].serial = items[9].serial || "SN-VT-48213"; items[5].type = items[9].type; items[5].name = items[9].name; items[5].model = items[9].model; // planted duplicate serial
+items[12].model = ""; // planted data-quality issue
+const exceptions = {};
+const audit = [];
+let page = "dash", chartDays = 30, regMode = "regular", list = { q: "", status: "", cond: "", type: "", sort: "date", dir: "desc", page: 1 }, queueSel = "ready";
+
+$("#ham").addEventListener("click", () => $("#layout").classList.toggle("collapsed"));
+$("#mode").addEventListener("click", () => { const l = document.documentElement.classList.toggle("light"); $("#mode").textContent = l ? "Dark Mode" : "Light Mode"; render(); });
+$$(".ni").forEach((b) => b.addEventListener("click", () => { page = b.dataset.p; $$(".ni").forEach((x) => x.classList.toggle("on", x === b)); render(); }));
+$("#dc").addEventListener("click", () => $("#dlg").close());
+const openD = (t, h) => { $("#dt").textContent = t; $("#db").innerHTML = h; $("#dlg").showModal(); };
+const stB = (s) => `<span class="st st-${s}">${s}</span>`;
+const cdB = (c) => `<span class="cd-${c.split(" ")[0]}">${c}</span>`;
+const dupSerials = () => { const m = {}; items.forEach((i) => { if (i.serial) (m[i.serial] = m[i.serial] || []).push(i); }); return Object.values(m).filter((a) => a.length > 1); };
+const ch = () => document.documentElement.classList.contains("light") ? { grid: "rgba(94,116,140,.18)", text: "#5e748c" } : { grid: "rgba(148,168,189,.14)", text: "#94a8bd" };
+function render() { $("#nextRow").textContent = `Next row: ${items.length + 2}`; ({ dash, action, assign, summary, register, list: listPage })[page](); }
+
+function dash() {
+  const days = Array.from({ length: Math.min(chartDays, 14) }, (_, i) => fmtDate(Kit.daysAgo(Math.min(chartDays, 14) - 1 - i)));
+  const recent = items.filter((i) => (Date.now() - new Date(i.date)) / 864e5 <= chartDays);
+  const qtyBy = {}; items.forEach((i) => (qtyBy[i.type] = (qtyBy[i.type] || 0) + i.qty));
+  $("#page").innerHTML = `<div class="ph"><div><h1>Dashboard</h1><p class="sub">Operational overview for current inventory sheet</p></div><label style="display:grid;gap:4px;font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--muted)">CHART DATES<select id="cd"><option value="30">Latest 30 dates</option><option value="14">Latest 14 dates</option><option value="7">Latest 7 dates</option></select></label></div>
+    <div class="kpis"><div class="kpi"><span>Total records</span><b>${items.length}</b></div><div class="kpi"><span>Total quantity</span><b>${items.reduce((s, i) => s + i.qty, 0)}</b></div><div class="kpi"><span>Good</span><b>${items.filter((i) => i.cond === "Good").length}</b></div><div class="kpi"><span>With issue</span><b style="color:var(--danger)">${items.filter((i) => i.cond !== "Good").length}</b></div><div class="kpi"><span>Inventory ${chartDays}d</span><b>${recent.length}</b></div></div>
+    <div class="note">Charts use the latest ${Math.min(chartDays, 14)} dates with activity.</div>
+    <div class="g3"><div class="box"><h2>Records by date</h2><div class="chart" id="c1"></div><small class="cap">Latest selected records, grouped by inventory/release date</small></div><div class="box"><h2>Quantity per type by date</h2><div class="chart" id="c2"></div><small class="cap">Top 3 types, stacked</small></div><div class="box"><h2>Good vs with issue by date</h2><div class="chart" id="c3"></div><small class="cap">Latest selected records, grouped by inventory date</small></div></div>
+    <div class="g2"><div class="box"><h2>Quantity by type</h2><div class="tw" style="max-height:260px"><table><thead><tr><th>Type</th><th>Quantity</th></tr></thead><tbody>${Object.entries(qtyBy).sort((a, b) => b[1] - a[1]).map(([t, q]) => `<tr><td>${t}</td><td>${q}</td></tr>`).join("")}</tbody></table></div></div>
+      <div class="box"><h2>Recent inventory updates</h2><div class="tw" style="max-height:260px"><table><thead><tr><th>Inventory date</th><th>Type</th><th>Name</th><th>Qty</th><th>Equipment status</th></tr></thead><tbody>${[...items].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 10).map((i) => `<tr><td>${i.date}</td><td>${i.type}</td><td>${esc(i.model || i.name)}</td><td>${i.qty}</td><td>${stB(i.status)}</td></tr>`).join("")}</tbody></table></div></div></div>
+    <button class="btn" id="ref">Refresh Dashboard</button>`;
+  $("#cd").value = String(chartDays); $("#cd").addEventListener("change", (e) => { chartDays = +e.target.value; render(); });
+  $("#ref").addEventListener("click", () => { toast("Dashboard refreshed from the sheet (sample).", "ok"); render(); });
+  const lab = days.map((d) => d.slice(5));
+  Kit.bars($("#c1"), { labels: lab, series: [{ name: "Records", color: "#78ff62", values: days.map((d) => items.filter((i) => i.date === d || i.releaseDate === d).length) }], height: 190, ...ch() });
+  const top = Object.entries(qtyBy).sort((a, b) => b[1] - a[1]).slice(0, 3).map((e) => e[0]);
+  Kit.bars($("#c2"), { labels: lab, stacked: true, series: top.map((t, k) => ({ name: t, color: ["#78ff62", "#68b8ff", "#ffc65c"][k], values: days.map((d) => items.filter((i) => i.date === d && i.type === t).reduce((s, i) => s + i.qty, 0)) })), height: 190, ...ch() });
+  Kit.bars($("#c3"), { labels: lab, stacked: true, series: [{ name: "Good", color: "#46ce3d", values: days.map((d) => items.filter((i) => i.date === d && i.cond === "Good").length) }, { name: "With issue", color: "#ff6c6c", values: days.map((d) => items.filter((i) => i.date === d && i.cond !== "Good").length) }], height: 190, ...ch() });
+}
+function action() {
+  const Q = {
+    ready: { label: "Ready for Release", list: items.filter((i) => i.status === "Inventory" && i.cond === "Good"), act: "Release Qty" },
+    issue: { label: "With Issue", list: items.filter((i) => i.cond !== "Good"), act: "Review" },
+    owner: { label: "Needs Owner / Exception", list: items.filter((i) => i.status === "Released" && !i.assigned || exceptions[i.id]), act: "Exception" },
+    returned: { label: "Returned", list: items.filter((i) => i.status === "Returned"), act: "Review" },
+    quality: { label: "Data Quality", list: [...dupSerials().flat(), ...items.filter((i) => !i.model)], act: "Compare" },
+  };
+  const cur = Q[queueSel];
+  $("#page").innerHTML = `<div class="ph"><div><h1>Action Center</h1><p class="sub">Queues of records that need someone to act.</p></div><button class="btn" id="ref">Refresh Action Center</button></div>
+    <div class="queues">${Object.entries(Q).map(([k, v]) => `<button class="q${k === queueSel ? " on" : ""}" data-q="${k}"><b>${v.list.length}</b><span>${v.label}</span></button>`).join("")}</div>
+    <div class="box"><h2>${cur.label}</h2><div class="tw"><table><thead><tr><th>ID</th><th>Type</th><th>Model</th><th>Serial</th><th>Qty</th><th>Status</th><th>Condition</th><th>Reason</th><th>Action</th></tr></thead><tbody>${cur.list.map((i) => `<tr><td>${i.id}</td><td>${i.type}</td><td>${esc(i.model || "—")}</td><td>${i.serial || "bulk"}</td><td>${i.qty}</td><td>${stB(i.status)}</td><td>${cdB(i.cond)}</td><td style="color:var(--muted)">${queueSel === "quality" ? (i.model ? "Duplicate serial" : "Missing model") : queueSel === "owner" ? (exceptions[i.id] || "Released without owner") : queueSel === "issue" ? "Condition: with issue" : queueSel === "returned" ? "Inspect & restock" : "Good · in stock"}</td><td><button class="btn sm" data-act="${i.id}">${cur.act}</button></td></tr>`).join("") || `<tr><td colspan="9" style="color:var(--muted)">Queue is empty</td></tr>`}</tbody></table></div></div>`;
+  $$("[data-q]").forEach((b) => b.addEventListener("click", () => { queueSel = b.dataset.q; render(); }));
+  $("#ref").addEventListener("click", () => { toast("Queues recalculated.", "ok"); render(); });
+  $$("[data-act]").forEach((b) => b.addEventListener("click", () => {
+    const it = items.find((i) => i.id === +b.dataset.act);
+    if (queueSel === "ready") releaseQty(it);
+    else if (queueSel === "quality" && it.serial) { const g = dupSerials().find((a) => a.includes(it)); openD("Duplicate Serial Compare", `<div class="tw"><table><thead><tr><th>Field</th>${g.map((x) => `<th>Record ${x.id}</th>`).join("")}</tr></thead><tbody>${["date", "type", "model", "serial", "status", "assigned", "cond"].map((f) => `<tr><td>${f}</td>${g.map((x) => `<td style="${new Set(g.map((y) => y[f])).size > 1 ? "color:var(--warn)" : ""}">${esc(x[f] || "—")}</td>`).join("")}</tr>`).join("")}</tbody></table></div><div style="margin-top:10px;display:flex;gap:8px"><button class="btn danger" id="delDup">Delete record ${g[g.length - 1].id}</button></div>`); $("#delDup").addEventListener("click", () => { items.splice(items.indexOf(g[g.length - 1]), 1); audit.push(`Deleted duplicate ${g[g.length - 1].id}`); $("#dlg").close(); toast("Duplicate removed. Audit log updated.", "ok"); render(); }); }
+    else if (queueSel === "owner") { openD("Assignment Exception", `<div class="form" style="grid-template-columns:1fr"><label>Reason<select id="exr"><option>Station / shared equipment</option><option>Pending accountability form</option><option>Loaned to another team</option></select></label><label>Station / Area<input id="exs" placeholder="e.g. Bay B shared"></label><label>Short note<input id="exn"></label></div><button class="btn pri" id="exok" style="margin-top:10px">Save Exception</button>`); $("#exok").addEventListener("click", () => { exceptions[it.id] = `${$("#exr").value}${$("#exs").value ? " · " + $("#exs").value : ""}`; $("#dlg").close(); toast("Exception saved.", "ok"); render(); }); }
+    else editItem(it);
+  }));
+}
+function releaseQty(it) {
+  openD(`Release Quantity — record ${it.id}`, `<p style="margin-top:0">${it.type} · ${esc(it.model)} · available ${it.qty}</p><div class="form" style="grid-template-columns:1fr 1fr"><label>Release Qty<input id="rq" type="number" min="1" max="${it.qty}" value="${it.qty}"></label><label>Assigned to<input id="ra" list="people"></label></div><datalist id="people">${PEOPLE.map((p) => `<option value="${p}">`).join("")}</datalist><button class="btn pri" id="rok" style="margin-top:12px">Release Quantity</button>`);
+  $("#rok").addEventListener("click", () => {
+    const q = +$("#rq").value, to = $("#ra").value.trim(); if (!q || q > it.qty || !to) { toast("Enter a valid quantity and who it's assigned to.", "warn"); return; }
+    if (q < it.qty) { items.push({ ...it, id: id++, qty: q, status: "Released", assigned: to, releaseDate: fmtDate(new Date()) }); it.qty -= q; } else Object.assign(it, { status: "Released", assigned: to, releaseDate: fmtDate(new Date()) });
+    audit.push(`Released ${q} × ${it.type} to ${to}`); $("#dlg").close(); toast(`Released ${q} × ${it.type} to ${to}.`, "ok"); render();
+  });
+}
+function assign() {
+  const released = items.filter((i) => i.status === "Released" && i.assigned);
+  const people = PEOPLE.map((p, k) => ({ p, sap: 51230101 + k * 7, tl: ["Marco Aquino", "Grace Villanueva", "Ivan Navarro"][k % 3], ws: `Gear ${String(k + 3).padStart(2, "0")}`, set: k + 1, lines: released.filter((i) => i.assigned === p) }));
+  const types = Object.keys(TYPES).map((t) => { const all = items.filter((i) => i.type === t); const tot = all.reduce((s, i) => s + i.qty, 0), rel = all.filter((i) => i.status === "Released").reduce((s, i) => s + i.qty, 0), signed = Math.max(0, rel - (t === "Dongle" ? 1 : 0)); return { t, tot, avail: all.filter((i) => i.status === "Inventory").reduce((s, i) => s + i.qty, 0), rel, signed, gap: rel - signed }; });
+  $("#page").innerHTML = `<div class="ph"><div><h1>Assignment Center</h1><p class="sub">People, sets and bulk counts compared with signed accountability.</p></div><button class="btn" id="cpv">Copy Visible Rows</button></div>
+    <div class="kpis"><div class="kpi"><span>People assigned</span><b>${people.filter((x) => x.lines.length).length}</b></div><div class="kpi"><span>Sets / workstations</span><b>${people.length}</b></div><div class="kpi"><span>Signed lines</span><b>${released.length}</b></div><div class="kpi"><span>Bulk qty out</span><b>${released.filter((i) => !i.serial).reduce((s, i) => s + i.qty, 0)}</b></div><div class="kpi"><span>Release update gap</span><b style="color:var(--warn)">${types.reduce((s, x) => s + x.gap, 0)}</b></div></div>
+    <div class="g2"><div class="box"><h2>People assigned</h2><div class="tw"><table id="ptab"><thead><tr><th>Person</th><th>SAP ID</th><th>Team lead</th><th>Workstation / laptop</th><th>Set #</th><th>Lines</th></tr></thead><tbody>${people.map((x) => `<tr><td>${x.p}</td><td>${x.sap}</td><td>${x.tl}</td><td>${x.ws}</td><td>${x.set}</td><td>${x.lines.length}</td></tr>`).join("")}</tbody></table></div></div>
+    <div class="box"><h2>Stock vs accountability</h2><div class="tw"><table><thead><tr><th>Type</th><th>Inventory total</th><th>Available</th><th>Released</th><th>Accountability qty</th><th>Gap</th></tr></thead><tbody>${types.map((x) => `<tr><td>${x.t}</td><td>${x.tot}</td><td>${x.avail}</td><td>${x.rel}</td><td>${x.signed}</td><td style="${x.gap ? "color:var(--warn);font-weight:700" : ""}">${x.gap}</td></tr>`).join("")}</tbody></table></div></div></div>`;
+  $("#cpv").addEventListener("click", () => copy($$("#ptab tr").map((tr) => $$("th,td", tr).map((c) => c.textContent).join("\t")).join("\n"), "Visible rows copied (tab-separated)."));
+}
+function brief() {
+  const byType = {}; items.forEach((i) => { byType[i.type] = byType[i.type] || { tot: 0, rel: 0, iss: 0 }; byType[i.type].tot += i.qty; if (i.status === "Released") byType[i.type].rel += i.qty; if (i.cond !== "Good") byType[i.type].iss += i.qty; });
+  return `NVIDIA Robotics — Equipment Snapshot (${new Date().toLocaleDateString()})\n\n• Records: ${items.length} · Total quantity: ${items.reduce((s, i) => s + i.qty, 0)}\n• Released: ${items.filter((i) => i.status === "Released").length} · In inventory: ${items.filter((i) => i.status === "Inventory").length} · Returned: ${items.filter((i) => i.status === "Returned").length}\n• With issue: ${items.filter((i) => i.cond !== "Good").length} · Duplicate serial groups: ${dupSerials().length}\n\nBy type (total / released / with issue)\n${Object.entries(byType).map(([t, v]) => `• ${t}: ${v.tot} / ${v.rel} / ${v.iss}`).join("\n")}\n\nAction items\n• Release ${items.filter((i) => i.status === "Inventory" && i.cond === "Good").length} ready items\n• Review ${items.filter((i) => i.cond !== "Good").length} items with issue\n• Resolve ${dupSerials().length} duplicate serial group(s)`;
+}
+function summary() {
+  $("#page").innerHTML = `<div class="ph"><div><h1>Management Summary</h1><p class="sub">Copy-ready operational snapshot for managers.</p></div><div style="display:flex;gap:8px"><button class="btn" id="ref">Refresh Summary</button><button class="btn" id="pdf">Export PDF Report</button><button class="btn pri" id="cp">Copy Summary</button></div></div>
+    <div class="g2"><div class="box"><h2>Executive snapshot</h2><div class="kpis" style="grid-template-columns:repeat(2,1fr)"><div class="kpi"><span>Release-ready</span><b>${items.filter((i) => i.status === "Inventory" && i.cond === "Good").length}</b></div><div class="kpi"><span>With issue</span><b style="color:var(--danger)">${items.filter((i) => i.cond !== "Good").length}</b></div><div class="kpi"><span>Released</span><b>${items.filter((i) => i.status === "Released").length}</b></div><div class="kpi"><span>Data quality</span><b style="color:var(--warn)">${dupSerials().length + items.filter((i) => !i.model).length}</b></div></div></div>
+    <div class="box"><h2>Copy-ready brief</h2><div class="brief" id="brief">${esc(brief())}</div></div></div>`;
+  $("#cp").addEventListener("click", () => copy(brief(), "Summary copied."));
+  $("#ref").addEventListener("click", () => { toast("Summary refreshed.", "ok"); render(); });
+  $("#pdf").addEventListener("click", () => { $("#printArea").hidden = false; $("#printArea").innerHTML = `<h1 style="font-family:Arial">Equipment Management Summary</h1><pre style="font:13px/1.6 Arial;white-space:pre-wrap">${esc(brief())}</pre>`; window.print(); $("#printArea").hidden = true; });
+}
+function register() {
+  const uniq = (f) => [...new Set(items.map((i) => i[f]).filter(Boolean))];
+  $("#page").innerHTML = `<div class="ph"><div><h1>Inventory Registration</h1><p class="sub">Intake workflow with smart suggestions and duplicate checks.</p></div><div class="seg"><button data-m="regular" class="${regMode === "regular" ? "on" : ""}">Regular</button><button data-m="scanner" class="${regMode === "scanner" ? "on" : ""}">Scanner</button></div></div>
+    <form id="rf" class="form" novalidate>
+      ${regMode === "scanner" ? `<label class="full">Scanner data<textarea id="scan" placeholder="Scan serials here — one per line">SN-VT-50111\nSN-VT-50112\nSN-VT-48213</textarea></label>` : ""}
+      <label>Inventory date<input id="fd" type="date" value="${fmtDate(new Date())}"></label>
+      <label>Equipment type<input id="ft" list="lt" placeholder="Start typing…"></label>
+      <label>Equipment name<input id="fn" list="ln"></label>
+      <label>Model no. / brand<input id="fm" list="lm"></label>
+      ${regMode === "regular" ? `<label>Serial number<input id="fs" placeholder="Leave blank for bulk items"></label>` : ""}
+      <label>Quantity<input id="fq" type="number" min="1" value="1" ${regMode === "scanner" ? "disabled" : ""}></label>
+      <label>Assigned to / remarks<input id="fa" list="lp"></label>
+      <label>Equipment status<select id="fst"><option>Inventory</option><option>Released</option><option>Returned</option></select></label>
+      <label>Condition<select id="fc"><option>Good</option><option>With issue</option></select></label>
+      <div class="full" id="dupWarn"></div>
+      <div class="full" style="display:flex;gap:8px"><button class="btn pri" type="submit">Submit Inventory</button><button class="btn" type="button" id="sug">Refresh Suggestions</button></div>
+    </form>
+    <datalist id="lt">${uniq("type").map((x) => `<option value="${x}">`).join("")}</datalist><datalist id="ln">${uniq("name").map((x) => `<option value="${x}">`).join("")}</datalist><datalist id="lm">${uniq("model").map((x) => `<option value="${x}">`).join("")}</datalist><datalist id="lp">${PEOPLE.map((x) => `<option value="${x}">`).join("")}</datalist>`;
+  $$("[data-m]").forEach((b) => b.addEventListener("click", () => { regMode = b.dataset.m; render(); }));
+  $("#sug").addEventListener("click", () => toast("Suggestions refreshed from current records.", "ok"));
+  $("#ft").addEventListener("change", () => { const t = $("#ft").value; if (TYPES[t]) { $("#fn").value = t; $("#fm").value = TYPES[t][0]; } });
+  const checkDup = () => { const serials = regMode === "scanner" ? $("#scan").value.split(/\n+/).map((s) => s.trim()).filter(Boolean) : [($("#fs")?.value || "").trim()].filter(Boolean); const d = serials.filter((s) => items.some((i) => i.serial.toLowerCase() === s.toLowerCase())); $("#dupWarn").innerHTML = d.length ? `<div class="warnbox">Warning: serial already registered: ${d.map(esc).join(", ")}. Duplicates will be skipped — check them in Action Center → Data Quality.</div>` : ""; return d; };
+  ($("#fs") || $("#scan")).addEventListener("input", checkDup); checkDup();
+  $("#rf").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const base = { date: $("#fd").value, type: $("#ft").value.trim(), name: $("#fn").value.trim() || $("#ft").value.trim(), model: $("#fm").value.trim(), assigned: $("#fa").value.trim(), status: $("#fst").value, cond: $("#fc").value, releaseDate: $("#fst").value === "Released" ? fmtDate(new Date()) : "" };
+    if (!base.type || !base.model) { toast("Equipment type and model are required.", "warn"); return; }
+    const dups = checkDup();
+    const serials = regMode === "scanner" ? $("#scan").value.split(/\n+/).map((s) => s.trim()).filter(Boolean) : [($("#fs").value || "").trim()];
+    let added = 0;
+    serials.forEach((s) => { if (s && dups.includes(s)) return; items.push({ ...base, id: id++, serial: s, qty: regMode === "scanner" || s ? 1 : Math.max(1, +$("#fq").value) }); added++; });
+    audit.push(`Registered ${added} record(s)`);
+    toast(`${added} record(s) registered${dups.length ? `, ${dups.length} duplicate(s) skipped` : ""}. Next row: ${items.length + 2}.`, added ? "ok" : "warn", 4500);
+    render();
+  });
+}
+function listPage() {
+  let rows = items.filter((i) => (!list.q || `${i.id} ${i.type} ${i.model} ${i.serial} ${i.assigned}`.toLowerCase().includes(list.q)) && (!list.status || i.status === list.status) && (!list.cond || i.cond === list.cond) && (!list.type || i.type === list.type));
+  rows.sort((a, b) => { const x = a[list.sort], y = b[list.sort]; return (x > y ? 1 : x < y ? -1 : 0) * (list.dir === "asc" ? 1 : -1); });
+  const size = 12, pages = Math.max(1, Math.ceil(rows.length / size)); list.page = Math.min(list.page, pages);
+  $("#page").innerHTML = `<div class="ph"><div><h1>Inventory List</h1><p class="sub">${rows.length} matching records</p></div><button class="btn" id="exp">Export CSV</button></div>
+    <div class="filters"><input id="lq" placeholder="Search ID, type, model, serial, person" value="${esc(list.q)}" style="min-width:260px"><select id="ls"><option value="">All statuses</option><option>Inventory</option><option>Released</option><option>Returned</option></select><select id="lc"><option value="">All conditions</option><option>Good</option><option>With issue</option></select><select id="lt2"><option value="">All types</option>${Object.keys(TYPES).map((t) => `<option>${t}</option>`).join("")}</select><select id="lo"><option value="date">Sort: Date</option><option value="type">Sort: Type</option><option value="qty">Sort: Qty</option><option value="id">Sort: ID</option></select><select id="ld"><option value="desc">Desc</option><option value="asc">Asc</option></select><button class="btn" id="lr">Reset</button></div>
+    <div class="tw" style="max-height:none"><table><thead><tr><th>ID</th><th>Inventory date</th><th>Type</th><th>Model</th><th>Serial</th><th>Qty</th><th>Assigned to</th><th>Status</th><th>Condition</th><th>Action</th></tr></thead><tbody>${rows.slice((list.page - 1) * size, list.page * size).map((i) => `<tr><td>${i.id}</td><td>${i.date}</td><td>${i.type}</td><td>${esc(i.model || "—")}</td><td>${i.serial || "bulk"}</td><td>${i.qty}</td><td>${esc(i.assigned || "—")}</td><td>${stB(i.status)}</td><td>${cdB(i.cond)}</td><td style="display:flex;gap:4px"><button class="btn sm" data-e="${i.id}">Edit</button>${i.status === "Inventory" ? `<button class="btn sm" data-r="${i.id}">Release</button>` : ""}<button class="btn sm danger" data-d="${i.id}">Delete</button></td></tr>`).join("")}</tbody></table></div>
+    <div class="pager"><span>Page ${list.page} of ${pages}</span><span style="display:flex;gap:6px"><button class="btn sm" id="pv" ${list.page <= 1 ? "disabled" : ""}>Previous</button><button class="btn sm" id="nx" ${list.page >= pages ? "disabled" : ""}>Next</button></span></div>`;
+  $("#ls").value = list.status; $("#lc").value = list.cond; $("#lt2").value = list.type; $("#lo").value = list.sort; $("#ld").value = list.dir;
+  $("#lq").addEventListener("change", () => { list.q = $("#lq").value.trim().toLowerCase(); list.page = 1; render(); });
+  [["#ls", "status"], ["#lc", "cond"], ["#lt2", "type"], ["#lo", "sort"], ["#ld", "dir"]].forEach(([s, k]) => $(s).addEventListener("change", () => { list[k] = $(s).value; list.page = 1; render(); }));
+  $("#lr").addEventListener("click", () => { list = { q: "", status: "", cond: "", type: "", sort: "date", dir: "desc", page: 1 }; render(); });
+  $("#pv").addEventListener("click", () => { list.page--; render(); }); $("#nx").addEventListener("click", () => { list.page++; render(); });
+  $("#exp").addEventListener("click", () => download(`inventory-${fmtDate(new Date())}.csv`, csv([["Record ID", "Inventory Date", "Equipment Type", "Model", "Serial Number", "Quantity", "Assigned To", "Equipment Status", "Condition"], ...rows.map((i) => [i.id, i.date, i.type, i.model, i.serial, i.qty, i.assigned, i.status, i.cond])]), "text/csv"));
+  $$("[data-e]").forEach((b) => b.addEventListener("click", () => editItem(items.find((i) => i.id === +b.dataset.e))));
+  $$("[data-r]").forEach((b) => b.addEventListener("click", () => releaseQty(items.find((i) => i.id === +b.dataset.r))));
+  $$("[data-d]").forEach((b) => b.addEventListener("click", () => { const it = items.find((i) => i.id === +b.dataset.d); openD("Delete Inventory Item", `<p>Delete record <b>${it.id}</b> (${it.type} · ${esc(it.model)} · ${it.serial || "bulk"})? This cannot be undone.</p><button class="btn danger" id="yd">Yes, Delete Permanently</button>`); $("#yd").addEventListener("click", () => { items.splice(items.indexOf(it), 1); audit.push(`Deleted ${it.id}`); $("#dlg").close(); toast(`Record ${it.id} deleted and logged.`, "ok"); render(); }); }));
+}
+function editItem(it) {
+  openD(`Edit record ${it.id}`, `<div class="form" style="grid-template-columns:1fr 1fr"><label>Model<input id="em" value="${esc(it.model)}"></label><label>Serial<input id="es" value="${esc(it.serial)}"></label><label>Assigned to<input id="ea" value="${esc(it.assigned)}"></label><label>Quantity<input id="eq" type="number" min="1" value="${it.qty}"></label><label>Status<select id="est"><option>Inventory</option><option>Released</option><option>Returned</option></select></label><label>Condition<select id="ec"><option>Good</option><option>With issue</option></select></label></div><button class="btn pri" id="esave" style="margin-top:12px">Save Changes</button>`);
+  $("#est").value = it.status; $("#ec").value = it.cond;
+  $("#esave").addEventListener("click", () => { Object.assign(it, { model: $("#em").value.trim(), serial: $("#es").value.trim(), assigned: $("#ea").value.trim(), qty: Math.max(1, +$("#eq").value), status: $("#est").value, cond: $("#ec").value }); audit.push(`Edited ${it.id}`); $("#dlg").close(); toast(`Record ${it.id} saved. Change logged with your name and time.`, "ok"); render(); });
+}
+render();
+</script>
+</body>
+</html>

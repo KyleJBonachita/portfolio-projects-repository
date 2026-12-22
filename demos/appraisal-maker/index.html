@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Performance Appraisal Maker — Interactive demo · Kyle Bonachita</title>
+<meta name="description" content="Interactive recreation of the Performance Appraisal Maker: enter KPI and behaviour scores, get consistent ready-to-paste AI prompts.">
+<link rel="icon" href="../../assets/favicon.svg">
+<link rel="stylesheet" href="../shared/kit.css">
+<style>
+  * { box-sizing:border-box; } html, body { margin:0; }
+  body { min-height:100vh; padding:22px 16px 80px; font-family:"Segoe UI", Tahoma, Geneva, Verdana, sans-serif; color:#333; background:#f2f3f5; }
+  .container { max-width:1100px; margin:0 auto; overflow:hidden; background:#fff; border-radius:12px; box-shadow:0 10px 30px rgba(0,0,0,.12); }
+  .header { padding:28px 20px 24px; text-align:center; color:#fff; background:#008000; } .header h1 { margin:0 0 6px; font-size:28px; } .header p { margin:0; font-size:13.5px; opacity:.95; }
+  .content { padding:24px; }
+  .section { margin-bottom:24px; padding:20px 22px; background:#f8f9fa; border-left:4px solid #0a7a2f; border-radius:8px; }
+  .section h2 { margin:0 0 16px; font-size:19px; font-weight:500; color:#667eea; }
+  .grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px 20px; }
+  .item label { display:block; font-size:13px; font-weight:600; color:#444; } .item small { display:block; min-height:30px; margin:4px 0 8px 10px; font-size:11px; color:#555; }
+  .item input { width:100%; height:42px; padding:0 12px; font:inherit; font-size:14px; background:#fff; border:1px solid #ddd; border-radius:6px; }
+  .item input:focus { outline:none; border-color:#667eea; box-shadow:0 0 0 3px rgba(102,126,234,.15); }
+  .item input.bad { border-color:#e53e3e; background:#fff5f5; }
+  .auto { display:flex; align-items:center; gap:10px; height:42px; padding:0 12px; font-weight:700; color:#0a7a2f; background:#eafaf0; border:1px dashed #0a7a2f; border-radius:6px; }
+  .btns { display:flex; justify-content:center; gap:14px; margin:6px 0 20px; }
+  .btn { min-width:170px; height:46px; padding:0 18px; font:inherit; font-size:15px; font-weight:600; color:#fff; cursor:pointer; border:0; border-radius:6px; }
+  .blue { background:#0000ff; } .gray { background:#6c757d; } .ghost { color:#333; background:#e9ecef; }
+  .out { display:none; padding:18px; background:#fbfbfd; border:1px solid #e3e6ee; border-radius:8px; }
+  .out.show { display:block; }
+  .out h3 { margin:0 0 8px; font-size:15px; color:#0a7a2f; }
+  pre { margin:0 0 16px; padding:14px; font:12.5px/1.6 Consolas, monospace; white-space:pre-wrap; background:#fff; border:1px solid #e3e6ee; border-radius:6px; max-height:360px; overflow:auto; }
+  .err { margin:-8px 0 14px; text-align:center; color:#c53030; font-weight:600; min-height:20px; }
+  @media (max-width: 800px) { .grid { grid-template-columns:1fr; } .btns { flex-direction:column; align-items:stretch; } }
+</style>
+</head>
+<body data-demo="appraisal-maker" data-app="Performance Appraisal Maker">
+<div class="container">
+  <div class="header"><h1>Performance Appraisal Maker</h1><p>Generate consolidated prompts for Performance Appraisal &amp; Behavior Competency evaluations</p></div>
+  <div class="content">
+    <div class="section"><h2>Performance Appraisal Main</h2><div class="grid" id="perf"></div></div>
+    <div class="section"><h2>Behavior Competency</h2><div class="grid" id="beh"></div></div>
+    <p class="err" id="err"></p>
+    <div class="btns"><button class="btn ghost" id="sample">Fill sample scores</button><button class="btn blue" id="gen">Generate AI Prompts</button><button class="btn gray" id="copy">Copy to Clipboard</button></div>
+    <div class="out" id="out"><h3>Performance Appraisal prompt</h3><pre id="p1"></pre><h3>Behavior Competency prompt</h3><pre id="p2"></pre></div>
+  </div>
+</div>
+<script src="../shared/kit.js"></script>
+<script>
+const { $, $$, toast, copy } = Kit;
+const PERF = [
+  ["Compliance / Schedule Adherence", "No. of Unscheduled/Unplanned leaves"],
+  ["Learning / Training", "Adherence / Completion of Mandatory trainings / Certifications as defined by policy"],
+  ["Operations / Other Critical Metrics", "Other Critical Metrics as per Supervisor/Role/Assignments"],
+  ["Delivery / Compliance", "Compliance / Quality Score / Accuracy Level across assigned task or activity / Process / Policy Adherence"],
+  ["Delivery / Timeliness/Productivity", "Consistently meet/exceed all agreed productivity parameters as defined for the process / AHT"],
+];
+const BEH = ["Passion for Work Excellence", "Customer Orientation", "Solution Mindset", "Team Work", "Cultural Competence"];
+$("#perf").innerHTML = PERF.map(([k, d], i) => `<div class="item"><label for="p${i}">${i + 1}. ${k} (1-10)</label><small>${d}</small><input id="p${i}" type="number" min="1" max="10" step="1" placeholder="Enter score"></div>`).join("") + `<div class="item"><label>6. Overall Remarks (1-10)</label><small>Overall Remarks (Auto-calculated)</small><div class="auto" id="overall">—</div></div>`;
+$("#beh").innerHTML = BEH.map((k, i) => `<div class="item"><label for="b${i}">${i + 1}. ${k} (1-5)</label><small></small><input id="b${i}" type="number" min="1" max="5" step="1" placeholder="Enter score"></div>`).join("");
+const tone10 = (s) => s >= 10 ? "perfect" : s >= 9 ? "very good job" : s >= 8 ? "good job" : s >= 7 ? "fair — passing, but not exemplary" : "below the passing mark — needs improvement";
+const tone5 = (s) => s >= 5 ? "outstanding" : s >= 4 ? "strong" : s >= 3 ? "meets expectations" : "needs development";
+function overall() { const v = PERF.map((_, i) => +$("#p" + i).value).filter((x) => x >= 1 && x <= 10); const o = v.length === PERF.length ? (v.reduce((a, b) => a + b, 0) / v.length).toFixed(1) : null; $("#overall").textContent = o ? `${o} — ${tone10(Math.round(o))}` : "—"; return o; }
+$$("input").forEach((i) => i.addEventListener("input", () => { i.classList.remove("bad"); overall(); }));
+$("#sample").addEventListener("click", () => { [9, 8, 9, 10, 8].forEach((v, i) => ($("#p" + i).value = v)); [5, 4, 4, 5, 4].forEach((v, i) => ($("#b" + i).value = v)); overall(); });
+$("#gen").addEventListener("click", () => {
+  let bad = false;
+  PERF.forEach((_, i) => { const v = +$("#p" + i).value; if (!(v >= 1 && v <= 10) || !Number.isInteger(v)) { $("#p" + i).classList.add("bad"); bad = true; } });
+  BEH.forEach((_, i) => { const v = +$("#b" + i).value; if (!(v >= 1 && v <= 5) || !Number.isInteger(v)) { $("#b" + i).classList.add("bad"); bad = true; } });
+  if (bad) { $("#err").textContent = "Please enter whole-number scores within each range (1–10 and 1–5)."; return; }
+  $("#err").textContent = "";
+  const o = overall();
+  const rules = "Rules: keep each comment short and concise; match the tone to the score; 10 is the highest and 1 the lowest; 7 is the lowest passing score and anything below is failing. Tone guide: 10 = perfect, 9 = very good job, 8 = good job, 7 = fair (passing, not exemplary).";
+  const p1 = `Create performance appraisal feedback for one employee, one short paragraph per KPI, then a 2-sentence overall remark.\n${rules}\n\n` + PERF.map(([k, d], i) => { const s = +$("#p" + i).value; return `${i + 1}. ${k} — score ${s}/10 (${tone10(s)})\n   Measures: ${d}`; }).join("\n") + `\n6. Overall Remarks — average ${o}/10 (${tone10(Math.round(o))})`;
+  const p2 = `Create behavior competency feedback for the same employee, 1–2 sentences per competency, specific and encouraging.\nScale: 1–5 (5 = outstanding, 4 = strong, 3 = meets expectations, 1–2 = needs development).\n\n` + BEH.map((k, i) => { const s = +$("#b" + i).value; return `${i + 1}. ${k} — ${s}/5 (${tone5(s)})`; }).join("\n");
+  $("#p1").textContent = p1; $("#p2").textContent = p2; $("#out").classList.add("show"); $("#out").scrollIntoView({ behavior: "smooth" });
+});
+$("#copy").addEventListener("click", () => { if (!$("#out").classList.contains("show")) { toast("Generate the prompts first.", "warn"); return; } copy(`${$("#p1").textContent}\n\n---\n\n${$("#p2").textContent}`, "Both prompts copied — paste them into your AI assistant."); });
+if (Kit.shot) { $("#sample").click(); $("#gen").click(); window.scrollTo(0, 0); }
+</script>
+</body>
+</html>

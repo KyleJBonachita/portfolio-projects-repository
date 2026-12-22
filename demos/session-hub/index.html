@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NVIDIA Session Hub — Interactive demo · Kyle Bonachita</title>
+<meta name="description" content="Interactive recreation of NVIDIA Session Hub: one form that writes each session to three trackers. Sample data only.">
+<link rel="icon" href="../../assets/favicon.svg">
+<link rel="stylesheet" href="../shared/kit.css">
+<style>
+  :root { --bg:#070b0d; --card:#111821; --field:#0c1219; --line:#253041; --text:#e7eef6; --muted:#9fb0c3; --nv:#76b900; --nv2:#5a8f00; --err:#ff6b6b; }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; color:var(--text);
+    background: radial-gradient(1200px 420px at 50% -120px, rgba(118,185,0,.35), transparent 70%), var(--bg); }
+  .wrap { max-width: 1010px; margin: 28px auto 60px; padding: 0 16px; }
+  .card { background: var(--card); border:1px solid #1f2a36; border-radius:14px; padding:20px 20px 18px; box-shadow:0 20px 60px rgba(0,0,0,.45); }
+  header h1 { display:flex; align-items:center; gap:12px; margin:0; font-size:28px; }
+  .nv { display:inline-block; padding:6px 10px; font-weight:800; color:#fff; background:linear-gradient(180deg,#86cc0a,#5f9600); border-radius:8px; box-shadow:0 0 18px rgba(118,185,0,.45); letter-spacing:.5px; }
+  header p { margin:10px 0 18px; color:var(--muted); font-size:13.5px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:14px 12px; }
+  label { display:block; margin-bottom:6px; font-size:11.5px; font-weight:600; letter-spacing:.6px; text-transform:uppercase; color:#b7c4d3; }
+  select, input { width:100%; height:38px; padding:0 11px; font:inherit; font-size:14px; color:var(--text); background:var(--field); border:1px solid var(--line); border-radius:7px; outline:none; }
+  select:focus, input:focus { border-color: var(--nv); box-shadow:0 0 0 3px rgba(118,185,0,.18); }
+  input[readonly] { color:#cfe8a6; background:#13200f; border-color:#2c4a17; }
+  .hint { margin-top:6px; font-size:11.5px; color:#a9c7e8; }
+  .hint.dim { color:var(--muted); }
+  .err { margin-top:5px; font-size:11.5px; color:var(--err); }
+  .box { margin-top:16px; padding:14px 12px 12px; border:1px solid #273343; border-radius:10px; }
+  .box h3 { margin:0 0 10px; font-size:13.5px; font-weight:600; color:#c9d5e3; }
+  .preview { margin-bottom:12px; padding:9px 11px; font-size:12.5px; color:#d6e2ef; background:#0f1a26; border:1px solid #2a3b4f; border-radius:7px; }
+  .preview b { color:#b9f05a; font-weight:600; }
+  .li-block + .li-block { margin-top:12px; padding-top:12px; border-top:1px dashed #2b3a4c; }
+  .li-title { margin:0 0 8px; font-size:12px; font-weight:700; color:var(--nv); letter-spacing:.5px; }
+  .bob-toggle { width:100%; padding:11px 12px; text-align:left; font:inherit; font-size:13px; font-weight:600; color:#a3c76b; cursor:pointer; background:#132012; border:1px solid #23391a; border-radius:8px; }
+  .bob-grid { display:grid; grid-template-columns: repeat(6, 1fr); gap:8px; margin-top:12px; }
+  .bob-grid div { padding:7px; background:#0c1219; border:1px solid #223042; border-radius:7px; }
+  .bob-grid span { display:block; margin-bottom:4px; font-size:10.5px; color:var(--muted); }
+  .bob-grid input, .bob-grid select { height:28px; padding:0 6px; font-size:12px; }
+  .bob-grid select { margin-top:4px; }
+  .submit-bar { display:flex; align-items:center; gap:14px; margin-top:16px; padding:12px; background:#0f1a10; border:1px solid #263a1c; border-radius:10px; }
+  .btn { height:36px; padding:0 18px; font:inherit; font-weight:700; color:#0b1203; cursor:pointer; background:linear-gradient(180deg,#86cc0a,#5f9600); border:0; border-radius:7px; box-shadow:0 0 16px rgba(118,185,0,.35); }
+  .btn:disabled { opacity:.55; cursor:progress; }
+  .status { font-size:13px; color:var(--muted); }
+  .status.ok { color:#b9f05a; } .status.bad { color:var(--err); }
+  .ghost { height:32px; padding:0 12px; font:inherit; font-size:12.5px; color:#cfe3ff; cursor:pointer; background:transparent; border:1px solid #2f4258; border-radius:7px; }
+  /* Destination preview */
+  .dest { margin-top:22px; }
+  .dest-head { display:flex; flex-wrap:wrap; align-items:end; justify-content:space-between; gap:10px; margin-bottom:10px; }
+  .dest-head h2 { margin:0; font-size:17px; }
+  .dest-head p { margin:4px 0 0; font-size:12.5px; color:var(--muted); }
+  .tabs { display:flex; gap:6px; flex-wrap:wrap; }
+  .tab { height:30px; padding:0 12px; font:inherit; font-size:12.5px; color:#cbd5e1; cursor:pointer; background:#0d141c; border:1px solid #2a3646; border-radius:999px; }
+  .tab[aria-selected="true"] { color:#0b1203; background:var(--nv); border-color:var(--nv); font-weight:700; }
+  .tab .n { margin-left:6px; padding:1px 6px; font-size:10.5px; background:rgba(0,0,0,.25); border-radius:999px; }
+  .sheet { overflow:auto; background:#fff; border:1px solid #c7c7c7; border-radius:8px; }
+  .sheet-bar { display:flex; align-items:center; gap:8px; padding:7px 10px; font:12px Arial, sans-serif; color:#3c4043; background:#f8f9fa; border-bottom:1px solid #dadce0; }
+  .sheet-bar b { color:#188038; }
+  table.gs { border-collapse:collapse; min-width:100%; font:12.5px Arial, sans-serif; color:#202124; }
+  .gs th, .gs td { height:24px; padding:0 8px; white-space:nowrap; border:1px solid #e2e2e2; }
+  .gs thead th { font-weight:400; color:#5f6368; background:#f8f9fa; text-align:center; }
+  .gs tr.hdr td { font-weight:700; background:#e8f0fe; }
+  .gs td.rn { width:38px; color:#5f6368; background:#f8f9fa; text-align:center; }
+  .gs tr.new td:not(.rn) { background:#e6f4ea; animation: flash 1.6s ease-out; }
+  @keyframes flash { from { background:#b7e1c3; } }
+  @media (max-width: 720px) { .grid { grid-template-columns:1fr; } .bob-grid { grid-template-columns:repeat(3,1fr); } header h1 { font-size:22px; } }
+</style>
+</head>
+<body data-demo="session-hub" data-app="NVIDIA Session Hub">
+<div class="wrap">
+  <form class="card" id="form" novalidate>
+    <header>
+      <h1><span class="nv">NVIDIA</span> Session Hub</h1>
+      <p>Unified submission for BOB, Output Tracker, and Meshcat Tracker.</p>
+    </header>
+    <div class="grid">
+      <div><label for="op">Operator Name</label><select id="op" required></select></div>
+      <div><label for="email">Email ID</label><input id="email" readonly placeholder="Auto-filled from operator"></div>
+      <div><label for="tl">Team Leader</label><select id="tl" required></select></div>
+      <div><label for="task">Task Name</label><select id="task" required></select></div>
+      <div><label for="mode">Submission Type</label><select id="mode" required></select><div class="hint" id="liSupport">Select a task to see LI support.</div></div>
+      <div><label for="ws">Workstation</label><select id="ws" required></select></div>
+    </div>
+
+    <div class="box" id="liBox">
+      <h3 id="liBoxTitle">Single Language Instruction Submission</h3>
+      <div id="liBlocks"></div>
+    </div>
+
+    <div class="box">
+      <button type="button" class="bob-toggle" id="bobToggle" aria-expanded="false">Show optional BOB Episode Seconds/Status</button>
+      <div id="bob" hidden>
+        <p class="hint dim">Optional per-episode seconds and status written to the BOB (Session Inputs) sheet. Showing the first 12 of 60 episode columns.</p>
+        <div class="bob-grid" id="bobGrid"></div>
+      </div>
+    </div>
+
+    <div class="submit-bar">
+      <button class="btn" id="submit" type="submit">Submit</button>
+      <span class="status" id="status">Ready. Fill in the form and submit.</span>
+      <button type="button" class="ghost" id="fill" style="margin-left:auto">Fill sample values</button>
+    </div>
+  </form>
+
+  <section class="card dest" aria-labelledby="destTitle">
+    <div class="dest-head">
+      <div>
+        <h2 id="destTitle">Destination trackers</h2>
+        <p>Every submission is written to all three sheets at once. New rows are highlighted.</p>
+      </div>
+      <div class="tabs" role="tablist" id="tabs"></div>
+    </div>
+    <div class="sheet">
+      <div class="sheet-bar"><b>▦</b><span id="sheetName"></span></div>
+      <div id="sheetBody"></div>
+    </div>
+  </section>
+</div>
+
+<script src="../shared/kit.js"></script>
+<script>
+const { $, esc, sleep, toast, fmtDate } = Kit;
+const OPERATORS = { "Andrea Santos": "andrea.santos@example.com", "Paolo Reyes": "paolo.reyes@example.com", "Mika Dela Cruz": "mika.delacruz@example.com", "Jerome Bautista": "jerome.bautista@example.com", "Kristine Lim": "kristine.lim@example.com" };
+const TLS = ["TL Marco Aquino", "TL Grace Villanueva", "TL Ivan Navarro"];
+const WS = Array.from({ length: 16 }, (_, i) => `Gear ${String(i + 1).padStart(2, "0")}`);
+const TASKS = {
+  stack_unstack_cups: ["use both hands to stack the cups", "use both hands to unstack the cups"],
+  open_close_drawer: ["open the drawer with the right hand", "close the drawer with the right hand"],
+  fold_unfold_towel: ["use both hands to fold the towel", "use both hands to unfold the towel"],
+  pack_unpack_lunchbox: ["pack the food containers into the lunchbox", "unpack the food containers from the lunchbox"],
+  plug_unplug_charger: ["plug the charger into the power strip", "unplug the charger from the power strip"],
+  wipe_table: ["wipe the table with the cloth"],
+};
+const now = new Date();
+const stamp = (d) => `${d.toLocaleDateString()} ${d.toLocaleTimeString()}`;
+const sheets = {
+  bob: { title: "BOB · Session Inputs", file: "Session Inputs (sample)", cols: ["Date", "Task Name", "Session ID", "Operator Name", "Email ID", "Team Leader", "Ep 1 (s)", "Ep 2 (s)", "Ep 3 (s)", "Ep 1 Status"], rows: [] },
+  output: { title: "Output Tracker", file: "Output Tracker — File Input (sample)", cols: ["Timestamp", "Email Address", "Date", "Task Name", "Workstation", "Operator Name", "Language Instruction", "Output", "Total Duration"], rows: [] },
+  meshcat: { title: "Meshcat Tracker", file: "Meshcat Tracker — Form Responses (sample)", cols: ["Timestamp", "Gear No.", "Email Address", "Team Leader", "Task Name", "Session ID", "Output"], rows: [] },
+};
+// seed a few existing rows
+[["Kristine Lim", "TL Grace Villanueva", "fold_unfold_towel", "Gear 04", "LI 1", 24, 21.5], ["Paolo Reyes", "TL Marco Aquino", "stack_unstack_cups", "Gear 09", "LI 2", 30, 26]].forEach(([op, tl, task, ws, li, out, dur], i) => {
+  const d = new Date(now.getTime() - (5 - i) * 3600e3);
+  const sid = sessionId(d);
+  sheets.bob.rows.push([fmtDate(d), task, sid, op, OPERATORS[op], tl, "41", "39", "44", "OK"]);
+  sheets.output.rows.push([stamp(d), OPERATORS[op], fmtDate(d), task, ws, op, li, out, dur]);
+  sheets.meshcat.rows.push([stamp(d), ws.replace("Gear ", ""), OPERATORS[op], tl, task, sid, out]);
+});
+let fresh = { bob: [], output: [], meshcat: [] };
+let active = "output";
+
+function sessionId(d) { const p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}-${p(d.getMinutes())}-${p(d.getSeconds())}`; }
+const opt = (list, ph) => `<option value="">${ph}</option>` + list.map((v) => `<option>${esc(v)}</option>`).join("");
+$("#op").innerHTML = opt(Object.keys(OPERATORS), "Select operator");
+$("#tl").innerHTML = opt(TLS, "Select team leader");
+$("#task").innerHTML = opt(Object.keys(TASKS), "Select task");
+$("#ws").innerHTML = opt(WS, "Select workstation");
+$("#mode").innerHTML = `<option value="">Select a task first</option>`;
+
+$("#op").addEventListener("change", (e) => { $("#email").value = OPERATORS[e.target.value] || ""; });
+$("#task").addEventListener("change", () => {
+  const li = TASKS[$("#task").value];
+  if (!li) { $("#mode").innerHTML = `<option value="">Select a task first</option>`; $("#liSupport").textContent = "Select a task to see LI support."; renderLI(); return; }
+  $("#mode").innerHTML = li.length > 1 ? `<option value="single">Single Language Instruction</option><option value="both">Both LI 1 and LI 2</option>` : `<option value="single">Single Language Instruction</option>`;
+  $("#liSupport").textContent = li.length > 1 ? "This task supports LI 1 and LI 2. You can submit both at once." : "This task has LI 1 only.";
+  renderLI();
+});
+$("#mode").addEventListener("change", renderLI);
+
+function liFields(prefix, liChoice) {
+  return `<div class="grid">
+    ${liChoice ? `<div><label for="${prefix}li">Language Instruction</label><select id="${prefix}li"><option value="LI 1">LI 1</option>${(TASKS[$("#task").value] || []).length > 1 ? `<option value="LI 2">LI 2</option>` : ""}</select></div>` : ""}
+    <div><label for="${prefix}sid">${prefix ? (prefix === "li1_" ? "LI 1 " : "LI 2 ") : ""}Session ID</label><input id="${prefix}sid" placeholder="YYYY-MM-DD-HH-MM-SS"><div class="err" data-err="${prefix}sid"></div></div>
+    <div><label for="${prefix}out">${prefix ? (prefix === "li1_" ? "LI 1 " : "LI 2 ") : ""}Output</label><input id="${prefix}out" inputmode="numeric" placeholder="Episodes collected"><div class="err" data-err="${prefix}out"></div></div>
+    <div><label for="${prefix}dur">${prefix ? (prefix === "li1_" ? "LI 1 " : "LI 2 ") : ""}Total Duration (Minutes)</label><input id="${prefix}dur" inputmode="decimal" placeholder="e.g. 22.5"><div class="hint dim">Numbers only (e.g., 22 or 22.3). Do not type unit text like "minutes".</div><div class="err" data-err="${prefix}dur"></div></div>
+  </div>`;
+}
+function renderLI() {
+  const task = $("#task").value, mode = $("#mode").value || "single", li = TASKS[task];
+  $("#liBoxTitle").textContent = mode === "both" ? "Both LI 1 and LI 2 Submission" : "Single Language Instruction Submission";
+  if (mode === "both") {
+    $("#liBlocks").innerHTML = `<div class="preview"><b>LI 1:</b> ${esc(li[0])}<br><b>LI 2:</b> ${esc(li[1])}</div>
+      <div class="li-block"><p class="li-title">LI 1</p>${liFields("li1_")}</div><div class="li-block"><p class="li-title">LI 2</p>${liFields("li2_")}</div>`;
+  } else {
+    $("#liBlocks").innerHTML = `<div class="preview" id="liPreview">${li ? `<b>LI 1:</b> ${esc(li[0])}` : "Select a task and LI to preview instruction."}</div>${liFields("", true)}`;
+    const sel = $("#li");
+    if (sel) sel.addEventListener("change", () => { if (li) $("#liPreview").innerHTML = `<b>${sel.value}:</b> ${esc(li[sel.value === "LI 2" ? 1 : 0])}`; });
+  }
+}
+renderLI();
+
+// optional BOB grid
+$("#bobGrid").innerHTML = Array.from({ length: 12 }, (_, i) => `<div><span>Episode ${i + 1}</span><input data-sec="${i}" inputmode="decimal" placeholder="sec"><select data-st="${i}"><option>OK</option><option>Retake</option><option>Drop</option></select></div>`).join("");
+$("#bobToggle").addEventListener("click", (e) => { const open = $("#bob").hidden; $("#bob").hidden = !open; e.currentTarget.setAttribute("aria-expanded", String(open)); e.currentTarget.textContent = open ? "Hide optional BOB Episode Seconds/Status" : "Show optional BOB Episode Seconds/Status"; });
+
+$("#fill").addEventListener("click", () => {
+  $("#op").value = "Mika Dela Cruz"; $("#op").dispatchEvent(new Event("change"));
+  $("#tl").value = TLS[0]; $("#task").value = "stack_unstack_cups"; $("#task").dispatchEvent(new Event("change"));
+  $("#mode").value = "both"; renderLI(); $("#ws").value = "Gear 07";
+  const base = new Date(); base.setMinutes(base.getMinutes() - 40);
+  $("#li1_sid").value = sessionId(base); $("#li1_out").value = "28"; $("#li1_dur").value = "23.5";
+  base.setMinutes(base.getMinutes() + 26); $("#li2_sid").value = sessionId(base); $("#li2_out").value = "27"; $("#li2_dur").value = "22";
+  toast("Sample values filled. Press Submit.", "info");
+});
+
+function validate() {
+  document.querySelectorAll("[data-err]").forEach((n) => (n.textContent = ""));
+  const missing = ["op", "tl", "task", "mode", "ws"].filter((id) => !$("#" + id).value);
+  if (missing.length) return "Please complete Operator, Team Leader, Task, Submission Type and Workstation.";
+  const prefixes = $("#mode").value === "both" ? ["li1_", "li2_"] : [""];
+  let bad = false;
+  prefixes.forEach((p) => {
+    const sid = $("#" + p + "sid").value.trim(), out = $("#" + p + "out").value.trim(), dur = $("#" + p + "dur").value.trim();
+    const set = (id, msg) => { document.querySelector(`[data-err="${p}${id}"]`).textContent = msg; bad = true; };
+    if (!/^\d{4}-\d{2}-\d{2}-\d{2}-\d{2}-\d{2}$/.test(sid)) set("sid", "Use the session folder name, e.g. 2026-11-18-09-42-15.");
+    if (!/^\d+$/.test(out)) set("out", "Output must be a whole number.");
+    if (!/^\d+(\.\d+)?$/.test(dur)) set("dur", "Numbers only — remove any unit text.");
+  });
+  return bad ? "Please fix the highlighted fields." : "";
+}
+
+$("#form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const problem = validate();
+  const st = $("#status");
+  if (problem) { st.textContent = problem; st.className = "status bad"; return; }
+  $("#submit").disabled = true; st.className = "status"; st.textContent = "Acquiring lock and writing to 3 trackers…";
+  await sleep(900);
+  const op = $("#op").value, email = OPERATORS[op], tl = $("#tl").value, task = $("#task").value, ws = $("#ws").value, d = new Date();
+  const entries = $("#mode").value === "both" ? [["LI 1", "li1_"], ["LI 2", "li2_"]] : [[$("#li").value, ""]];
+  fresh = { bob: [], output: [], meshcat: [] };
+  entries.forEach(([li, p]) => {
+    const sid = $("#" + p + "sid").value.trim(), out = $("#" + p + "out").value.trim(), dur = $("#" + p + "dur").value.trim();
+    const secs = [0, 1, 2].map((i) => document.querySelector(`[data-sec="${i}"]`).value || "");
+    sheets.bob.rows.push([fmtDate(d), task, sid, op, email, tl, ...secs, document.querySelector('[data-st="0"]').value]);
+    sheets.output.rows.push([stamp(d), email, fmtDate(d), task, ws, op, li, out, dur]);
+    sheets.meshcat.rows.push([stamp(d), ws.replace("Gear ", ""), email, tl, task, sid, out]);
+    fresh.bob.push(sheets.bob.rows.length - 1); fresh.output.push(sheets.output.rows.length - 1); fresh.meshcat.push(sheets.meshcat.rows.length - 1);
+  });
+  st.className = "status ok";
+  const rowsLabel = (k) => { const a = fresh[k][0] + 2, b = fresh[k][fresh[k].length - 1] + 2; return a === b ? `row ${a}` : `rows ${a}–${b}`; };
+  st.textContent = `Submitted ${entries.length === 2 ? "LI 1 and LI 2" : entries[0][0]} → BOB ${rowsLabel("bob")}, Output Tracker ${rowsLabel("output")}, Meshcat ${rowsLabel("meshcat")}.`;
+  toast("Saved to BOB, Output Tracker and Meshcat Tracker.", "ok");
+  $("#submit").disabled = false;
+  renderTabs(); renderSheet();
+  document.querySelector(".dest").scrollIntoView({ behavior: "smooth", block: "start" });
+});
+
+function renderTabs() {
+  $("#tabs").innerHTML = Object.entries(sheets).map(([k, s]) => `<button type="button" class="tab" role="tab" aria-selected="${k === active}" data-k="${k}">${esc(s.title)}<span class="n">${s.rows.length}</span></button>`).join("");
+  document.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => { active = b.dataset.k; renderTabs(); renderSheet(); }));
+}
+function renderSheet() {
+  const s = sheets[active];
+  $("#sheetName").textContent = s.file;
+  const letters = s.cols.map((_, i) => String.fromCharCode(65 + i));
+  $("#sheetBody").innerHTML = `<table class="gs"><thead><tr><th></th>${letters.map((l) => `<th>${l}</th>`).join("")}</tr></thead><tbody>
+    <tr class="hdr"><td class="rn">1</td>${s.cols.map((c) => `<td>${esc(c)}</td>`).join("")}</tr>
+    ${s.rows.map((r, i) => `<tr class="${fresh[active].includes(i) ? "new" : ""}"><td class="rn">${i + 2}</td>${r.map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}
+  </tbody></table>`;
+}
+renderTabs(); renderSheet();
+</script>
+</body>
+</html>

@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gery — The Gr00t Robot Assistant · Interactive demo · Kyle Bonachita</title>
+<meta name="description" content="Interactive recreation of Gery, a document-grounded support assistant with cited answers and guided troubleshooting. Fictional knowledge base.">
+<link rel="icon" href="../../assets/favicon.svg">
+<link rel="stylesheet" href="../shared/kit.css">
+<style>
+  :root { --bg0:#090e12; --bg1:#111b20; --panel:rgba(14,24,30,.82); --edge:rgba(189,229,208,.24); --text:#e8f2eb; --muted:#9ab3a6; --accent:#76b900; --accent2:#00b17d; --danger:#ff6f5e; --ok:#4ed88f; --shadow:0 24px 56px rgba(0,0,0,.42); }
+  * { box-sizing:border-box; } html, body { margin:0; min-height:100%; }
+  body { font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--text); overflow-x:hidden;
+    background: radial-gradient(circle at 18% 10%, rgba(118,185,0,.17), transparent 42%), radial-gradient(circle at 89% 86%, rgba(0,177,125,.12), transparent 34%), linear-gradient(120deg,var(--bg0),var(--bg1)); }
+  .page-bg { position:fixed; inset:0; pointer-events:none; opacity:.22; background-image: linear-gradient(rgba(153,184,166,.12) 1px, transparent 1px), linear-gradient(90deg, rgba(153,184,166,.12) 1px, transparent 1px); background-size:48px 48px; -webkit-mask-image: radial-gradient(circle at center, black 42%, transparent 82%); mask-image: radial-gradient(circle at center, black 42%, transparent 82%); }
+  .layout { position:relative; width:min(1200px,92vw); margin:2.4rem auto 4rem; display:grid; grid-template-columns:1.05fr 1fr; gap:1.4rem; align-items:stretch; }
+  .panel { border:1px solid var(--edge); background:linear-gradient(180deg,rgba(18,31,36,.92),var(--panel)); box-shadow:var(--shadow); border-radius:18px; padding:1.4rem; backdrop-filter:blur(4px); }
+  .hero { position:relative; overflow:hidden; }
+  .hero::after { content:""; position:absolute; width:220px; aspect-ratio:1; right:-70px; top:-70px; border-radius:999px; border:1px solid rgba(118,185,0,.4); box-shadow:0 0 0 20px rgba(118,185,0,.06), 0 0 0 46px rgba(118,185,0,.04); }
+  .logo { width:104px; height:104px; margin-bottom:1rem; border-radius:50%; border:2px solid rgba(137,230,67,.7); box-shadow:0 12px 30px rgba(0,0,0,.32); background:#f4f7ef; }
+  .eyebrow { margin:0; text-transform:uppercase; letter-spacing:.2em; font-size:.76rem; color:var(--muted); }
+  h1, h2, h3 { margin:0; font-family:"Arial Narrow", "Roboto Condensed", Inter, sans-serif; letter-spacing:.02em; }
+  h1 { margin-top:.4rem; font-size:clamp(2rem,6vw,4.1rem); line-height:.92; text-transform:uppercase; font-stretch:condensed; }
+  .accent { display:block; color:var(--accent); text-shadow:0 2px 18px rgba(118,185,0,.26); }
+  .hero-text { margin:1rem 0 1.4rem; color:#d2dfd7; max-width:58ch; line-height:1.55; }
+  .status-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.7rem; }
+  .status-card { border:1px solid rgba(158,198,176,.24); border-radius:12px; padding:.75rem; background:rgba(12,22,26,.6); }
+  .status-card h3 { font-size:1rem; color:#cfe0d6; } .status-card p { margin:.35rem 0 0; font-size:.86rem; line-height:1.4; color:#e1ece6; }
+  .chip-row { display:flex; flex-wrap:wrap; gap:.55rem; margin-top:1.1rem; }
+  .chip { padding:.5rem .8rem; font:inherit; font-size:.82rem; font-weight:700; color:#dfffc4; cursor:pointer; background:rgba(118,185,0,.1); border:1px solid rgba(118,185,0,.45); border-radius:999px; }
+  .chip:hover { background:rgba(118,185,0,.22); }
+  .klink { display:inline-flex; margin-top:1rem; padding:0; font:inherit; font-weight:700; color:#ccef9f; text-decoration:underline; text-underline-offset:3px; cursor:pointer; background:none; border:0; }
+  .chat { display:flex; flex-direction:column; min-height:620px; }
+  .chat-head { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; padding-bottom:.9rem; border-bottom:1px solid rgba(189,229,208,.16); }
+  .chat-head h2 { font-size:1.9rem; } .chat-head p { margin:.2rem 0 0; font-size:.84rem; color:var(--muted); }
+  .pill { padding:.4rem .75rem; font-size:.72rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:#cdf7dc; border:1px solid rgba(78,216,143,.5); border-radius:999px; background:rgba(78,216,143,.08); white-space:nowrap; }
+  .msgs { flex:1; display:flex; flex-direction:column; gap:.7rem; max-height:560px; overflow-y:auto; padding:1rem .1rem; }
+  .msg { max-width:88%; padding:.75rem .9rem; line-height:1.5; font-size:.92rem; border-radius:14px; white-space:pre-wrap; }
+  .msg.user { align-self:flex-end; color:#0b1203; background:linear-gradient(135deg,#9be22e,#76b900); border-bottom-right-radius:4px; }
+  .msg.bot { align-self:flex-start; background:rgba(10,20,24,.85); border:1px solid rgba(189,229,208,.18); border-bottom-left-radius:4px; }
+  .msg ol { margin:.3rem 0 0; padding-left:1.2rem; } .msg li { margin:.15rem 0; }
+  .src { display:inline-flex; gap:6px; margin-top:.55rem; padding:.25rem .6rem; font-size:.74rem; font-weight:700; color:#bfe6ff; background:rgba(0,120,200,.14); border:1px solid rgba(110,180,255,.35); border-radius:999px; }
+  .step { margin-top:.4rem; padding:.6rem .7rem; border-left:3px solid var(--accent); background:rgba(118,185,0,.07); border-radius:6px; }
+  .confirm { margin-top:.45rem; font-weight:700; color:#e6ffcf; }
+  .opts { display:flex; flex-wrap:wrap; gap:.4rem; margin-top:.6rem; }
+  .opts button { padding:.42rem .75rem; font:inherit; font-size:.8rem; font-weight:700; color:var(--text); cursor:pointer; background:rgba(255,255,255,.05); border:1px solid rgba(189,229,208,.3); border-radius:999px; }
+  .opts button.pri { color:#0b1203; background:var(--accent); border-color:var(--accent); }
+  .opts button:disabled { opacity:.45; cursor:default; }
+  .typing { display:inline-flex; gap:4px; } .typing i { width:6px; height:6px; border-radius:50%; background:#9ab3a6; animation:b 1s infinite; } .typing i:nth-child(2) { animation-delay:.15s; } .typing i:nth-child(3) { animation-delay:.3s; }
+  @keyframes b { 50% { transform:translateY(-4px); opacity:.5; } }
+  form.compose { display:flex; gap:.6rem; align-items:flex-end; padding-top:.9rem; border-top:1px solid rgba(189,229,208,.16); }
+  .compose textarea { flex:1; min-height:56px; max-height:140px; padding:.7rem .8rem; font:inherit; font-size:.9rem; color:var(--text); resize:vertical; background:rgba(5,12,15,.7); border:1px solid rgba(189,229,208,.25); border-radius:12px; outline:none; }
+  .compose textarea:focus { border-color:var(--accent); }
+  .send { padding:.65rem 1.1rem; font:inherit; font-weight:800; color:#0b1203; cursor:pointer; background:var(--accent); border:0; border-radius:12px; }
+  /* library modal */
+  dialog { width:min(760px,94vw); max-height:90vh; padding:0; color:var(--text); background:#0e181d; border:1px solid var(--edge); border-radius:16px; box-shadow:var(--shadow); }
+  dialog::backdrop { background:rgba(0,0,0,.6); }
+  .dh { display:flex; justify-content:space-between; align-items:center; padding:1rem 1.2rem; border-bottom:1px solid rgba(189,229,208,.16); }
+  .db { padding:1rem 1.2rem 1.3rem; }
+  .x { padding:.35rem .7rem; font:inherit; color:var(--text); cursor:pointer; background:rgba(255,255,255,.06); border:1px solid rgba(189,229,208,.25); border-radius:8px; }
+  .field { display:grid; gap:.35rem; margin-bottom:.8rem; } .field label { font-size:.8rem; font-weight:700; color:var(--muted); }
+  .field input, .field textarea { padding:.6rem .7rem; font:inherit; font-size:.88rem; color:var(--text); background:rgba(5,12,15,.7); border:1px solid rgba(189,229,208,.25); border-radius:10px; }
+  .field textarea { min-height:140px; font-family:Consolas, monospace; font-size:.8rem; }
+  .doc { display:grid; grid-template-columns:1fr auto; gap:.6rem; align-items:center; padding:.7rem .8rem; border:1px solid rgba(189,229,208,.18); border-radius:12px; background:rgba(5,12,15,.5); } .doc + .doc { margin-top:.5rem; }
+  .doc small { display:block; color:var(--muted); font-size:.76rem; margin-top:2px; }
+  .btn { padding:.45rem .8rem; font:inherit; font-size:.8rem; font-weight:700; color:var(--text); cursor:pointer; background:rgba(255,255,255,.06); border:1px solid rgba(189,229,208,.3); border-radius:9px; }
+  .btn.pri { color:#0b1203; background:var(--accent); border-color:var(--accent); } .btn.del { color:#ffb4a9; border-color:rgba(255,111,94,.45); }
+  .note { font-size:.8rem; color:var(--muted); }
+  @media (max-width: 920px) { .layout { grid-template-columns:1fr; } .status-grid { grid-template-columns:1fr; } .chat { min-height:520px; } }
+</style>
+</head>
+<body data-demo="gery-assistant" data-app="Gery — The Gr00t Robot Assistant">
+<div class="page-bg" aria-hidden="true"></div>
+<main class="layout">
+  <section class="hero panel">
+    <svg class="logo" viewBox="0 0 104 104" role="img" aria-label="Gery robot logo"><circle cx="52" cy="52" r="50" fill="#0f1a12"/><rect x="26" y="34" width="52" height="40" rx="12" fill="#76b900"/><rect x="33" y="44" width="38" height="18" rx="9" fill="#0f1a12"/><circle cx="43" cy="53" r="4.5" fill="#b9f05a"/><circle cx="61" cy="53" r="4.5" fill="#b9f05a"/><rect x="49" y="20" width="6" height="14" rx="3" fill="#76b900"/><circle cx="52" cy="18" r="5" fill="#b9f05a"/><rect x="38" y="78" width="28" height="8" rx="4" fill="#4d7a00"/></svg>
+    <p class="eyebrow">Internal AI Operations Console</p>
+    <h1>Gery <span class="accent">The Gr00t Robot Assistant</span></h1>
+    <p class="hero-text">Fast internal help for setup, troubleshooting, onboarding, and workflow guidance. Grounded in your company docs only.</p>
+    <div class="status-grid">
+      <div class="status-card"><h3>Built By</h3><p>Tech Team: Kyle Josef Bonachita &amp; Rafael Sarmiento</p></div>
+      <div class="status-card"><h3>Purpose</h3><p>Internal setup, troubleshooting, onboarding, and workflow guidance</p></div>
+      <div class="status-card"><h3>Mode</h3><p>Local network internal assistant · local index, no model calls for matched answers</p></div>
+    </div>
+    <div class="chip-row">
+      <button class="chip" data-prompt="How do I set up a station for the first time?">Setup guide</button>
+      <button class="chip" data-prompt="Fix this error: trackers show 0 after setup.">Fix this error</button>
+      <button class="chip" data-prompt="Explain the end of shift workflow step by step.">Explain workflow</button>
+      <button class="chip" data-prompt="What is the meaning of life?">Ask something off-topic</button>
+    </div>
+    <button class="klink" id="openLib" type="button">Manage the knowledge library</button>
+  </section>
+
+  <section class="chat panel" aria-label="Chat with Gery">
+    <header class="chat-head"><div><h2>Chat with Gery</h2><p>Internal use only · demo knowledge base</p></div><span class="pill" id="pill">Connected · 4 docs</span></header>
+    <div class="msgs" id="msgs" role="log" aria-live="polite"></div>
+    <form class="compose" id="compose"><textarea id="ask" placeholder="Ask Gery... (example: camera feed is black)" aria-label="Ask Gery"></textarea><button class="send" type="submit">Send</button></form>
+  </section>
+</main>
+
+<dialog id="lib" aria-labelledby="libTitle">
+  <div class="dh"><h2 id="libTitle" style="font-size:1.5rem">Knowledge library</h2><button class="x" type="button" id="libClose">Close</button></div>
+  <div class="db" id="libBody"></div>
+</dialog>
+
+<script src="../shared/kit.js"></script>
+<script>
+const { $, $$, esc, sleep, toast } = Kit;
+// Fictional, approved-looking SOP library. Steps with "Confirm:" become guided checks.
+const DOCS = [
+  { file: "setup.md", title: "Station Setup Guide", sections: [
+    { h: "First-time station setup", text: "Use this checklist before the first session on a new or re-imaged station.", steps: ["Connect the recording laptop to power and the station network cable.", "Plug in the head camera, both wrist cameras and the tracker dongles using the labelled ports.", "Start the tracker service, then the recorder app.", "Check that the recorder shows all cameras live and the tracker count is correct.", "Record a 30-second test episode and play it back."], tags: "setup first time new station install configure prepare" },
+    { h: "Pre-shift checks", text: "Run these checks at the start of every shift.", steps: ["Tracker count is correct.", "Camera feeds are live and in focus.", "Free disk space is above 100 GB.", "No red errors in the recorder log."], tags: "pre-shift start of shift checklist daily morning" },
+  ]},
+  { file: "troubleshooting.md", title: "Troubleshooting Guide", sections: [
+    { h: "Trackers show 0 or stop sending data", guided: true, tags: "tracker trackers 0 zero detected not detected pairing pair data missing glove wrist",
+      text: "The recorder reports 0 trackers, or tracker data stops arriving during a session.",
+      steps: [["Confirm both trackers are charged and powered on.", "Are both trackers powered on?"], ["Confirm the tracker dongles are plugged into the recording laptop.", "Are the dongles connected?"], ["Make sure nothing blocks the line of sight to the base stations.", "Are the trackers unobstructed?"], ["Fully close the tracker service and start it again. Do not open a second copy.", "After the restart, does the recorder show the correct tracker count?"], ["Re-pair the trackers in the tracker hub.", "Do both trackers now send data?"], ["Restart the recording laptop, then start the normal workflow again.", "Are both trackers detected after the restart?"]],
+      success: "The recorder shows the correct tracker count and live movement.", escalate: "Raise an NVGS ticket with the tracker count you see, which steps you completed, and any error text." },
+    { h: "Camera feed is black or frozen", guided: true, tags: "camera black frozen feed video no image head wrist stream blank",
+      text: "One or more camera previews are black or stop updating.",
+      steps: [["Check the camera's USB cable is firmly connected at both ends.", "Is the cable seated properly?"], ["Move the camera to a different labelled USB port.", "Does the preview come back?"], ["Close and reopen the recorder app.", "Is the feed live now?"], ["Swap in the spare camera from the Tech Room.", "Does the spare camera work?"]],
+      success: "All camera previews are live at full frame rate.", escalate: "Raise an NVGS ticket with the camera position (head / left wrist / right wrist) and what you tried." },
+  ]},
+  { file: "onboarding.md", title: "New Agent Onboarding", sections: [
+    { h: "First week for new agents", text: "Shadow a senior operator for two shifts, complete the safety briefing, then run supervised sessions. Ask your Team Lead to add you to the trackers and the ticketing system.", tags: "onboarding new agent first week training join" },
+  ]},
+  { file: "workflows.md", title: "Daily Workflows", sections: [
+    { h: "End of shift workflow", text: "Finish every shift the same way so nothing is lost.", steps: ["Stop the recorder and wait for the last upload to finish.", "Submit your sessions in the Session Hub.", "Return phones and trackers to the Tech Room and log the return.", "Wipe down the station and plug devices in to charge.", "Submit your EOD in the time logger."], tags: "end of shift eod workflow close out finish wrap up return" },
+  ]},
+];
+let docs = DOCS.map((d) => ({ ...d, sections: d.sections.map((s) => ({ ...s })) }));
+let flow = null, unlocked = false;
+
+const STOP = new Set("the a an is are to of and or in on for my it this do i how what with when why does can you me please fix error explain step by".split(" "));
+const words = (s) => s.toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w) => w && !STOP.has(w));
+function search(q) {
+  const qw = words(q); if (!qw.length) return null;
+  let best = null;
+  docs.forEach((d) => d.sections.forEach((s) => {
+    const hay = words(`${s.h} ${s.tags || ""} ${s.text}`);
+    const score = qw.reduce((sum, w) => sum + (hay.includes(w) ? (words(s.h + " " + (s.tags || "")).includes(w) ? 2 : 1) : 0), 0) / qw.length;
+    if (!best || score > best.score) best = { score, doc: d, sec: s };
+  }));
+  return best && best.score >= 0.5 ? best : null;
+}
+
+function add(role, html) { const m = document.createElement("div"); m.className = `msg ${role}`; m.innerHTML = html; $("#msgs").appendChild(m); $("#msgs").scrollTop = 1e9; return m; }
+async function botSay(html, delay = 550) { const t = add("bot", `<span class="typing"><i></i><i></i><i></i></span>`); await sleep(delay); t.innerHTML = html; $("#msgs").scrollTop = 1e9; return t; }
+const srcChip = (d, s) => `<span class="src">Source: ${esc(d.file)} › ${esc(s.h)}</span>`;
+const stepText = (s) => Array.isArray(s) ? s[0] : s;
+
+async function ask(q) {
+  add("user", esc(q));
+  if (flow) { flow = null; }
+  const hit = search(q);
+  if (!hit) { await botSay(`I couldn't find that in the approved documents, so I won't guess.\n\nPlease ask the Tech Team or raise an NVGS ticket. (An optional AI fallback exists in the real service, but it is <b>off by default</b>.)`); return; }
+  const { doc, sec } = hit;
+  const list = sec.steps ? `<ol>${sec.steps.map((s) => `<li>${esc(stepText(s))}</li>`).join("")}</ol>` : "";
+  const m = await botSay(`<b>${esc(sec.h)}</b>\n${esc(sec.text)}${list}${sec.success ? `\n<b>Success looks like:</b> ${esc(sec.success)}` : ""}\n${srcChip(doc, sec)}${sec.guided ? `<div class="opts"><button class="pri" data-guided>Start guided troubleshooting</button></div>` : ""}`);
+  const g = m.querySelector("[data-guided]");
+  if (g) g.addEventListener("click", () => { g.disabled = true; startFlow(doc, sec); });
+}
+async function startFlow(doc, sec) { flow = { doc, sec, i: 0 }; await showStep(); }
+async function showStep() {
+  const { doc, sec, i } = flow;
+  const [action, confirm] = sec.steps[i];
+  const m = await botSay(`<b>Check ${i + 1} of ${sec.steps.length}</b><div class="step">${esc(action)}</div><div class="confirm">${esc(confirm)}</div><div class="opts"><button class="pri" data-yes>Yes, it's fixed</button><button data-no>No, next check</button><button data-full>Show full procedure</button><button data-cancel>Cancel</button></div>`, 450);
+  const lock = () => m.querySelectorAll("button").forEach((b) => (b.disabled = true));
+  m.querySelector("[data-yes]").addEventListener("click", async () => { lock(); add("user", "Yes, it's fixed"); flow = null; await botSay(`Great — that matches the success criteria: ${esc(sec.success)}\n${srcChip(doc, sec)}`); });
+  m.querySelector("[data-no]").addEventListener("click", async () => { lock(); add("user", "No, next check"); if (!flow) return; flow.i++; if (flow.i >= sec.steps.length) { flow = null; await botSay(`All documented checks are done and the problem remains.\n<b>Escalation:</b> ${esc(sec.escalate)}\n${srcChip(doc, sec)}<div class="opts"><button class="pri" onclick="Kit.toast('In production this opens the NVGS “Raise a ticket” form with the checks pre-filled.','info',4500)">Raise a ticket</button></div>`); } else await showStep(); });
+  m.querySelector("[data-full]").addEventListener("click", async () => { add("user", "Show full procedure"); await botSay(`<b>${esc(sec.h)} — full procedure</b><ol>${sec.steps.map((s) => `<li>${esc(s[0])}<br><i style="color:#b9d9c3">${esc(s[1])}</i></li>`).join("")}</ol>${srcChip(doc, sec)}`); });
+  m.querySelector("[data-cancel]").addEventListener("click", async () => { lock(); add("user", "Cancel"); flow = null; await botSay("Guided troubleshooting cancelled. Ask me anything else."); });
+}
+
+$("#compose").addEventListener("submit", (e) => { e.preventDefault(); const q = $("#ask").value.trim(); if (!q) return; $("#ask").value = ""; ask(q); });
+$("#ask").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#compose").requestSubmit(); } });
+$$("[data-prompt]").forEach((c) => c.addEventListener("click", () => ask(c.dataset.prompt)));
+
+// knowledge library (token-gated manager)
+function renderLib() {
+  if (!unlocked) {
+    $("#libBody").innerHTML = `<p class="note">The library manager is protected by a bearer token. Use <b>demo-token</b> here.</p><div class="field"><label for="tok">Manager token</label><input id="tok" type="password" autocomplete="off"></div><button class="btn pri" id="unlock">Unlock</button>`;
+    $("#unlock").addEventListener("click", () => { if ($("#tok").value === "demo-token") { unlocked = true; renderLib(); } else toast("Invalid token.", "err"); });
+    $("#tok").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#unlock").click(); });
+    return;
+  }
+  $("#libBody").innerHTML = `${docs.map((d, i) => `<div class="doc"><div><b>${esc(d.title)}</b><small>${esc(d.file)} · ${d.sections.length} section(s) · ${d.sections.filter((s) => s.guided).length} guided flow(s)</small></div><div style="display:flex;gap:6px"><button class="btn" data-re="${i}">Reprocess</button><button class="btn del" data-rm="${i}">Remove</button></div></div>`).join("")}
+    <h3 style="margin:1.1rem 0 .6rem;font-size:1.2rem">Upload an approved document</h3>
+    <div class="field"><label for="upName">File name</label><input id="upName" value="printer.md"></div>
+    <div class="field"><label for="upText">Markdown content</label><textarea id="upText"># Printer Guide
+
+## Label printer prints blank labels
+
+The station label printer feeds labels but nothing is printed.
+
+1. Check the label roll is loaded with the shiny side down.
+   Confirm: Is the roll loaded correctly?
+2. Turn the printer off and on again.
+   Confirm: Does a test label print now?</textarea></div>
+    <button class="btn pri" id="upBtn">Upload &amp; index</button> <span class="note">Then ask: “label printer prints blank”.</span>`;
+  $$("[data-rm]").forEach((b) => b.addEventListener("click", () => { const d = docs.splice(+b.dataset.rm, 1)[0]; toast(`${d.file} removed from the index.`, "warn"); updatePill(); renderLib(); }));
+  $$("[data-re]").forEach((b) => b.addEventListener("click", async () => { b.textContent = "Processing…"; await sleep(600); toast(`${docs[+b.dataset.re].file} re-indexed.`, "ok"); renderLib(); }));
+  $("#upBtn").addEventListener("click", () => {
+    const name = $("#upName").value.trim() || "untitled.md", md = $("#upText").value;
+    const parsed = parseMd(name, md); if (!parsed.sections.length) { toast("No '## Section' headings found.", "warn"); return; }
+    docs = docs.filter((d) => d.file !== name); docs.push(parsed); updatePill(); toast(`${name} indexed: ${parsed.sections.length} section(s), ${parsed.sections.filter((s) => s.guided).length} guided flow(s).`, "ok"); renderLib();
+  });
+}
+function parseMd(file, md) {
+  const title = (md.match(/^#\s+(.+)$/m) || [, file])[1].trim();
+  const sections = md.split(/^##\s+/m).slice(1).map((chunk) => {
+    const [head, ...rest] = chunk.split("\n"); const body = rest.join("\n");
+    const steps = []; let cur = null;
+    body.split("\n").forEach((line) => { const n = line.match(/^\s*\d+\.\s+(.+)/), c = line.match(/^\s*Confirm:\s*(.+)/i); if (n) { cur = [n[1].trim(), ""]; steps.push(cur); } else if (c && cur) cur[1] = c[1].trim(); });
+    const text = body.split("\n").filter((l) => l.trim() && !/^\s*\d+\./.test(l) && !/Confirm:/i.test(l)).join(" ").trim();
+    const guided = steps.length > 0 && steps.every((s) => s[1]);
+    return { h: head.trim(), text, steps: guided ? steps : steps.map((s) => s[0]), guided, success: guided ? "The issue no longer appears." : "", escalate: "Raise an NVGS ticket with the checks you completed.", tags: head.toLowerCase() };
+  });
+  return { file, title, sections };
+}
+function updatePill() { $("#pill").textContent = `Connected · ${docs.length} docs`; }
+$("#openLib").addEventListener("click", () => { renderLib(); $("#lib").showModal(); });
+$("#libClose").addEventListener("click", () => $("#lib").close());
+
+(async () => {
+  add("bot", `Hi! I'm <b>Gery</b>. I answer from approved setup, troubleshooting and workflow documents, and I always show where an answer came from.\n\nTry “camera feed is black” or press a chip on the left.`);
+  if (Kit.shot) { await sleep(50); await ask("Trackers show 0 after setup"); $(".msg [data-guided]").click(); }
+})();
+</script>
+</body>
+</html>

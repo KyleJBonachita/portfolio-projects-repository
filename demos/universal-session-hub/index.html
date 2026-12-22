@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Universal Session Hub — Interactive demo · Kyle Bonachita</title>
+<meta name="description" content="Interactive recreation of the Universal Session Hub: one multi-project session form with live operator and project statistics. Sample data only.">
+<link rel="icon" href="../../assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/kit.css">
+<style>
+  :root { --nv:#76B900; --nvl:#99cc33; --s950:#020617; --s900:#0f172a; --s800:#1e293b; --s700:#334155; --s600:#475569; --s500:#64748b; --s400:#94a3b8; --s300:#cbd5e1; --s200:#e2e8f0; --s100:#f1f5f9;
+    --page:#020617; --text:#e2e8f0; --muted:#94a3b8; --glass:rgba(30,41,59,.4); --gb:rgba(255,255,255,.06); --field:rgba(15,23,42,.68); --fb:rgba(255,255,255,.08); --header:rgba(2,6,23,.72); }
+  .light { --page:#f8fafc; --text:#0f172a; --muted:#475569; --glass:rgba(255,255,255,.82); --gb:rgba(15,23,42,.1); --field:rgba(248,250,252,.9); --fb:rgba(15,23,42,.14); --header:rgba(255,255,255,.82); }
+  * { box-sizing:border-box; } html, body { margin:0; } [hidden] { display:none !important; }
+  body { min-height:100vh; font-family:'Inter', system-ui, sans-serif; font-size:14px; color:var(--text); background: radial-gradient(1000px 500px at 10% -10%, rgba(118,185,0,.12), transparent 60%), var(--page); }
+  header { position:sticky; top:0; z-index:20; display:flex; justify-content:space-between; align-items:center; padding:14px 28px; background:var(--header); border-bottom:1px solid var(--gb); backdrop-filter:blur(14px); }
+  .brand { display:flex; align-items:center; gap:12px; } .tile { width:38px; height:38px; display:grid; place-items:center; color:var(--nv); background:rgba(118,185,0,.12); border:1px solid rgba(118,185,0,.35); border-radius:10px; } .brand b { display:block; } .brand small { color:var(--muted); font-size:12px; }
+  .hright { display:flex; align-items:center; gap:10px; }
+  .icon { width:36px; height:36px; color:var(--text); cursor:pointer; background:var(--glass); border:1px solid var(--gb); border-radius:10px; }
+  .me { display:flex; align-items:center; gap:10px; padding:6px 14px 6px 10px; text-align:left; font:inherit; color:var(--text); cursor:pointer; background:var(--glass); border:1px solid var(--gb); border-radius:999px; } .me small { display:block; font-size:11px; color:var(--muted); } .me i { width:8px; height:8px; border-radius:50%; background:#22c55e; }
+  main { max-width:1180px; margin:0 auto; padding:26px 22px 70px; }
+  .ph { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:12px; margin-bottom:18px; } h1 { margin:0; font-size:30px; letter-spacing:-.02em; } .ph p { margin:4px 0 0; color:var(--muted); }
+  .btn { display:inline-flex; align-items:center; gap:7px; height:38px; padding:0 14px; font:inherit; font-weight:600; color:var(--text); cursor:pointer; background:var(--glass); border:1px solid var(--gb); border-radius:10px; }
+  .btn.pri { color:#0b1203; font-weight:700; background:var(--nv); border-color:var(--nv); box-shadow:0 8px 24px rgba(118,185,0,.25); } .btn.pri:disabled { opacity:.45; cursor:not-allowed; box-shadow:none; }
+  .stats { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:12px; margin-bottom:18px; }
+  .stat { padding:14px 16px; background:var(--glass); border:1px solid var(--gb); border-radius:14px; } .stat span { font-size:11px; font-weight:600; letter-spacing:.06em; color:var(--muted); text-transform:uppercase; } .stat b { display:block; margin-top:6px; font-size:22px; }
+  .cols { display:grid; grid-template-columns:minmax(0,1.6fr) minmax(0,1fr); gap:18px; align-items:start; }
+  .card { padding:18px; background:var(--glass); border:1px solid var(--gb); border-radius:16px; box-shadow:0 4px 24px rgba(0,0,0,.2); backdrop-filter:blur(10px); }
+  .card + .card { margin-top:18px; } .card h2 { margin:0 0 12px; font-size:16px; }
+  .comp { margin-bottom:14px; font-size:12px; color:var(--muted); } .comp .bar { height:6px; margin-top:6px; overflow:hidden; background:var(--fb); border-radius:999px; } .comp i { display:block; height:100%; background:linear-gradient(90deg,var(--nv),#22c55e); transition:width .3s; }
+  .g { display:grid; grid-template-columns:1fr 1fr; gap:14px; } .g label { display:grid; gap:6px; font-size:12.5px; font-weight:600; color:var(--muted); } .g .full { grid-column:1/-1; } .req { color:#f43f5e; }
+  input, select, textarea { height:42px; padding:0 12px; font:inherit; color:var(--text); background:var(--field); border:1px solid var(--fb); border-radius:10px; outline:none; } textarea { height:70px; padding:10px 12px; } input:focus, select:focus, textarea:focus { border-color:var(--nv); box-shadow:0 0 0 3px rgba(118,185,0,.15); } input[readonly] { opacity:.85; }
+  .quick { display:flex; gap:6px; margin-top:6px; } .quick button { padding:5px 10px; font:inherit; font-size:12px; font-weight:700; color:var(--text); cursor:pointer; background:var(--field); border:1px solid var(--fb); border-radius:999px; } .quick button:hover { border-color:var(--nv); }
+  .actions { display:flex; gap:10px; margin-top:16px; } .actions .pri { flex:1; justify-content:center; }
+  .rs { display:flex; justify-content:space-between; gap:10px; padding:10px 0; border-bottom:1px solid var(--gb); } .rs:last-child { border-bottom:0; } .rs small { display:block; color:var(--muted); font-size:12px; } .rs b.d { color:var(--nv); white-space:nowrap; }
+  .sys div { display:flex; justify-content:space-between; padding:6px 0; color:var(--muted); font-size:13px; } .sys b { color:var(--text); font-size:12px; }
+  .pb { display:grid; grid-template-columns:160px 1fr 120px; gap:12px; align-items:center; padding:8px 0; } .pb .t { height:10px; overflow:hidden; background:var(--fb); border-radius:999px; } .pb .t i { display:block; height:100%; background:linear-gradient(90deg,#5a8f00,var(--nvl)); border-radius:999px; } .pb small { color:var(--muted); text-align:right; }
+  .li-prev { padding:10px 12px; font-size:13px; line-height:1.5; background:rgba(118,185,0,.07); border:1px solid rgba(118,185,0,.25); border-radius:10px; }
+  .empty { padding:22px; text-align:center; color:var(--muted); }
+  .modal { position:fixed; inset:0; z-index:50; display:grid; place-items:center; background:rgba(2,6,23,.6); backdrop-filter:blur(6px); } .modal[hidden] { display:none; }
+  .dialog { width:min(500px,92vw); padding:18px; background:#0f172a; border:1px solid var(--gb); border-radius:16px; color:#e2e8f0; } .light .dialog { background:#fff; color:#0f172a; }
+  .eyebrow { margin:0; font-size:11px; font-weight:800; letter-spacing:.08em; color:var(--nv); text-transform:uppercase; } .dialog h3 { margin:2px 0 6px; font-size:19px; } .dialog p { margin:0 0 12px; color:var(--muted); font-size:13px; }
+  .oplist { max-height:260px; overflow:auto; margin-top:10px; } .oplist button { display:flex; justify-content:space-between; width:100%; padding:10px 12px; font:inherit; color:inherit; text-align:left; cursor:pointer; background:transparent; border:1px solid transparent; border-radius:10px; } .oplist button:hover { background:rgba(118,185,0,.1); border-color:rgba(118,185,0,.3); } .oplist small { color:var(--muted); }
+  @media (max-width: 960px) { .stats { grid-template-columns:repeat(2,1fr); } .cols, .g { grid-template-columns:1fr; } .pb { grid-template-columns:110px 1fr 90px; } }
+</style>
+</head>
+<body data-demo="universal-session-hub" data-app="Universal Session Hub">
+<header>
+  <div class="brand"><span class="tile">◈</span><span><b>Universal Session Hub</b><small>NVIDIA Workflows</small></span></div>
+  <div class="hright"><button class="icon" id="theme" aria-label="Toggle theme">☀</button><button class="me" id="meBtn"><i></i><span><small>Hello</small><b id="meName">Pick your name</b></span> ▾</button></div>
+</header>
+<main>
+  <div class="ph"><div><h1>Session Tracking</h1><p>Record and manage work sessions across projects</p></div><div style="display:flex;gap:10px;align-items:center;color:var(--muted)"><button class="btn" id="refresh">↻ Refresh Data</button><span id="today"></span></div></div>
+  <div class="stats" id="stats"></div>
+  <div class="cols">
+    <div>
+      <form class="card" id="f" novalidate>
+        <h2>New Session</h2>
+        <div class="comp">Form completeness <span id="pct" style="float:right;color:var(--nv);font-weight:700">0%</span><div class="bar"><i id="bar" style="width:0%"></i></div></div>
+        <div class="g">
+          <label><span>Project <span class="req">*</span></span><select id="project"><option value="">Select project…</option></select></label>
+          <label><span>Date <span class="req">*</span></span><input id="date" type="date"></label>
+          <label><span>Task <span class="req">*</span></span><select id="task" disabled><option value="">Select project first…</option></select></label>
+          <label><span>Workstation <span class="req">*</span></span><select id="ws"><option value="">Select workstation…</option></select></label>
+          <label><span>Operator Name <span class="req">*</span></span><input id="op" readonly placeholder="Pick your name (top right)"></label>
+          <label><span>Duration (min) <span class="req">*</span></span><input id="dur" inputmode="numeric" placeholder="e.g. 120"><div class="quick"><button type="button" data-q="30">30m</button><button type="button" data-q="60">1h</button><button type="button" data-q="90">1.5h</button><button type="button" data-q="120">2h</button></div></label>
+          <label class="full" id="customWrap" hidden>Custom Task Name<input id="custom" placeholder="Describe the task"></label>
+          <label class="full">Language Instruction<select id="li"><option value="">Choose LI (optional)</option></select></label>
+          <div class="full li-prev" id="liPrev" hidden></div>
+        </div>
+        <div class="actions"><button type="button" class="btn" id="clear">↺ Clear</button><button class="btn pri" id="submit" type="submit" disabled>Submit Session</button></div>
+      </form>
+      <section class="card"><h2>Project Breakdown</h2><div id="breakdown"></div></section>
+    </div>
+    <aside>
+      <section class="card"><h2 style="display:flex;justify-content:space-between">Recent Sessions <small id="rcount" style="color:var(--muted)">0</small></h2><div id="recent"></div></section>
+      <section class="card sys"><h2>System Status</h2><div>Configuration <b style="color:#22c55e">OK</b></div><div>Stats Cache <b id="cache" style="color:#22c55e">READY</b></div><div>Central analytics <b id="lastRefresh">just now</b></div><div>Version <b>2.2.0</b></div></section>
+    </aside>
+  </div>
+</main>
+<div class="modal" id="idm" hidden><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="idt">
+  <div style="display:flex;justify-content:space-between;align-items:start"><div><p class="eyebrow">Operator identity</p><h3 id="idt">Who are you?</h3></div><button class="icon" id="idClose" aria-label="Close">✕</button></div>
+  <p>Choose your name once for this session. Your operator name will be locked on new submissions.</p>
+  <input id="opSearch" placeholder="Search operator name…" style="width:100%">
+  <div class="oplist" id="oplist"></div></div></div>
+
+<script src="../shared/kit.js"></script>
+<script>
+const { $, $$, esc, toast, sleep, rng, pick, int, fmtDate } = Kit;
+const PROJECTS = {
+  "Teleop Collection": { tasks: { stack_unstack_cups: ["use both hands to stack the cups", "use both hands to unstack the cups"], open_close_drawer: ["open the drawer with the right hand", "close the drawer with the right hand"], Other: [] } },
+  "Hand Tracking": { tasks: { pinch_release_ball: ["pinch the ball with the left hand", "release the ball into the bowl"], fold_unfold_towel: ["fold the towel in half", "unfold the towel flat"], Other: [] } },
+  "Long-Horizon Tasks": { tasks: { set_clear_table: ["set the table for one person", "clear the table and stack the dishes"], pack_unpack_bag: ["pack the items into the bag", "unpack the items onto the table"], Other: [] } },
+  "Object Scanning": { tasks: { scan_small_objects: ["rotate each object slowly in front of the camera"], Other: [] } },
+};
+const OPS = ["Andrea Santos", "Paolo Reyes", "Mika Dela Cruz", "Kristine Lim", "Jerome Bautista", "Bea Navarro", "Luis Garcia", "Janelle Tan"];
+const WS = Array.from({ length: 16 }, (_, i) => `Gear ${String(i + 1).padStart(2, "0")}`);
+const r = rng(3);
+const sessions = [];
+for (let i = 0; i < 64; i++) { const p = pick(Object.keys(PROJECTS), r); const tasks = Object.keys(PROJECTS[p].tasks).filter((t) => t !== "Other"); sessions.push({ id: `S-${1000 + i}`, project: p, task: pick(tasks, r), op: pick(OPS, r), ws: pick(WS, r), dur: pick([30, 45, 60, 90, 120], r), date: fmtDate(Kit.daysAgo(int(0, 13, r))), li: pick(["LI 1", "LI 2", ""], r), at: Date.now() - int(1, 300, r) * 3600e3 }); }
+let me = "";
+$("#date").value = fmtDate(new Date()); $("#today").textContent = new Date().toLocaleDateString(undefined, { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+$("#project").insertAdjacentHTML("beforeend", Object.keys(PROJECTS).map((p) => `<option>${p}</option>`).join(""));
+$("#ws").insertAdjacentHTML("beforeend", WS.map((w) => `<option>${w}</option>`).join(""));
+const fmtH = (m) => `${Math.floor(m / 60)}h (${m % 60}m)`;
+
+function renderStats() {
+  const mine = me ? sessions.filter((s) => s.op === me) : [];
+  const today = mine.filter((s) => s.date === fmtDate(new Date()));
+  const mins = mine.reduce((a, s) => a + s.dur, 0), tmin = today.reduce((a, s) => a + s.dur, 0);
+  $("#stats").innerHTML = [["Total submission", mine.length], ["Submission today", `<span style="color:var(--nv)">${today.length}</span>`], ["Total hours", fmtH(mins)], ["Hours today", fmtH(tmin)], ["Average", mine.length ? `${Math.round(mins / mine.length)}m` : "0m"]].map(([k, v]) => `<div class="stat"><span>${k}</span><b>${v}</b></div>`).join("");
+  $("#rcount").textContent = mine.length;
+  $("#recent").innerHTML = !me ? `<div class="empty">Pick your name to load recent sessions</div>` : mine.sort((a, b) => b.at - a.at).slice(0, 6).map((s) => `<div class="rs"><div><b>${esc(s.task)}</b><small>${esc(s.project)} · ${s.ws} · ${s.date}${s.li ? " · " + s.li : ""}</small></div><b class="d">${s.dur}m</b></div>`).join("") || `<div class="empty">No sessions yet.</div>`;
+  const by = Object.keys(PROJECTS).map((p) => { const l = sessions.filter((s) => s.project === p); return { p, n: l.length, m: l.reduce((a, s) => a + s.dur, 0) }; }); const max = Math.max(...by.map((x) => x.m));
+  $("#breakdown").innerHTML = by.map((x) => `<div class="pb"><b>${x.p}</b><span class="t"><i style="width:${(x.m / max) * 100}%"></i></span><small>${x.n} sessions · ${Math.round(x.m / 60)}h</small></div>`).join("") + `<p style="margin:8px 0 0;font-size:12px;color:var(--muted)">All operators, read from the central analytics sheet (refreshed on a schedule).</p>`;
+}
+function openId() { $("#idm").hidden = false; $("#opSearch").value = ""; renderOps(); $("#opSearch").focus(); }
+function renderOps() { const q = $("#opSearch").value.toLowerCase(); $("#oplist").innerHTML = OPS.filter((o) => o.toLowerCase().includes(q)).map((o) => `<button data-op="${o}"><span>${o}</span><small>${sessions.filter((s) => s.op === o).length} sessions</small></button>`).join("") || `<p style="text-align:center;color:var(--muted)">No operators found</p>`; $$("[data-op]").forEach((b) => b.addEventListener("click", () => { me = b.dataset.op; $("#meName").textContent = me; $("#op").value = me; $("#idm").hidden = true; toast(`Welcome, ${me.split(" ")[0]}. Operator name locked for new submissions.`, "ok"); renderStats(); completeness(); })); }
+$("#meBtn").addEventListener("click", openId); $("#idClose").addEventListener("click", () => ($("#idm").hidden = true)); $("#opSearch").addEventListener("input", renderOps);
+$("#theme").addEventListener("click", () => { const l = document.documentElement.classList.toggle("light"); $("#theme").textContent = l ? "☾" : "☀"; });
+$("#project").addEventListener("change", () => { const p = PROJECTS[$("#project").value]; $("#task").disabled = !p; $("#task").innerHTML = p ? `<option value="">Select task…</option>` + Object.keys(p.tasks).map((t) => `<option>${t}</option>`).join("") : `<option value="">Select project first…</option>`; onTask(); completeness(); });
+function onTask() {
+  const p = PROJECTS[$("#project").value], t = $("#task").value, li = p && t ? p.tasks[t] : [];
+  $("#customWrap").hidden = t !== "Other";
+  $("#li").innerHTML = `<option value="">Choose LI (optional)</option>` + (li || []).map((d, i) => `<option value="LI ${i + 1}">LI ${i + 1}</option>`).join("");
+  $("#liPrev").hidden = true;
+}
+$("#task").addEventListener("change", () => { onTask(); completeness(); });
+$("#li").addEventListener("change", () => { const p = PROJECTS[$("#project").value], t = $("#task").value, v = $("#li").value; if (!v) { $("#liPrev").hidden = true; return; } $("#liPrev").hidden = false; $("#liPrev").innerHTML = `<b>${v}:</b> ${esc(p.tasks[t][+v.slice(-1) - 1])}`; });
+$$("[data-q]").forEach((b) => b.addEventListener("click", () => { $("#dur").value = b.dataset.q; completeness(); }));
+["#date", "#ws", "#dur", "#custom"].forEach((s) => $(s).addEventListener("input", completeness));
+function completeness() {
+  const checks = [$("#project").value, $("#date").value, $("#task").value, $("#ws").value, $("#op").value, /^\d+$/.test($("#dur").value) && +$("#dur").value > 0, $("#task").value !== "Other" || $("#custom").value.trim()];
+  const pct = Math.round((checks.filter(Boolean).length / checks.length) * 100);
+  $("#pct").textContent = pct + "%"; $("#bar").style.width = pct + "%"; $("#submit").disabled = pct < 100;
+}
+$("#clear").addEventListener("click", () => { $("#f").reset(); $("#date").value = fmtDate(new Date()); $("#op").value = me; $("#project").dispatchEvent(new Event("change")); });
+$("#f").addEventListener("submit", async (e) => {
+  e.preventDefault(); if ($("#submit").disabled) return;
+  if (+$("#dur").value > 600) { toast("Duration looks too long (over 10 hours). Please check it.", "warn"); return; }
+  $("#submit").disabled = true; $("#submit").textContent = "Saving…"; $("#cache").textContent = "UPDATING"; $("#cache").style.color = "#f59e0b";
+  await sleep(700);
+  const s = { id: `S-${1000 + sessions.length}`, project: $("#project").value, task: $("#task").value === "Other" ? $("#custom").value.trim() : $("#task").value, op: me, ws: $("#ws").value, dur: +$("#dur").value, date: $("#date").value, li: $("#li").value, at: Date.now() };
+  sessions.push(s);
+  $("#cache").textContent = "READY"; $("#cache").style.color = "#22c55e"; $("#lastRefresh").textContent = new Date().toLocaleTimeString();
+  toast(`Saved to the “${s.project}” sheet · central analytics updated.`, "ok");
+  $("#submit").textContent = "Submit Session"; $("#dur").value = ""; $("#li").value = ""; $("#liPrev").hidden = true; completeness(); renderStats();
+});
+$("#refresh").addEventListener("click", async () => { $("#cache").textContent = "REFRESHING"; await sleep(500); $("#cache").textContent = "READY"; $("#lastRefresh").textContent = new Date().toLocaleTimeString(); toast("Dashboard data refreshed.", "ok"); renderStats(); });
+renderStats(); completeness();
+if (Kit.shot) { me = "Mika Dela Cruz"; $("#meName").textContent = me; $("#op").value = me; $("#project").value = "Teleop Collection"; $("#project").dispatchEvent(new Event("change")); $("#task").value = "stack_unstack_cups"; onTask(); $("#ws").value = "Gear 07"; $("#dur").value = "90"; $("#li").value = "LI 1"; $("#li").dispatchEvent(new Event("change")); renderStats(); completeness(); }
+else setTimeout(openId, 400);
+</script>
+</body>
+</html>

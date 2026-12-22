@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Foot Pedal Configurator — Interactive demo · Kyle Bonachita</title>
+<meta name="description" content="Interactive recreation of the Foot Pedal Configurator: detect a USB pedal, learn each press, map it to keys, combos or macros. Simulated device.">
+<link rel="icon" href="../../assets/favicon.svg">
+<link rel="stylesheet" href="../shared/kit.css">
+<style>
+  :root { --bg:#f3f5f8; --panel:#ffffff; --panel2:#eef2f7; --line:#dbe2ec; --fg:#1e1e1e; --title:#0f172a; --sub:#334155; --hint:#5b6475; --status:#0A4D8C; --accent:#2f6fde; --font: "Courier 10 Pitch", "Courier New", Courier, monospace; --fs: 14px; }
+  .dark { --bg:#161a22; --panel:#202633; --panel2:#2b3444; --line:#2b3444; --fg:#eef3ff; --title:#eef3ff; --sub:#b9c3d9; --hint:#b9c3d9; --status:#7dc4ff; --accent:#4e89ff; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; padding:22px 16px 70px; background: radial-gradient(900px 500px at 10% 0%, #3b1f5c, transparent 60%), #160e22; font-family: Ubuntu, "Segoe UI", sans-serif; }
+  .desk { display:grid; grid-template-columns:minmax(0,1.45fr) minmax(0,1fr); gap:18px; max-width:1320px; margin:0 auto; align-items:start; }
+  .win { overflow:hidden; border-radius:10px; box-shadow:0 24px 70px rgba(0,0,0,.55); background:var(--bg); color:var(--fg); font-family:var(--font); font-size:var(--fs); }
+  .titlebar { position:relative; display:flex; align-items:center; justify-content:center; height:34px; font:700 13.5px Ubuntu, "Segoe UI", sans-serif; color:#2e2e2e; background:linear-gradient(#f1f0ee,#dedcd8); border-bottom:1px solid #b9b6af; }
+  .titlebar .btns { position:absolute; right:10px; display:flex; gap:8px; } .titlebar .btns i { width:14px; height:14px; border-radius:50%; background:#b8b5ae; } .titlebar .btns i:last-child { background:#e95420; }
+  .inner { padding:14px 16px 12px; }
+  .title { margin:0; font-size:calc(var(--fs) + 9px); font-weight:700; color:var(--title); }
+  .subtitle { margin:4px 0 12px; color:var(--sub); }
+  .tabs { display:flex; gap:2px; border-bottom:1px solid var(--line); }
+  .tab { padding:8px 14px; font:inherit; font-weight:700; color:var(--hint); cursor:pointer; background:var(--panel2); border:1px solid var(--line); border-bottom:0; border-radius:6px 6px 0 0; }
+  .tab[aria-selected="true"] { color:#fff; background:var(--accent); border-color:var(--accent); }
+  .page { padding:12px 0 0; } .page[hidden] { display:none; }
+  fieldset { margin:0 0 10px; padding:10px 12px 12px; background:var(--panel); border:1px solid var(--line); border-radius:4px; }
+  legend { padding:0 6px; font-weight:700; font-size:calc(var(--fs) + 1px); }
+  .btn { min-height:30px; padding:5px 12px; font:inherit; font-weight:700; color:var(--fg); cursor:pointer; background:var(--panel2); border:1px solid var(--line); border-radius:3px; }
+  .btn:hover:not(:disabled) { color:#fff; background:var(--accent); border-color:var(--accent); }
+  .btn:disabled { opacity:.5; cursor:not-allowed; }
+  .r { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+  .grid2 { display:grid; grid-template-columns:210px minmax(0,1fr); gap:10px; align-items:center; margin-top:10px; }
+  select, input[type=text] { min-height:28px; padding:3px 6px; font:inherit; color:var(--fg); background:var(--panel2); border:1px solid var(--line); border-radius:3px; }
+  .grid2 select, .grid2 input { width:100%; min-width:0; }
+  .hint { color:var(--hint); font-size:calc(var(--fs) - 1px); }
+  .map { display:grid; grid-template-columns: 30px minmax(150px,1fr) 90px 120px minmax(150px,1.3fr); gap:6px 8px; align-items:center; margin-top:10px; }
+  .map .h { font-weight:700; }
+  .cap { padding:4px 6px; border:1px dashed var(--line); border-radius:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .cap.ok { border-style:solid; border-color:#3fa56b; }
+  .status { margin-top:6px; padding:6px 2px 2px; color:var(--status); font-weight:700; }
+  .list { min-height:80px; margin-top:8px; padding:6px; font-size:calc(var(--fs) - 1px); background:#121722; color:#eef3ff; border-radius:3px; }
+  /* side */
+  .side { display:grid; gap:18px; }
+  .card { padding:16px; color:#e9e4f2; background:rgba(20,12,32,.82); border:1px solid rgba(255,255,255,.1); border-radius:14px; box-shadow:0 20px 50px rgba(0,0,0,.45); }
+  .card h2 { margin:0 0 4px; font-size:15px; } .card p { margin:0 0 12px; font-size:12.5px; color:#bfb4d3; }
+  .port { display:flex; align-items:center; gap:12px; margin-bottom:12px; }
+  .usb { padding:8px 14px; font:inherit; font-size:13px; font-weight:600; color:#fff; cursor:pointer; background:#4b2f73; border:1px solid #7a54ad; border-radius:8px; }
+  .usb.on { background:#1f6f3e; border-color:#3fbf6f; }
+  .led { width:10px; height:10px; border-radius:50%; background:#5b4a70; } .led.on { background:#3fe07a; box-shadow:0 0 10px #3fe07a; }
+  .pedals { display:flex; gap:12px; justify-content:center; padding:18px 10px 14px; background:linear-gradient(#2a1d3d,#1b1128); border-radius:12px; opacity:.45; transition:opacity .2s; }
+  .pedals.on { opacity:1; }
+  .pedal { width:84px; height:120px; font:700 12px Ubuntu, sans-serif; color:#d9d1e6; cursor:pointer; background:linear-gradient(#3a3a3a,#1e1e1e); border:2px solid #555; border-radius:12px 12px 18px 18px; box-shadow:inset 0 -10px 0 rgba(0,0,0,.35), 0 8px 0 #0d0d0d; transition:transform .06s; }
+  .pedal span { display:block; margin-top:6px; font-size:10.5px; font-weight:500; color:#a99cbd; }
+  .pedal:active, .pedal.down { transform:translateY(5px); box-shadow:inset 0 -4px 0 rgba(0,0,0,.35), 0 3px 0 #0d0d0d; }
+  .pedal:disabled { cursor:not-allowed; }
+  textarea.test { width:100%; min-height:110px; padding:10px; font:14px Consolas, monospace; color:#111; background:#fff; border:0; border-radius:8px; }
+  .last { margin-top:8px; font-size:12.5px; color:#c9f5d6; min-height:18px; }
+  /* popups */
+  .modal-back { position:fixed; inset:0; z-index:60; display:grid; place-items:start center; padding-top:18vh; background:rgba(0,0,0,.18); pointer-events:none; }
+  .modal-back .tkpop { pointer-events:auto; }
+  .learning .pedals { outline:3px solid #f5c542; outline-offset:4px; animation: glow 1s infinite; }
+  @keyframes glow { 50% { outline-color: transparent; } }
+  .modal-back[hidden] { display:none; }
+  .tkpop { width:min(430px,92vw); overflow:hidden; background:var(--bg); color:var(--fg); border-radius:8px; box-shadow:0 30px 80px rgba(0,0,0,.6); font-family:var(--font); }
+  .tkpop .titlebar { justify-content:flex-start; padding-left:12px; }
+  .tkpop .in { padding:16px; text-align:center; }
+  .tkpop .big { margin:6px 0 10px; font-size:calc(var(--fs) + 4px); font-weight:700; }
+  .floating { position:fixed; right:22px; bottom:110px; z-index:55; width:220px; overflow:hidden; background:var(--bg); color:var(--fg); border-radius:8px; box-shadow:0 18px 50px rgba(0,0,0,.55); font-family:var(--font); cursor:move; }
+  .floating[hidden] { display:none; }
+  .floating .in { padding:10px 12px 12px; text-align:center; }
+  .pulse { display:inline-block; width:9px; height:9px; margin-right:6px; border-radius:50%; background:#22c55e; box-shadow:0 0 8px #22c55e; animation:p 1.2s infinite; }
+  @keyframes p { 50% { opacity:.35; } }
+  @media (max-width: 1000px) { .desk { grid-template-columns:1fr; } .map { grid-template-columns: 24px 1fr 80px; } .map .h:nth-child(n+4), .map .wide { grid-column: span 3; } .grid2 { grid-template-columns:1fr; } }
+</style>
+</head>
+<body data-demo="foot-pedal-configurator" data-app="Foot Pedal Configurator">
+<div class="desk">
+  <section class="win" id="win" aria-label="Foot Pedal Configurator window">
+    <div class="titlebar">Foot Pedal Configurator<span class="btns" aria-hidden="true"><i></i><i></i><i></i></span></div>
+    <div class="inner">
+      <h1 class="title">Foot Pedal Configurator</h1>
+      <p class="subtitle">Simple flow: Scan baseline -&gt; Plug pedal -&gt; Detect -&gt; Learn -&gt; Assign -&gt; Run</p>
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" aria-selected="true" data-tab="setup">Setup</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="settings">Settings</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="about">About</button>
+      </div>
+
+      <div class="page" id="page-setup">
+        <fieldset>
+          <legend>Step 1: Detect pedal device</legend>
+          <div class="r"><button class="btn" id="scan">1) Scan Current Keyboards</button><button class="btn" id="detect">2) Detect Newly Added Device</button></div>
+          <div class="grid2">
+            <label for="dev">Detected pedal device:</label><select id="dev"><option value="">— none detected yet —</option></select>
+            <span>Selected Linux event path:</span><span class="hint" id="path">No pedal device selected</span>
+          </div>
+          <p class="hint">Important: Choose a '*-event-kbd' style device, not '*-event-mouse'.</p>
+          <label class="r" style="gap:6px"><input type="checkbox" id="adv"> Show advanced device options</label>
+          <div id="advBox" hidden>
+            <div class="grid2"><label for="manual">Manual Linux event path:</label><input type="text" id="manual" placeholder="/dev/input/by-id/…-event-kbd"></div>
+            <div class="hint" style="margin-top:8px">Baseline keyboard list:</div>
+            <div class="list" id="baseline">(scan to fill)</div>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Step 2: Configure pedal mappings</legend>
+          <div class="r"><label for="count">How many pedal keys?</label><select id="count"></select><span class="hint">Use Learn so users do not type trigger codes.</span></div>
+          <div class="map" id="map"></div>
+        </fieldset>
+        <fieldset>
+          <legend>Step 3: Run</legend>
+          <div class="r"><button class="btn" id="run">Run Footswitch</button><button class="btn" id="stop" disabled>Stop Running Footswitch</button></div>
+        </fieldset>
+      </div>
+
+      <div class="page" id="page-settings" hidden>
+        <fieldset>
+          <legend>Display Settings</legend>
+          <div class="grid2">
+            <label for="theme">Theme mode:</label><select id="theme"><option>Normal</option><option>Dark</option></select>
+            <label for="font">Font family:</label><select id="font"><option>Courier 10 Pitch</option><option>Ubuntu</option><option>Noto Sans</option><option>DejaVu Sans</option><option>Arial</option></select>
+            <label for="size">Font size:</label><select id="size"><option>12</option><option selected>14</option><option>16</option><option>18</option></select>
+          </div>
+          <div class="r" style="margin-top:12px"><button class="btn" id="apply">Apply Settings</button></div>
+          <p class="hint">Tip: Courier 10 Pitch is the default. If it is missing, use Install Missing Fonts.</p>
+        </fieldset>
+      </div>
+
+      <div class="page" id="page-about" hidden>
+        <fieldset><legend>Foot Pedal Configurator</legend>
+          <div style="font-weight:700;font-size:calc(var(--fs) + 3px)">Professional Footswitch Mapping for Ubuntu</div>
+          <div class="hint">Version 2.3</div>
+          <p>Designed for simple, reliable operation: detect pedal, learn inputs, assign outputs, and run safely.</p></fieldset>
+        <fieldset><legend>Product Highlights</legend>
+          <div>• Plug-and-play device detection<br>• Learn mode — no trigger codes to type<br>• Single key, combo, and macro output support<br>• Floating stop-control tool while remapper is active<br>• Theme, font, and readability settings</div></fieldset>
+        <fieldset><legend>Creator</legend>
+          <div style="font-weight:700">Kyle Josef Bonachita</div><div style="font-weight:700">Rafael Sarmiento</div>
+          <div class="hint" style="margin-top:6px">Technical Support Team · HCLTech | NVIDIA — Gr00t Robotics PH</div></fieldset>
+      </div>
+      <div class="status" id="status">Ready. Start with Step 1.</div>
+    </div>
+  </section>
+
+  <aside class="side">
+    <section class="card" aria-labelledby="hw">
+      <h2 id="hw">Workstation (simulated hardware)</h2>
+      <p>Plug the virtual USB pedal in after scanning the baseline, then press the pedals to learn and test them. Keys <b>1</b>, <b>2</b> and <b>3</b> also press the pedals.</p>
+      <div class="port"><button class="usb" id="plug" type="button">Plug in USB foot pedal</button><span class="led" id="led" aria-hidden="true"></span><span id="plugState" style="font-size:12.5px;color:#bfb4d3">Unplugged</span></div>
+      <div class="pedals" id="pedals">
+        <button class="pedal" data-p="0" disabled>Left<span>KEY_A</span></button>
+        <button class="pedal" data-p="1" disabled>Middle<span>KEY_B</span></button>
+        <button class="pedal" data-p="2" disabled>Right<span>KEY_C</span></button>
+      </div>
+    </section>
+    <section class="card" aria-labelledby="tf">
+      <h2 id="tf">Test field</h2>
+      <p>While the footswitch is running, each pedal press sends its mapped output here.</p>
+      <textarea class="test" id="test" placeholder="Run the footswitch, then press a pedal…"></textarea>
+      <div class="last" id="last"></div>
+    </section>
+  </aside>
+</div>
+
+<div class="modal-back" id="learnBack" hidden>
+  <div class="tkpop" role="dialog" aria-modal="true" aria-labelledby="learnTitle">
+    <div class="titlebar" id="learnTitle">Learn pedal input</div>
+    <div class="in"><div class="big">Press the pedal now...</div><div class="hint" style="margin-bottom:6px">In this demo, press a pedal on the simulated hardware panel (or keys 1–3).</div><div class="hint">This window closes automatically after a successful pedal press.</div><div style="margin-top:14px"><button class="btn" id="learnCancel">Cancel</button></div></div>
+  </div>
+</div>
+<div class="floating" id="floating" hidden>
+  <div class="titlebar" style="justify-content:flex-start;padding-left:10px">Footswitch</div>
+  <div class="in"><div style="margin-bottom:8px"><span class="pulse"></span>Running in background</div><button class="btn" id="floatStop">Stop Running</button></div>
+</div>
+
+<script src="../shared/kit.js"></script>
+<script>
+const { $, $$, esc, sleep, toast } = Kit;
+const PEDAL_CODES = [{ label: "KEY_A (code 30)", key: "KEY_A" }, { label: "KEY_B (code 48)", key: "KEY_B" }, { label: "KEY_C (code 46)", key: "KEY_C" }];
+const PRESETS = { single: ["C", "V", "Enter", "Space", "Tab", "F5", "Page Down"], combo: ["Ctrl+C", "Ctrl+V", "Ctrl+Z", "Ctrl+S", "Alt+Tab"], macro: ["OK", "Session complete", "Retake — wrong grasp", "ep done"] };
+const BASE = ["AT Translated Set 2 keyboard — /dev/input/by-path/platform-i8042-serio-0-event-kbd", "Logitech USB Receiver — /dev/input/by-id/usb-Logitech_USB_Receiver-event-kbd"];
+const PEDAL_DEVS = ["USB FootSwitch — /dev/input/by-id/usb-FootSwitch_3-Key-event-kbd", "USB FootSwitch — /dev/input/by-id/usb-FootSwitch_3-Key-event-mouse"];
+let scanned = false, plugged = false, detected = false, running = false, learning = null;
+const rows = [];
+const status = (m) => ($("#status").textContent = m);
+
+$$(".tab").forEach((t) => t.addEventListener("click", () => {
+  $$(".tab").forEach((x) => x.setAttribute("aria-selected", String(x === t)));
+  ["setup", "settings", "about"].forEach((p) => ($("#page-" + p).hidden = p !== t.dataset.tab));
+}));
+$("#adv").addEventListener("change", (e) => ($("#advBox").hidden = !e.target.checked));
+$("#count").innerHTML = Array.from({ length: 8 }, (_, i) => `<option${i === 2 ? " selected" : ""}>${i + 1}</option>`).join("");
+
+function renderMap() {
+  const n = +$("#count").value;
+  while (rows.length < n) rows.push({ code: "", label: "Not captured", mode: "single", out: ["C", "V", "Enter"][rows.length] || "C" });
+  rows.length = n;
+  $("#map").innerHTML = `<div class="h">#</div><div class="h">Pedal input</div><div class="h">Learn</div><div class="h">Output type</div><div class="h">Output value</div>` +
+    rows.map((r, i) => `<div>${i + 1}</div><div class="cap${r.code ? " ok" : ""}">${esc(r.label)}</div><button class="btn" data-learn="${i}">Learn</button>
+      <select class="wide" data-mode="${i}">${["single", "combo", "macro"].map((m) => `<option${m === r.mode ? " selected" : ""}>${m}</option>`).join("")}</select>
+      <input class="wide" type="text" list="pre-${i}" data-out="${i}" value="${esc(r.out)}"><datalist id="pre-${i}">${PRESETS[r.mode].map((p) => `<option value="${esc(p)}">`).join("")}</datalist>`).join("");
+  $$("[data-learn]").forEach((b) => b.addEventListener("click", () => startLearn(+b.dataset.learn)));
+  $$("[data-mode]").forEach((s) => s.addEventListener("change", () => { const r = rows[+s.dataset.mode]; r.mode = s.value; r.out = PRESETS[s.value][0]; renderMap(); }));
+  $$("[data-out]").forEach((s) => s.addEventListener("input", () => (rows[+s.dataset.out].out = s.value)));
+}
+$("#count").addEventListener("change", renderMap);
+renderMap();
+
+$("#scan").addEventListener("click", async () => {
+  status("Scanning current keyboards…"); await sleep(500);
+  scanned = true;
+  $("#baseline").innerHTML = BASE.map((b) => esc(b)).join("<br>");
+  status(`Baseline captured: ${BASE.length} keyboards. Plug in the footswitch pedal now, then click Detect.`);
+  if (plugged) toast("The pedal was already plugged in — unplug it, scan again, then plug it in for a clean baseline.", "warn", 5000);
+});
+$("#plug").addEventListener("click", () => {
+  plugged = !plugged;
+  $("#plug").classList.toggle("on", plugged); $("#led").classList.toggle("on", plugged);
+  $("#plug").textContent = plugged ? "Unplug USB foot pedal" : "Plug in USB foot pedal";
+  $("#plugState").textContent = plugged ? "Connected" : "Unplugged";
+  $("#pedals").classList.toggle("on", plugged); $$(".pedal").forEach((p) => (p.disabled = !plugged));
+  if (!plugged) { detected = false; $("#dev").innerHTML = `<option value="">— none detected yet —</option>`; $("#path").textContent = "No pedal device selected"; if (running) stopRun(); }
+  status(plugged ? (scanned ? "Pedal plugged in. Click 2) Detect Newly Added Device." : "Pedal plugged in. Tip: scan the baseline first so the pedal can be told apart.") : "Pedal unplugged.");
+});
+$("#detect").addEventListener("click", async () => {
+  if (!scanned) { status("Scan the current keyboards first (step 1)."); return; }
+  status("Comparing devices with the baseline…"); await sleep(600);
+  if (!plugged) { status("No new device found. Plug in the pedal and try again."); return; }
+  detected = true;
+  $("#dev").innerHTML = PEDAL_DEVS.map((d, i) => `<option value="${i}">${esc(d)}</option>`).join("");
+  $("#dev").value = "0"; onDev();
+  status("New device detected. The '-event-kbd' entry was selected automatically. Now Learn each pedal.");
+});
+function onDev() {
+  const d = PEDAL_DEVS[+$("#dev").value];
+  $("#path").textContent = d ? d.split(" — ")[1] : "No pedal device selected";
+  if (d && d.includes("event-mouse")) toast("That is the mouse interface. Choose the '-event-kbd' device instead.", "warn", 4500);
+}
+$("#dev").addEventListener("change", onDev);
+
+function startLearn(i) {
+  if (!detected) { status("Detect the pedal device first (step 1)."); toast("Detect the pedal device first.", "warn"); return; }
+  learning = i; $("#learnBack").hidden = false; document.body.classList.add("learning"); status(`Learning pedal ${i + 1}… press the pedal now.`);
+}
+$("#learnCancel").addEventListener("click", () => { learning = null; $("#learnBack").hidden = true; document.body.classList.remove("learning"); status("Learn cancelled."); });
+
+async function press(p) {
+  if (!plugged) return;
+  const btn = $(`.pedal[data-p="${p}"]`); btn.classList.add("down"); setTimeout(() => btn.classList.remove("down"), 140);
+  if (learning !== null) {
+    const r = rows[learning];
+    rows.forEach((x) => { if (x.code === PEDAL_CODES[p].key && x !== r) { x.code = ""; x.label = "Not captured"; } });
+    r.code = PEDAL_CODES[p].key; r.label = PEDAL_CODES[p].label;
+    $("#learnBack").hidden = true; document.body.classList.remove("learning"); status(`Pedal ${learning + 1} learned: ${r.label}.`); learning = null; renderMap(); return;
+  }
+  if (!running) { $("#last").textContent = "Footswitch is not running — press Run Footswitch first."; return; }
+  const r = rows.find((x) => x.code === PEDAL_CODES[p].key);
+  if (!r) { $("#last").textContent = `${PEDAL_CODES[p].key}: not mapped (ignored).`; return; }
+  const t = $("#test");
+  if (r.mode === "macro") t.value += r.out;
+  else if (r.mode === "combo") t.value += `[${r.out}]`;
+  else t.value += ({ Enter: "\n", Space: " ", Tab: "\t" })[r.out] ?? (r.out.length === 1 ? r.out.toLowerCase() : `[${r.out}]`);
+  t.scrollTop = t.scrollHeight;
+  $("#last").textContent = `Pedal ${rows.indexOf(r) + 1} (${r.code}) → ${r.mode}: ${r.out}`;
+}
+$$(".pedal").forEach((b) => b.addEventListener("click", () => press(+b.dataset.p)));
+document.addEventListener("keydown", (e) => { if (["1", "2", "3"].includes(e.key) && document.activeElement?.tagName !== "INPUT" && document.activeElement?.tagName !== "TEXTAREA") press(+e.key - 1); });
+
+$("#run").addEventListener("click", () => {
+  if (!detected) { status("Detect the pedal device before running."); return; }
+  const learned = rows.filter((r) => r.code);
+  if (!learned.length) { status("Learn at least one pedal before running."); toast("Learn at least one pedal first.", "warn"); return; }
+  running = true; $("#run").disabled = true; $("#stop").disabled = false; $("#floating").hidden = false;
+  status(`Footswitch running in background with ${learned.length} mapping(s). Use the floating control to stop.`);
+});
+function stopRun() { running = false; $("#run").disabled = false; $("#stop").disabled = true; $("#floating").hidden = true; status("Footswitch stopped."); }
+$("#stop").addEventListener("click", stopRun); $("#floatStop").addEventListener("click", stopRun);
+
+// draggable floating control
+(() => { const f = $("#floating"); let sx, sy, ox, oy, drag = false;
+  f.addEventListener("pointerdown", (e) => { if (e.target.closest("button")) return; drag = true; sx = e.clientX; sy = e.clientY; const r = f.getBoundingClientRect(); ox = r.left; oy = r.top; f.setPointerCapture(e.pointerId); });
+  f.addEventListener("pointermove", (e) => { if (!drag) return; f.style.left = ox + e.clientX - sx + "px"; f.style.top = oy + e.clientY - sy + "px"; f.style.right = "auto"; f.style.bottom = "auto"; });
+  f.addEventListener("pointerup", () => (drag = false)); })();
+
+$("#apply").addEventListener("click", () => {
+  document.documentElement.classList.toggle("dark", $("#theme").value === "Dark");
+  const fam = $("#font").value;
+  document.documentElement.style.setProperty("--font", fam === "Courier 10 Pitch" ? `"Courier 10 Pitch", "Courier New", Courier, monospace` : `"${fam}", Ubuntu, "Segoe UI", sans-serif`);
+  document.documentElement.style.setProperty("--fs", $("#size").value + "px");
+  status(`Applied: ${$("#theme").value} theme, ${fam} ${$("#size").value}px.`);
+});
+
+if (Kit.shot) {
+  scanned = true; $("#baseline").innerHTML = BASE.join("<br>"); $("#plug").click(); detected = true;
+  $("#dev").innerHTML = PEDAL_DEVS.map((d, i) => `<option value="${i}">${esc(d)}</option>`).join(""); $("#dev").value = "0"; onDev();
+  rows[0].code = "KEY_A"; rows[0].label = PEDAL_CODES[0].label; rows[1].code = "KEY_B"; rows[1].label = PEDAL_CODES[1].label; rows[1].mode = "combo"; rows[1].out = "Ctrl+V"; renderMap();
+  status("Pedal 2 learned: KEY_B (code 48).");
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gr00t Robotics Hub — Interactive demo · Kyle Bonachita</title>
+<meta name="description" content="Interactive recreation of the NVIDIA Gr00t Robotics Hub: one approved page for every robotics link, with visibility rules, AI-drafted submissions and approvals. Sample data only.">
+<link rel="icon" href="../../assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/kit.css">
+<style>
+  :root { --text:#eef4ff; --muted:#afbed4; --panel:rgba(9,16,27,.82); --pb:rgba(130,161,196,.22); --a:#00c8b6; --b:#ff9b3e; --c:#4b80ff; --rxl:24px; --rl:18px; }
+  * { box-sizing:border-box; } html, body { margin:0; } [hidden] { display:none !important; }
+  body { min-height:100vh; font-family:'Manrope', sans-serif; color:var(--text); background: radial-gradient(700px 400px at 10% 0%, rgba(75,128,255,.25), transparent 60%), radial-gradient(500px 300px at 85% 30%, rgba(0,200,182,.12), transparent 60%), radial-gradient(300px 300px at 8% 85%, rgba(255,155,62,.18), transparent 60%), #060b13; }
+  h1, h2, h3, .raj { font-family:'Rajdhani', sans-serif; }
+  .wrap { max-width:1160px; margin:0 auto; padding:24px 20px 80px; }
+  .panel { background:var(--panel); border:1px solid var(--pb); border-radius:var(--rxl); box-shadow:0 24px 60px rgba(0,0,0,.36); backdrop-filter:blur(10px); }
+  .hero { padding:26px 26px 22px; margin-bottom:14px; }
+  .eyebrow { margin:0; font-family:'Rajdhani'; font-size:12px; font-weight:600; letter-spacing:.28em; color:var(--a); text-transform:uppercase; }
+  .hero h1 { margin:6px 0 4px; font-size:clamp(30px,4.4vw,48px); font-weight:700; letter-spacing:.02em; }
+  .hero p { margin:0 0 18px; color:#c8d5e8; }
+  .srow { display:flex; gap:10px; } .srow input { flex:1; height:46px; padding:0 14px; font:inherit; color:var(--text); background:rgba(3,8,15,.7); border:1px solid var(--pb); border-radius:12px; outline:none; } .srow input:focus { border-color:var(--a); }
+  .btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; height:42px; padding:0 16px; font-family:'Rajdhani'; font-size:15px; font-weight:700; color:var(--text); cursor:pointer; background:rgba(255,255,255,.04); border:1px solid var(--pb); border-radius:12px; }
+  .btn.orange { color:#1b0e02; background:linear-gradient(135deg,#ffb15e,#ff9b3e); border-color:transparent; box-shadow:0 8px 24px rgba(255,155,62,.3); } .btn.teal { color:#02201d; background:var(--a); border-color:var(--a); } .btn.sm { height:32px; padding:0 12px; font-size:14px; }
+  .viewbar { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; padding:10px 14px; margin-bottom:14px; border-radius:var(--rl); }
+  .seg { display:inline-flex; gap:4px; padding:3px; background:rgba(3,8,15,.6); border:1px solid var(--pb); border-radius:999px; } .seg button { padding:6px 12px; font-family:'Rajdhani'; font-size:14px; font-weight:700; color:var(--muted); cursor:pointer; background:transparent; border:0; border-radius:999px; } .seg button.on { color:#02201d; background:var(--a); }
+  .strip { padding:14px 16px; margin-bottom:14px; border-radius:var(--rl); } .strip-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; } .strip-head h2 { margin:0; font-size:18px; }
+  .carousel { display:flex; gap:10px; overflow:hidden; scroll-behavior:smooth; } .mini { flex:0 0 210px; padding:12px; text-align:left; font:inherit; color:var(--text); cursor:pointer; background:rgba(3,8,15,.55); border:1px solid var(--pb); border-radius:14px; } .mini:hover { border-color:var(--a); } .mini b { display:block; font-family:'Rajdhani'; font-size:16px; } .mini small { color:var(--muted); }
+  .arrows button { width:32px; height:32px; color:var(--text); cursor:pointer; background:rgba(255,255,255,.05); border:1px solid var(--pb); border-radius:50%; }
+  .browse { padding:16px; border-radius:var(--rl); } .bh { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; } .bh h2 { margin:0; font-size:18px; }
+  .group h3 { margin:16px 0 8px; font-size:17px; color:#d9e5f7; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:12px; }
+  .rc { display:flex; flex-direction:column; overflow:hidden; background:rgba(3,8,15,.55); border:1px solid var(--pb); border-radius:16px; }
+  .thumb { height:84px; display:flex; align-items:flex-end; padding:10px; font-family:'Rajdhani'; font-size:30px; font-weight:700; color:rgba(255,255,255,.85); }
+  .rb { flex:1; display:flex; flex-direction:column; gap:6px; padding:12px; } .rb b { font-family:'Rajdhani'; font-size:17px; } .rb p { margin:0; font-size:13px; color:#c8d5e8; } .rb small { color:var(--muted); font-size:11.5px; }
+  .chips { display:flex; flex-wrap:wrap; gap:5px; } .chip { padding:2px 8px; font-size:11px; font-weight:700; border-radius:999px; background:rgba(255,255,255,.06); border:1px solid var(--pb); } .chip.off { color:#8ff5ea; border-color:rgba(0,200,182,.45); } .chip.beta { color:#ffc58f; border-color:rgba(255,155,62,.45); } .chip.priv { color:#b9c9ff; border-color:rgba(75,128,255,.5); }
+  .rc .open { margin-top:auto; }
+  .empty { padding:30px; text-align:center; color:var(--muted); }
+  dialog { width:min(720px,95vw); max-height:92vh; padding:0; color:var(--text); background:#0a121e; border:1px solid var(--pb); border-radius:20px; box-shadow:0 30px 90px rgba(0,0,0,.6); } dialog::backdrop { background:rgba(0,0,0,.6); }
+  .dh { display:flex; justify-content:space-between; align-items:center; padding:14px 18px; border-bottom:1px solid var(--pb); } .dh b { font-family:'Rajdhani'; font-size:20px; } .db { padding:16px 18px 18px; }
+  .f { display:grid; grid-template-columns:1fr 1fr; gap:10px 12px; } .f label { display:grid; gap:5px; font-size:12px; font-weight:700; color:var(--muted); } .f .full { grid-column:1/-1; }
+  .f input, .f select, .f textarea { height:40px; padding:0 10px; font:inherit; font-size:13.5px; color:var(--text); background:rgba(3,8,15,.7); border:1px solid var(--pb); border-radius:10px; } .f textarea { height:70px; padding:8px 10px; }
+  .ai { padding:12px; margin:12px 0; background:rgba(0,200,182,.06); border:1px dashed rgba(0,200,182,.45); border-radius:12px; }
+  table { width:100%; border-collapse:collapse; } th, td { padding:9px 10px; text-align:left; border-bottom:1px solid var(--pb); font-size:13px; } th { font-family:'Rajdhani'; font-size:13px; color:var(--muted); }
+  @media (max-width: 760px) { .f { grid-template-columns:1fr; } .srow { flex-direction:column; } }
+</style>
+</head>
+<body data-demo="robotics-hub" data-app="NVIDIA Gr00t Robotics Hub">
+<div class="wrap">
+  <section class="panel hero"><p class="eyebrow">Centralized control surface</p><h1>NVIDIA Gr00t Robotics Hub</h1><p>Centralized operational gateway for robotics sheets, forms, and web tools.</p>
+    <div class="srow"><input id="q" placeholder="Search resources, tags, categories..." aria-label="Search resources"><button class="btn orange" id="submitBtn">Submit Resource</button></div></section>
+  <div class="panel viewbar"><div class="seg" role="group" aria-label="Demo: view as"><button data-r="agent" class="on">View as Agent</button><button data-r="tl">Team Lead</button><button data-r="admin">Tech Team (admin)</button></div><div style="display:flex;gap:8px"><button class="btn sm" id="sendBtn">Send Centralized Page</button><button class="btn sm teal" id="adminBtn" hidden>Approvals (<span id="pend">0</span>)</button></div></div>
+  <section class="panel strip"><div class="strip-head"><h2>Most Used (Pre-Shift)</h2><div class="arrows"><button id="prev" aria-label="Previous">❮</button> <button id="next" aria-label="Next">❯</button></div></div><div class="carousel" id="car"></div></section>
+  <section class="panel browse"><div class="bh"><h2>Browse</h2><div class="seg"><button data-by="category" class="on">By Category</button><button data-by="type">By Type</button></div></div><div id="groups"></div></section>
+</div>
+<dialog id="dlg"><div class="dh"><b id="dt"></b><button class="btn sm" id="dc">Close</button></div><div class="db" id="db"></div></dialog>
+<script src="../shared/kit.js"></script>
+<script>
+const { $, $$, esc, toast, sleep } = Kit;
+const CATS = ["Pre-Shift", "Trackers", "Forms & Requests", "Tools", "Guides & SOPs", "Dashboards"];
+const GRAD = { Sheet: "linear-gradient(135deg,#0f9d58,#0b6b3d)", Form: "linear-gradient(135deg,#7e57c2,#4a2f8c)", "Web App": "linear-gradient(135deg,#4b80ff,#2448a8)", Doc: "linear-gradient(135deg,#3b82f6,#1e3a8a)", Folder: "linear-gradient(135deg,#f59e0b,#a15c05)" };
+let resources = [
+  { t: "Session Hub", type: "Web App", cat: "Pre-Shift", status: "Official", vis: "all", d: "Submit each session once to all trackers.", by: "Tech Team", tags: ["session", "submit"], used: 98 },
+  { t: "Station Pre-Shift Checklist", type: "Doc", cat: "Pre-Shift", status: "Official", vis: "all", d: "Cameras, trackers, pedal and disk checks before you record.", by: "Tech Team", tags: ["checklist"], used: 91 },
+  { t: "Time Logger", type: "Web App", cat: "Pre-Shift", status: "Official", vis: "all", d: "Log in, switch activities and submit EOD.", by: "Tech Team", tags: ["time", "eod"], used: 95 },
+  { t: "Output Tracker", type: "Sheet", cat: "Trackers", status: "Official", vis: "all", d: "Daily episodes per operator and task.", by: "MIS Team", tags: ["output"], used: 80 },
+  { t: "QA Audit Sheet", type: "Sheet", cat: "Trackers", status: "Official", vis: "priv", d: "Trajectory audit results and feedback.", by: "QA Team", tags: ["qa", "audit"], used: 55 },
+  { t: "Leave & WFH Request", type: "Form", cat: "Forms & Requests", status: "Official", vis: "all", d: "File leave, WFH and schedule change requests.", by: "MIS Team", tags: ["leave", "hr"], used: 60 },
+  { t: "Raise an NVGS Ticket", type: "Web App", cat: "Forms & Requests", status: "Official", vis: "all", d: "Report station downtime or equipment issues.", by: "Tech Team", tags: ["ticket", "support"], used: 77 },
+  { t: "Foot Pedal Configurator", type: "Folder", cat: "Tools", status: "Official", vis: "all", d: "Download the pedal mapping tool for Ubuntu.", by: "Tech Team", tags: ["pedal", "tool"], used: 40 },
+  { t: "Session Inspector", type: "Web App", cat: "Tools", status: "Beta", vis: "priv", d: "Check session folders for missing files.", by: "Tech Team", tags: ["qa", "drive"], used: 35 },
+  { t: "Tracker Troubleshooting SOP", type: "Doc", cat: "Guides & SOPs", status: "Official", vis: "all", d: "Step-by-step fixes when trackers show 0.", by: "Tech Team", tags: ["sop", "tracker"], used: 66 },
+  { t: "Phase 3 Performance Dashboard", type: "Web App", cat: "Dashboards", status: "Official", vis: "designated", d: "Read-only performance view for leads.", by: "Tech Team", tags: ["dashboard"], used: 48 },
+];
+const pending = [{ t: "Camera Focus Guide", type: "Doc", cat: "Guides & SOPs", status: "Beta", vis: "all", d: "How to refocus the wrist cameras.", by: "Agent contributor", tags: ["camera"], used: 0, submitter: "Paolo Reyes" }];
+let role = "agent", by = "category", carIdx = 0;
+const canSee = (r) => r.vis === "all" || (r.vis === "priv" && role !== "agent") || (r.vis === "designated" && role === "admin");
+const visLabel = { all: "Open to All", priv: "Privileged", designated: "Designated Only" };
+function card(r) { return `<article class="rc"><div class="thumb" style="background:${GRAD[r.type]}">${r.type === "Sheet" ? "▦" : r.type === "Form" ? "☑" : r.type === "Web App" ? "⌘" : r.type === "Doc" ? "≣" : "▣"}</div><div class="rb"><b>${esc(r.t)}</b><div class="chips"><span class="chip">${r.type}</span><span class="chip ${r.status === "Official" ? "off" : "beta"}">${r.status}</span>${r.vis !== "all" ? `<span class="chip priv">${visLabel[r.vis]}</span>` : ""}</div><p>${esc(r.d)}</p><small>Created by: ${esc(r.by)}</small><button class="btn sm open" data-open="${esc(r.t)}">Open ↗</button></div></article>`; }
+function render() {
+  const q = $("#q").value.trim().toLowerCase();
+  const list = resources.filter(canSee).filter((r) => !q || `${r.t} ${r.d} ${r.cat} ${r.type} ${r.tags.join(" ")}`.toLowerCase().includes(q));
+  $("#car").innerHTML = resources.filter(canSee).sort((a, b) => b.used - a.used).slice(0, 8).map((r) => `<button class="mini" data-open="${esc(r.t)}"><b>${esc(r.t)}</b><small>${r.type} · ${r.cat}</small></button>`).join("");
+  const keys = by === "category" ? CATS : Object.keys(GRAD);
+  $("#groups").innerHTML = keys.map((k) => { const g = list.filter((r) => (by === "category" ? r.cat : r.type) === k); return g.length ? `<div class="group"><h3>${k} <small style="color:var(--muted);font-size:13px">(${g.length})</small></h3><div class="cards">${g.map(card).join("")}</div></div>` : ""; }).join("") || `<div class="empty"><h3>No matching resources</h3>Try another search, or submit the resource for approval.</div>`;
+  $$("[data-open]").forEach((b) => b.addEventListener("click", () => toast(`“${b.dataset.open}” would open in a new tab (sample link).`, "info")));
+  $("#pend").textContent = pending.length; $("#adminBtn").hidden = role !== "admin";
+}
+$$("[data-r]").forEach((b) => b.addEventListener("click", () => { role = b.dataset.r; $$("[data-r]").forEach((x) => x.classList.toggle("on", x === b)); render(); toast(role === "agent" ? "Agents see only Open-to-All resources." : role === "tl" ? "Team Leads also see Privileged resources." : "Tech Team sees everything, including Designated-only tools and approvals.", "info", 4200); }));
+$$("[data-by]").forEach((b) => b.addEventListener("click", () => { by = b.dataset.by; $$("[data-by]").forEach((x) => x.classList.toggle("on", x === b)); render(); }));
+$("#q").addEventListener("input", render);
+$("#next").addEventListener("click", () => { $("#car").scrollLeft += 440; }); $("#prev").addEventListener("click", () => { $("#car").scrollLeft -= 440; });
+$("#dc").addEventListener("click", () => $("#dlg").close());
+const openD = (t, h) => { $("#dt").textContent = t; $("#db").innerHTML = h; if (!$("#dlg").open) $("#dlg").showModal(); };
+const inferType = (u) => /spreadsheets/.test(u) ? "Sheet" : /forms/.test(u) ? "Form" : /script\.google|exec/.test(u) ? "Web App" : /document/.test(u) ? "Doc" : /folders|drive/.test(u) ? "Folder" : "Web App";
+const inferCat = (s) => /check|pre-shift|start/.test(s) ? "Pre-Shift" : /track|output|log/.test(s) ? "Trackers" : /request|form|leave/.test(s) ? "Forms & Requests" : /guide|sop|how|fix/.test(s) ? "Guides & SOPs" : /dashboard|report/.test(s) ? "Dashboards" : "Tools";
+$("#submitBtn").addEventListener("click", () => {
+  openD("Submit Resource", `<p style="margin-top:0;color:var(--muted)">Describe the resource roughly — AI drafting fills in the details, then a Tech Team member approves it before it appears.</p>
+    <div class="f"><label class="full">Resource name or rough idea<input id="idea" value="spare parts request form for broken grippers"></label><label class="full">Resource URL<input id="url" value="https://docs.google.com/forms/d/sample-id/viewform"></label><label>Who is it for?<select id="aud"><option>All Agents</option><option>Tech Team</option><option>Team Lead</option><option>For Me Only</option></select></label><label>What should it help with?<input id="help" value="request replacement parts quickly"></label></div>
+    <div style="margin-top:12px"><button class="btn teal" id="draft">Generate Draft</button></div><div id="draftBox"></div>`);
+  $("#draft").addEventListener("click", async () => {
+    $("#draft").textContent = "Drafting…"; await sleep(800); $("#draft").textContent = "Regenerate";
+    const idea = $("#idea").value.trim(), url = $("#url").value.trim(), aud = $("#aud").value, help = $("#help").value.trim();
+    const title = idea.replace(/\b\w/g, (m) => m.toUpperCase()).slice(0, 60), type = inferType(url), cat = inferCat(`${idea} ${help}`.toLowerCase());
+    const vis = aud === "All Agents" ? "all" : aud === "For Me Only" ? "designated" : "priv";
+    $("#draftBox").innerHTML = `<div class="ai"><b class="raj" style="font-size:16px">AI draft — review and edit before submitting</b><div class="f" style="margin-top:10px"><label class="full">Title<input id="dTitle2" value="${esc(title)}"></label><label>Type<select id="dType">${Object.keys(GRAD).map((t) => `<option${t === type ? " selected" : ""}>${t}</option>`).join("")}</select></label><label>Category<select id="dCat">${CATS.map((c) => `<option${c === cat ? " selected" : ""}>${c}</option>`).join("")}</select></label><label>Visibility<select id="dVis"><option value="all"${vis === "all" ? " selected" : ""}>Open to All</option><option value="priv"${vis === "priv" ? " selected" : ""}>Privileged Preview</option><option value="designated"${vis === "designated" ? " selected" : ""}>Designated Only</option></select></label><label>Tags<input id="dTags" value="${esc(idea.split(" ").filter((w) => w.length > 4).slice(0, 3).join(", "))}"></label><label class="full">Short description<textarea id="dDesc">${esc(`Use this ${type.toLowerCase()} to ${help}.`)}</textarea></label><label class="full">Notes for approver<input id="dNotes" placeholder="Optional"></label></div><div style="margin-top:10px;display:flex;gap:8px"><button class="btn orange" id="send">Submit for Approval</button></div></div>`;
+    $("#send").addEventListener("click", () => { pending.push({ t: $("#dTitle2").value.trim(), type: $("#dType").value, cat: $("#dCat").value, status: "Beta", vis: $("#dVis").value, d: $("#dDesc").value.trim(), by: "Agent contributor", tags: $("#dTags").value.split(",").map((s) => s.trim()).filter(Boolean), used: 0, submitter: "You (demo)" }); $("#dlg").close(); render(); toast("Submitted for approval. Switch to “Tech Team (admin)” to review it.", "ok", 4500); });
+  });
+});
+function drawApprovals() {
+  openD("Approvals", `<table><thead><tr><th>Title</th><th>Type</th><th>Category</th><th>Visibility</th><th>Submitted by</th><th></th></tr></thead><tbody>${pending.map((p, i) => `<tr><td><b>${esc(p.t)}</b><br><small style="color:var(--muted)">${esc(p.d)}</small></td><td>${p.type}</td><td>${p.cat}</td><td>${visLabel[p.vis]}</td><td>${esc(p.submitter)}</td><td style="white-space:nowrap"><button class="btn sm teal" data-ap="${i}">Approve</button> <button class="btn sm" data-rj="${i}">Reject</button></td></tr>`).join("") || `<tr><td colspan="6" style="color:var(--muted)">No pending requests.</td></tr>`}</tbody></table>`);
+}
+$("#adminBtn").addEventListener("click", drawApprovals);
+$("#db").addEventListener("click", (e) => {
+  const ap = e.target.closest("[data-ap]"), rj = e.target.closest("[data-rj]");
+  if (ap) { const p = pending.splice(+ap.dataset.ap, 1)[0]; p.status = "Official"; resources.push(p); toast(`“${p.t}” published to the hub.`, "ok"); render(); drawApprovals(); }
+  if (rj) { const p = pending.splice(+rj.dataset.rj, 1)[0]; toast(`“${p.t}” rejected with a note to the submitter.`, "warn"); render(); drawApprovals(); }
+});
+$("#sendBtn").addEventListener("click", () => {
+  openD("Send Centralized Page", `<p style="margin-top:0;color:var(--muted)">Email the hub link to new agents or whole groups.</p><div style="display:flex;gap:8px;margin-bottom:10px"><button class="btn sm" id="g1">NVIDIA Emails</button><button class="btn sm" id="g2">HCLTech Emails</button></div><div class="f"><label class="full">Recipient Emails<textarea id="rcpt" placeholder="name@example.com, …"></textarea></label></div><div style="margin-top:10px"><button class="btn orange" id="sendNow">Send</button></div>`);
+  $("#g1").addEventListener("click", () => ($("#rcpt").value = "new.agent1@example.com, new.agent2@example.com"));
+  $("#g2").addEventListener("click", () => ($("#rcpt").value = "team.lead@example.org, operations@example.org"));
+  $("#sendNow").addEventListener("click", () => { const n = $("#rcpt").value.split(/[,\s]+/).filter((x) => /@/.test(x)).length; if (!n) { toast("Add at least one recipient.", "warn"); return; } $("#dlg").close(); toast(`Hub link sent to ${n} recipient(s) (simulated).`, "ok"); });
+});
+render();
+</script>
+</body>
+</html>

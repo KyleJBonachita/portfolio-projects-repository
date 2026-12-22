@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NVIDIA Timekeeping (Time Logger) — Interactive demo · Kyle Bonachita</title>
+<meta name="description" content="Interactive recreation of the NVIDIA Timekeeping time logger: one-click activity logging with automatic durations and supervisor dashboards. Sample data only.">
+<link rel="icon" href="../../assets/favicon.svg">
+<link rel="stylesheet" href="../shared/kit.css">
+<style>
+  :root { --bg:#10161d; --panel:#151c24; --panel2:#1a222c; --line:#26313d; --text:#e6edf5; --muted:#8fa0b3; --green:#4f9a4f; --green2:#62b562; --red:#8b3b40; --accent:#7ee07e; }
+  * { box-sizing:border-box; } html, body { margin:0; } [hidden] { display:none !important; }
+  body { min-height:100vh; font-family: "Segoe UI", Ubuntu, system-ui, sans-serif; color:var(--text); background: radial-gradient(1200px 700px at 0% 0%, #1c2633, transparent 60%), linear-gradient(160deg,#141b23,#0c1117); }
+  header { display:flex; justify-content:space-between; align-items:center; padding:20px 28px 16px; border-bottom:1px solid rgba(255,255,255,.05); }
+  header h1 { margin:0; font-size:21px; font-weight:500; letter-spacing:.06em; }
+  .sw { padding:6px 12px; font:inherit; font-size:13px; font-weight:600; color:var(--accent); cursor:pointer; background:transparent; border:1px solid var(--accent); border-radius:6px; }
+  .tabs { display:flex; flex-wrap:wrap; gap:6px; padding:12px 28px 0; }
+  .tab { padding:7px 14px; font:inherit; font-size:13px; font-weight:600; color:var(--muted); cursor:pointer; background:var(--panel); border:1px solid var(--line); border-radius:8px; }
+  .tab.on { color:#0b130b; background:var(--accent); border-color:var(--accent); }
+  .wrap { display:grid; grid-template-columns:minmax(0,1fr) 230px; gap:24px; padding:22px 28px 70px; }
+  .card { padding:18px; background:var(--panel); border-radius:14px; box-shadow:0 10px 30px rgba(0,0,0,.3); }
+  .ch { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:14px; } .ch b { font-size:16px; } .ch small { display:block; margin-top:3px; color:var(--muted); }
+  .refresh { padding:8px 14px; font:inherit; font-size:12px; font-weight:700; letter-spacing:.06em; color:#b8c6d6; cursor:pointer; background:#26303b; border:0; border-radius:8px; }
+  table { width:100%; border-collapse:collapse; } th, td { padding:11px 10px; text-align:left; border-bottom:1px solid var(--line); font-size:13.5px; } th { font-size:11px; font-weight:600; letter-spacing:.08em; color:#9fb1c5; text-transform:uppercase; }
+  tr.cur td { color:var(--accent); font-weight:600; }
+  .acts { display:flex; flex-direction:column; gap:6px; }
+  .act { height:40px; font:inherit; font-size:13.5px; letter-spacing:.08em; text-transform:uppercase; color:#aab6c3; cursor:pointer; background:transparent; border:0; border-radius:10px; transition:background .15s; }
+  .act:hover:not(:disabled) { background:rgba(255,255,255,.05); color:#fff; }
+  .act:disabled { opacity:.35; cursor:not-allowed; }
+  .act.login { font-weight:700; color:#0b130b; background:linear-gradient(#5aa95a,#468a46); }
+  .act.eod { font-weight:700; color:#f3d6d8; background:linear-gradient(#9c4248,#7c3338); }
+  .act.on { color:#0b130b; font-weight:800; background:var(--accent); box-shadow:0 0 18px rgba(126,224,126,.35); }
+  .timer { margin-bottom:12px; padding:12px; text-align:center; background:var(--panel2); border:1px solid var(--line); border-radius:12px; } .timer small { color:var(--muted); font-size:11px; letter-spacing:.08em; text-transform:uppercase; } .timer b { display:block; margin-top:4px; font:600 26px Consolas, monospace; color:var(--accent); } .timer span { font-size:12.5px; color:#c7d3df; }
+  .full { grid-column:1/-1; }
+  .kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-bottom:16px; }
+  .kpi { padding:14px; background:var(--panel2); border:1px solid var(--line); border-radius:12px; } .kpi span { font-size:11px; letter-spacing:.06em; color:var(--muted); text-transform:uppercase; } .kpi b { display:block; margin-top:4px; font-size:24px; }
+  .g2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px; }
+  .chart { min-height:220px; }
+  .seg { display:inline-flex; gap:4px; padding:3px; background:var(--panel2); border-radius:8px; } .seg button { padding:5px 10px; font:inherit; font-size:12px; font-weight:600; color:var(--muted); cursor:pointer; background:transparent; border:0; border-radius:6px; } .seg button.on { color:#0b130b; background:var(--accent); }
+  .pill { padding:3px 9px; font-size:11.5px; font-weight:700; border-radius:999px; } .p-on { color:#0b130b; background:var(--accent); } .p-off { color:#c7d3df; background:#2b3542; } .p-eod { color:#f3d6d8; background:#7c3338; }
+  select, input { height:34px; padding:0 8px; font:inherit; font-size:13px; color:var(--text); background:var(--panel2); border:1px solid var(--line); border-radius:7px; }
+  .modal { position:fixed; inset:0; z-index:50; display:grid; place-items:center; background:rgba(0,0,0,.55); } .dialog { width:min(400px,92vw); padding:20px; text-align:center; background:var(--panel); border:1px solid var(--line); border-radius:14px; } .dialog h3 { margin:0 0 8px; } .dialog p { color:var(--muted); }
+  .dialog .row { display:flex; gap:8px; justify-content:center; margin-top:14px; } .btn { padding:9px 16px; font:inherit; font-weight:700; color:var(--text); cursor:pointer; background:#26303b; border:0; border-radius:8px; } .btn.red { background:#9c4248; } .btn.green { color:#0b130b; background:var(--accent); }
+  .ulist button { display:block; width:100%; margin:4px 0; padding:9px; font:inherit; color:var(--text); cursor:pointer; background:var(--panel2); border:1px solid var(--line); border-radius:8px; }
+  @media (max-width: 860px) { .wrap { grid-template-columns:1fr; } .acts { display:grid; grid-template-columns:repeat(2,1fr); } .kpis, .g2 { grid-template-columns:1fr 1fr; } }
+</style>
+</head>
+<body data-demo="time-logger" data-app="NVIDIA Timekeeping">
+<header><h1>NVIDIA TIMEKEEPING</h1><button class="sw" id="switch">Switch user</button></header>
+<nav class="tabs"><button class="tab on" data-t="log">Time Logger</button><button class="tab" data-t="dash">Dashboard</button><button class="tab" data-t="admin">Admin</button><button class="tab" data-t="tl">TL</button></nav>
+<div class="wrap" id="v-log">
+  <section class="card"><div class="ch"><div><b>Today's Activity Log</b><small id="hi">Hi</small></div><button class="refresh" id="refresh">REFRESH</button></div>
+    <table><thead><tr><th>Activity</th><th>Start Time</th><th>End Time</th><th>Total Duration</th></tr></thead><tbody id="log"></tbody></table>
+    <p id="summary" style="margin:14px 2px 0;color:var(--muted);font-size:13px"></p></section>
+  <aside><div class="timer" id="timer" hidden><small>Current activity</small><b id="clock">00:00:00</b><span id="curName"></span></div><div class="acts" id="acts"></div></aside>
+</div>
+<div class="wrap" id="v-dash" hidden><div class="full" id="dash"></div></div>
+<div class="wrap" id="v-admin" hidden><div class="full" id="admin"></div></div>
+<div class="wrap" id="v-tl" hidden><div class="full" id="tl"></div></div>
+<div class="modal" id="m" hidden><div class="dialog" id="md"></div></div>
+
+<script src="../shared/kit.js"></script>
+<script>
+const { $, $$, esc, toast, rng, pick, int } = Kit;
+const ACTS = ["Login", "Setup", "Collection", "Operation", "Troubleshooting", "Break", "Lunch", "Coaching", "Huddle", "EOD"];
+const USERS = [
+  { name: "Andrea Santos", email: "andrea.santos@example.com", role: "Agent", project: "Teleop Collection", tl: "Marco Aquino", active: true },
+  { name: "Paolo Reyes", email: "paolo.reyes@example.com", role: "Agent", project: "Hand Tracking", tl: "Grace Villanueva", active: true },
+  { name: "Mika Dela Cruz", email: "mika.delacruz@example.com", role: "Agent", project: "Teleop Collection", tl: "Marco Aquino", active: true },
+  { name: "Kristine Lim", email: "kristine.lim@example.com", role: "Agent", project: "Long-Horizon Tasks", tl: "Ivan Navarro", active: true },
+  { name: "Jerome Bautista", email: "jerome.bautista@example.com", role: "Agent", project: "Hand Tracking", tl: "Grace Villanueva", active: true },
+  { name: "Bea Navarro", email: "bea.navarro@example.com", role: "QA", project: "Teleop Collection", tl: "Ivan Navarro", active: true },
+  { name: "Marco Aquino", email: "marco.aquino@example.com", role: "TL", project: "Teleop Collection", tl: "—", active: true },
+  { name: "Luis Garcia", email: "luis.garcia@example.com", role: "Agent", project: "Long-Horizon Tasks", tl: "Ivan Navarro", active: false },
+];
+const M = 60e3, now = Date.now();
+const days = {};
+const r = rng(9);
+USERS.forEach((u, i) => {
+  if (!u.active) { days[u.email] = []; return; }
+  const shiftStart = (() => { const d = new Date(now); const h = d.getHours(); if (h >= 6 && h < 15) d.setHours(6, 0, 0, 0); else if (h >= 15) d.setHours(15, 0, 0, 0); else { d.setDate(d.getDate() - 1); d.setHours(15, 0, 0, 0); } return d.getTime(); })();
+  const span = Math.max(20, Math.min(330, (now - shiftStart) / M - 5)), k = span / 330;
+  const start = shiftStart + int(0, 4, r) * M; const segs = [["Login", 0], ["Setup", 2], ["Collection", int(14, 22, r)], ["Break", int(120, 140, r)], [pick(["Collection", "Operation"], r), int(150, 160, r)]];
+  const entries = segs.map(([a, off]) => ({ act: a, start: start + off * k * M, end: null })).filter((e) => e.start < now - 3 * M);
+  entries.forEach((e, k) => { if (k > 0 && entries[k + 1]) e.end = entries[k + 1].start; });
+  if (entries[0]) entries[0].end = entries[0].start; // login anchor
+  if (i === 3) { entries.push({ act: "EOD", start: now - 10 * M, end: now - 10 * M }); entries[entries.length - 2].end = now - 10 * M; }
+  days[u.email] = entries;
+});
+let me = USERS[2], view = "log", per = "day";
+
+const fmt = (t) => t ? new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "—";
+const dur = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return `${String(Math.floor(s / 3600)).padStart(2, "0")}:${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; };
+const mine = () => days[me.email];
+const current = () => { const l = mine(); const last = l[l.length - 1]; return last && !last.end && last.act !== "EOD" ? last : null; };
+const loggedIn = () => mine().some((e) => e.act === "Login");
+const ended = () => mine().some((e) => e.act === "EOD");
+
+function renderLog() {
+  $("#hi").textContent = `Hi ${me.name.split(" ")[0]} · ${me.project}`;
+  const l = mine(), cur = current();
+  $("#log").innerHTML = l.map((e) => `<tr class="${e === cur ? "cur" : ""}"><td>${e.act}${e === cur ? " ●" : ""}</td><td>${fmt(e.start)}</td><td>${e.act === "Login" || e.act === "EOD" ? "—" : e.end ? fmt(e.end) : "running"}</td><td>${e.act === "Login" || e.act === "EOD" ? "—" : dur((e.end || Date.now()) - e.start)}</td></tr>`).join("") || `<tr><td colspan="4" style="color:var(--muted)">No activity yet today. Press LOGIN to start your shift.</td></tr>`;
+  const prod = l.filter((e) => ["Setup", "Collection", "Operation", "Troubleshooting"].includes(e.act)).reduce((s, e) => s + ((e.end || Date.now()) - e.start), 0);
+  const brk = l.filter((e) => ["Break", "Lunch"].includes(e.act)).reduce((s, e) => s + ((e.end || Date.now()) - e.start), 0);
+  $("#summary").textContent = l.length ? `Productive time ${dur(prod)} · Breaks ${dur(brk)}${ended() ? " · Shift ended" : ""}` : "";
+  $("#acts").innerHTML = ACTS.map((a) => { const cls = a === "Login" ? "login" : a === "EOD" ? "eod" : ""; const dis = ended() || (a === "Login" ? loggedIn() : !loggedIn()); return `<button class="act ${cls}${cur && cur.act === a ? " on" : ""}" data-a="${a}" ${dis ? "disabled" : ""}>${a}</button>`; }).join("");
+  $$(".act").forEach((b) => b.addEventListener("click", () => press(b.dataset.a)));
+  $("#timer").hidden = !cur; if (cur) $("#curName").textContent = `${cur.act} since ${new Date(cur.start).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+}
+function press(a) {
+  const l = mine(), cur = current();
+  if (a === "EOD") { modal(`<h3>End Shift?</h3><p>This closes your current activity and submits your end-of-day. You can't log more activities today.</p><div class="row"><button class="btn red" id="y">Yes, End Shift</button><button class="btn" id="n">No, Go Back</button></div>`); $("#y").addEventListener("click", () => { if (cur) cur.end = Date.now(); l.push({ act: "EOD", start: Date.now(), end: Date.now() }); closeM(); toast("EOD saved. Great work today!", "ok"); renderLog(); }); $("#n").addEventListener("click", closeM); return; }
+  if (a === "Login") { l.push({ act: "Login", start: Date.now(), end: Date.now() }); toast("Logged in. Pick your first activity.", "ok"); renderLog(); return; }
+  if (cur && cur.act === a) { toast(`You're already on ${a}.`, "info"); return; }
+  if (cur) cur.end = Date.now();
+  l.push({ act: a, start: Date.now(), end: null });
+  toast(cur ? `${cur.act} closed (${dur(cur.end - cur.start)}). ${a} started.` : `${a} started.`, "ok");
+  renderLog();
+}
+setInterval(() => { const cur = current(); if (cur && view === "log") { $("#clock").textContent = dur(Date.now() - cur.start); const row = $("#log tr.cur td:last-child"); if (row) row.textContent = dur(Date.now() - cur.start); } }, 1000);
+function modal(h) { $("#md").innerHTML = h; $("#m").hidden = false; } function closeM() { $("#m").hidden = true; }
+$("#m").addEventListener("click", (e) => { if (e.target === $("#m")) closeM(); });
+$("#switch").addEventListener("click", () => { modal(`<h3>Switch user</h3><p>Demo: pick whose day to view.</p><div class="ulist">${USERS.filter((u) => u.active).map((u) => `<button data-e="${u.email}">${u.name} · ${u.role}</button>`).join("")}</div>`); $$("[data-e]").forEach((b) => b.addEventListener("click", () => { me = USERS.find((u) => u.email === b.dataset.e); closeM(); renderLog(); })); });
+$("#refresh").addEventListener("click", () => { renderLog(); toast("Log refreshed and session restored from the sheet.", "ok"); });
+$$(".tab").forEach((t) => t.addEventListener("click", () => { view = t.dataset.t; $$(".tab").forEach((x) => x.classList.toggle("on", x === t)); ["log", "dash", "admin", "tl"].forEach((v) => ($("#v-" + v).hidden = v !== view)); render(); }));
+function statusOf(u) { const l = days[u.email] || []; if (!l.length) return ["Not logged in", "p-off"]; if (l.some((e) => e.act === "EOD")) return ["EOD submitted", "p-eod"]; const last = l[l.length - 1]; return [last.act, "p-on"]; }
+function dash() {
+  const act = USERS.filter((u) => u.active), logged = act.filter((u) => days[u.email].length).length, eod = act.filter((u) => days[u.email].some((e) => e.act === "EOD")).length;
+  $("#dash").innerHTML = `<div class="kpis"><div class="kpi"><span>Active users</span><b>${act.length}</b></div><div class="kpi"><span>Logged in today</span><b>${logged}</b></div><div class="kpi"><span>On break now</span><b>${act.filter((u) => ["Break", "Lunch"].includes(statusOf(u)[0])).length}</b></div><div class="kpi"><span>EOD submitted</span><b>${eod}</b></div></div>
+    <div class="g2"><section class="card"><div class="ch"><b>Agents Logins: Day / Week / Month</b><div class="seg">${["day", "week", "month"].map((p) => `<button data-p="${p}" class="${p === per ? "on" : ""}">${p[0].toUpperCase() + p.slice(1)}</button>`).join("")}</div></div><div class="chart" id="c1"></div></section>
+    <section class="card"><div class="ch"><b>Logins Per Project</b></div><div class="chart" id="c2"></div></section></div>
+    <section class="card"><div class="ch"><b>Agents Login Status Today</b></div><div style="overflow:auto"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Project</th><th>Current</th><th>Login Start</th><th>EOD</th></tr></thead><tbody>${act.map((u) => { const l = days[u.email], s = statusOf(u); return `<tr><td>${u.name}</td><td style="color:var(--muted)">${u.email}</td><td>${u.role}</td><td>${u.project}</td><td><span class="pill ${s[1]}">${s[0]}</span></td><td>${l[0] ? new Date(l[0].start).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—"}</td><td>${l.some((e) => e.act === "EOD") ? "✔" : "—"}</td></tr>`; }).join("")}</tbody></table></div></section>`;
+  $$("[data-p]").forEach((b) => b.addEventListener("click", () => { per = b.dataset.p; dash(); }));
+  const n = per === "day" ? 7 : per === "week" ? 6 : 6, labels = Array.from({ length: n }, (_, i) => per === "day" ? Kit.human(Kit.daysAgo(n - 1 - i)) : per === "week" ? `W${i + 1}` : new Date(new Date().getFullYear(), new Date().getMonth() - (n - 1 - i), 1).toLocaleString(undefined, { month: "short" }));
+  const rr = rng(per.length * 7);
+  Kit.bars($("#c1"), { labels, series: [{ name: "Logins", color: "#7ee07e", values: labels.map(() => (per === "day" ? int(5, 8, rr) : per === "week" ? int(28, 40, rr) : int(120, 165, rr))) }], grid: "rgba(255,255,255,.06)", text: "#8fa0b3" });
+  const projects = [...new Set(act.map((u) => u.project))];
+  Kit.bars($("#c2"), { labels: projects.map((p) => p.split(" ")[0]), series: [{ name: "Logged in", color: "#5aa9e6", values: projects.map((p) => act.filter((u) => u.project === p && days[u.email].length).length) }], grid: "rgba(255,255,255,.06)", text: "#8fa0b3" });
+}
+function admin() {
+  $("#admin").innerHTML = `<section class="card"><div class="ch"><div><b>User Control</b><small>Assign roles and activate or deactivate users. Role decides which activities and pages a user sees.</small></div></div><div style="overflow:auto"><table><thead><tr><th>Email</th><th>Name</th><th>Role</th><th>Project</th><th>Work Manager</th><th>Active</th><th>Action</th></tr></thead><tbody>${USERS.map((u, i) => `<tr><td style="color:var(--muted)">${u.email}</td><td>${u.name}</td><td><select data-role="${i}">${["Agent", "QA", "TL", "MIS", "Manager", "Admin"].map((x) => `<option${x === u.role ? " selected" : ""}>${x}</option>`).join("")}</select></td><td>${u.project}</td><td>${u.tl}</td><td><span class="pill ${u.active ? "p-on" : "p-off"}">${u.active ? "Active" : "Inactive"}</span></td><td><button class="btn" data-tog="${i}" style="padding:6px 10px;font-size:12px">${u.active ? "Deactivate" : "Activate"}</button></td></tr>`).join("")}</tbody></table></div></section>`;
+  $$("[data-role]").forEach((s) => s.addEventListener("change", () => { USERS[+s.dataset.role].role = s.value; toast(`${USERS[+s.dataset.role].name} is now ${s.value}.`, "ok"); }));
+  $$("[data-tog]").forEach((b) => b.addEventListener("click", () => { const u = USERS[+b.dataset.tog]; u.active = !u.active; if (!days[u.email]) days[u.email] = []; toast(`${u.name} ${u.active ? "activated" : "deactivated"}.`, "ok"); admin(); }));
+}
+function tl() {
+  const team = USERS.filter((u) => u.tl === "Marco Aquino");
+  $("#tl").innerHTML = `<section class="card"><div class="ch"><div><b>TL Page — Marco Aquino</b><small>Your team's activity right now, with time spent per activity today.</small></div></div><div style="overflow:auto"><table><thead><tr><th>Agent</th><th>Current</th>${["Setup", "Collection", "Operation", "Troubleshooting", "Break"].map((a) => `<th>${a}</th>`).join("")}</tr></thead><tbody>${team.map((u) => { const l = days[u.email]; const t = (a) => dur(l.filter((e) => e.act === a).reduce((s, e) => s + ((e.end || Date.now()) - e.start), 0)); const s = statusOf(u); return `<tr><td>${u.name}</td><td><span class="pill ${s[1]}">${s[0]}</span></td>${["Setup", "Collection", "Operation", "Troubleshooting", "Break"].map((a) => `<td style="font-family:Consolas,monospace">${t(a)}</td>`).join("")}</tr>`; }).join("")}</tbody></table></div></section>`;
+}
+function render() { ({ log: renderLog, dash, admin, tl })[view](); }
+renderLog();
+</script>
+</body>
+</html>

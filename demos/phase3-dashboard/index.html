@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase 3 Performance Dashboard — Interactive demo · Kyle Bonachita</title>
+<meta name="description" content="Interactive recreation of the Phase 3 Performance Dashboard: cached, read-only tabbed views with a date selector. Sample data only.">
+<link rel="icon" href="../../assets/favicon.svg">
+<link rel="stylesheet" href="../shared/kit.css">
+<style>
+  :root { --bg:#0b0f14; --panel:#111821; --panel2:#18212d; --line:#243244; --text:#e8eef6; --muted:#8fa3b8; --nv:#76b900; }
+  * { box-sizing:border-box; } html, body { margin:0; }
+  body { min-height:100vh; font-family: Arial, "Segoe UI", sans-serif; color:var(--text); background: linear-gradient(135deg, #0b0f14 0%, #0c1118 55%, #152030 100%); }
+  .wrap { max-width:1280px; margin:0 auto; padding:18px 20px 70px; }
+  .top { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-start; gap:12px; }
+  .eyebrow { margin:0; font-size:11px; font-weight:700; letter-spacing:.14em; color:var(--nv); text-transform:uppercase; }
+  h1 { margin:4px 0; font-size:30px; } .sub { margin:0 0 14px; color:var(--muted); }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; } .chip { padding:7px 12px; font:inherit; font-size:12px; font-weight:700; color:#c8d5e3; background:rgba(255,255,255,.03); border:1px solid var(--line); border-radius:999px; } button.chip { cursor:pointer; color:#fff; } button.chip:hover { border-color:var(--nv); }
+  .meta { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; padding:12px; background:rgba(17,24,33,.7); border:1px solid var(--line); border-radius:14px; }
+  .meta div { padding:12px; background:var(--panel2); border:1px solid var(--line); border-radius:10px; } .meta span { font-size:10.5px; letter-spacing:.08em; color:var(--muted); text-transform:uppercase; } .meta b { display:block; margin-top:4px; font-size:17px; }
+  .status { display:flex; justify-content:space-between; margin:12px 0 6px; font-size:13px; color:var(--muted); }
+  .bar { height:5px; overflow:hidden; background:#1b2432; border-radius:999px; } .bar i { display:block; height:100%; width:0; background:linear-gradient(90deg,transparent,var(--nv),transparent); transition:width .25s; }
+  .controls { display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; margin:16px 0 10px; }
+  .tabs { display:flex; flex-wrap:wrap; gap:6px; } .tab { padding:8px 14px; font:inherit; font-size:13px; font-weight:700; color:#c8d5e3; cursor:pointer; background:var(--panel); border:1px solid var(--line); border-radius:10px; } .tab.on { color:#0b1203; background:var(--nv); border-color:var(--nv); }
+  .right { display:flex; gap:8px; align-items:center; }
+  input { height:36px; padding:0 10px; font:inherit; font-size:13px; color:var(--text); background:var(--panel); border:1px solid var(--line); border-radius:9px; color-scheme:dark; }
+  .btn { height:36px; padding:0 14px; font:inherit; font-size:13px; font-weight:700; color:#0b1203; cursor:pointer; background:var(--nv); border:0; border-radius:9px; }
+  .tablebox { overflow:auto; max-height:560px; background:var(--panel); border:1px solid var(--line); border-radius:14px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; } th, td { padding:10px 12px; text-align:left; white-space:nowrap; border-bottom:1px solid #1d2938; }
+  th { position:sticky; top:0; z-index:1; font-size:11px; letter-spacing:.06em; color:#a9bed3; text-transform:uppercase; background:#141d28; }
+  td.num { text-align:right; font-variant-numeric:tabular-nums; } th.num { text-align:right; }
+  td a { color:#8fd14f; } tr:hover td { background:rgba(118,185,0,.05); }
+  .good { color:#8fd14f; font-weight:700; } .warn { color:#f5c451; font-weight:700; } .badtxt { color:#ff7b7b; font-weight:700; }
+  .foot { margin-top:8px; font-size:12px; color:var(--muted); }
+  @media (max-width: 800px) { .meta { grid-template-columns:repeat(2,1fr); } }
+</style>
+</head>
+<body data-demo="phase3-dashboard" data-app="Phase 3 Performance Dashboard">
+<div class="wrap">
+  <div class="top"><div><p class="eyebrow">NVIDIA · Operations Intelligence</p><h1>Phase 3 Performance Dashboard</h1><p class="sub">High-speed, read-only live view</p></div>
+    <div class="chips"><button class="chip" id="refresh">↻ Refresh</button><span class="chip" id="updated">Last updated: --</span><span class="chip">View only</span></div></div>
+  <div class="meta"><div><span>Rows</span><b id="rows">0</b></div><div><span>Columns</span><b id="cols">0</b></div><div><span>Source</span><b id="src">--</b></div><div><span>Served from</span><b id="from">--</b></div></div>
+  <div class="status"><span id="statusText">Preparing dashboard...</span><span id="statusRight"></span></div><div class="bar"><i id="barI"></i></div>
+  <div class="controls"><div class="tabs" id="tabs"></div><div class="right"><input type="search" id="q" placeholder="Filter rows…" aria-label="Filter rows"><input type="date" id="date" aria-label="Output date"><button class="btn" id="apply">Apply Date</button></div></div>
+  <div class="tablebox" id="table"></div>
+  <p class="foot" id="foot"></p>
+</div>
+<script src="../shared/kit.js"></script>
+<script>
+const { $, $$, esc, toast, sleep, rng, pick, int, fmtDate } = Kit;
+const OPS = ["Andrea Santos", "Paolo Reyes", "Mika Dela Cruz", "Kristine Lim", "Jerome Bautista", "Bea Navarro", "Luis Garcia", "Janelle Tan", "Rico Villanueva", "Carla Mendoza"];
+const TASKS = ["stack_unstack_cups", "open_close_drawer", "fold_unfold_towel", "pack_unpack_lunchbox", "plug_unplug_charger", "load_unload_dish_rack"];
+let date = fmtDate(new Date()), active = "Daily Output", cacheAge = 0, cached = {};
+function build(d) {
+  const r = rng(Number(d.replace(/-/g, "")) % 100000);
+  return {
+    "Daily Output": { cols: ["Operator", "Team Lead", "Task", "Episodes", "Target", "Attainment", "Avg Traj (s)", "Hours"], rows: OPS.map((o, i) => { const e = int(40, 120, r), t = 100; return [o, ["Marco Aquino", "Grace Villanueva", "Ivan Navarro"][i % 3], pick(TASKS, r), e, t, e / t, int(32, 58, r), +(5 + r() * 2.5).toFixed(1)]; }) },
+    "Operator Performance": { cols: ["Operator", "Days Active", "Total Episodes", "Avg / Day", "QA Pass Rate", "Rework", "Trend"], rows: OPS.map((o) => { const days = int(15, 22, r), tot = days * int(60, 105, r); return [o, days, tot, Math.round(tot / days), .82 + r() * .17, int(0, 12, r), pick(["▲", "▼", "■"], r)]; }) },
+    "Task Summary": { cols: ["Task", "LI 1", "LI 2", "Collected", "Target", "Completion", "Last Upload"], rows: TASKS.map((t) => { const a = int(300, 700, r), b = int(280, 690, r), tg = 1500; return [t, a, b, a + b, tg, (a + b) / tg, fmtDate(Kit.daysAgo(int(0, 3, r)))]; }) },
+    "Task Sample Videos": { cols: ["Task", "LI", "Description", "Sample video"], rows: TASKS.flatMap((t) => [[t, "LI 1", `do: ${t.split("_")[0]}`, "#sample"], [t, "LI 2", `undo: ${t.split("_")[1]}`, "#sample"]]) },
+  };
+}
+const fmtCell = (c, v) => {
+  if (typeof v === "number" && /Attainment|Completion|Pass Rate/.test(c)) { const p = Math.round(v * 100); return `<td class="num ${p >= 95 ? "good" : p >= 75 ? "warn" : "badtxt"}">${p}%</td>`; }
+  if (c === "Sample video") return `<td><a href="${v}" onclick="Kit.toast('In the live dashboard this opens the task sample video (link pulled from the cell formula).','info',4200);return false;">▶ Watch sample</a></td>`;
+  if (c === "Trend") return `<td class="${v === "▲" ? "good" : v === "▼" ? "badtxt" : ""}">${v}</td>`;
+  if (typeof v === "number") return `<td class="num">${v.toLocaleString()}</td>`;
+  return `<td>${esc(v)}</td>`;
+};
+async function load(force) {
+  $("#barI").style.width = "0"; $("#statusText").textContent = force ? "Refreshing from the sheet…" : "Preparing dashboard...";
+  const hit = cached[date] && !force;
+  for (const w of hit ? [100] : [25, 55, 80, 100]) { $("#barI").style.width = w + "%"; await sleep(hit ? 60 : 180); }
+  if (!hit) { cached[date] = build(date); cacheAge = Date.now(); }
+  $("#from").textContent = hit ? "Server cache" : force ? "Sheet (fresh)" : "Sheet → cached";
+  $("#statusText").textContent = hit ? `Loaded instantly from the server cache.` : `Loaded and cached. Auto-refresh trigger keeps the cache warm.`;
+  $("#updated").textContent = `Last updated: ${new Date(cacheAge).toLocaleTimeString()}`;
+  setTimeout(() => ($("#barI").style.width = "0"), 500);
+  render();
+}
+function render() {
+  const data = cached[date]; const t = data[active]; const q = $("#q").value.toLowerCase();
+  const rows = t.rows.filter((r) => !q || r.join(" ").toLowerCase().includes(q));
+  $("#tabs").innerHTML = Object.keys(data).map((k) => `<button class="tab${k === active ? " on" : ""}" data-k="${k}">${k}</button>`).join("");
+  $$("[data-k]").forEach((b) => b.addEventListener("click", () => { active = b.dataset.k; render(); }));
+  $("#rows").textContent = rows.length; $("#cols").textContent = t.cols.length; $("#src").textContent = `${active} tab`;
+  $("#table").innerHTML = `<table><thead><tr>${t.cols.map((c, i) => `<th class="${typeof t.rows[0][i] === "number" ? "num" : ""}">${c}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((v, i) => fmtCell(t.cols[i], v)).join("")}</tr>`).join("")}</tbody></table>`;
+  $("#foot").textContent = `Output date ${date} · only allow-listed tabs are readable · viewers never get edit access to the source sheet.`;
+}
+$("#date").value = date;
+$("#apply").addEventListener("click", () => { if (!$("#date").value) return; date = $("#date").value; toast(`Showing output for ${date}.`, "info"); load(false); });
+$("#refresh").addEventListener("click", () => load(true));
+$("#q").addEventListener("input", render);
+load(false);
+</script>
+</body>
+</html>

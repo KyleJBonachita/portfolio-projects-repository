@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>iPhone Pair Tracker (Device Pair Tracker) — Interactive demo · Kyle Bonachita</title>
+<meta name="description" content="Interactive recreation of the Device Pair Tracker: QR checkout of iPhone pairs, returns with inspection, issues, end-of-shift audit and Teams reports. Sample data only.">
+<link rel="icon" href="../../assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/kit.css">
+<style>
+  :root { --navy950:#071f3a; --navy900:#0b315b; --navy800:#124576; --canvas:#f4f7fb; --surface:#fff; --line:#d9e4ef; --line2:#c5d5e6; --ink950:#102a43; --ink800:#243b53; --ink650:#486581; --ink500:#627d98; --ink300:#9fb3c8; --blue600:#0876e8; --blue700:#075fca; --blue50:#f0f7ff; --blue100:#dceeff; --green600:#15945a; --green700:#137a45; --green50:#f0fbf5; --amber600:#d68a00; --amber800:#8a5700; --red700:#bd2938; --red50:#fff2f3; --purple700:#6941c6; --purple100:#ede5ff; --r:12px; }
+  * { box-sizing:border-box; } html, body { margin:0; }
+  body { font-family: Inter, ui-sans-serif, -apple-system, "Segoe UI", Roboto, sans-serif; font-size:14px; color:var(--ink950); background:var(--canvas); }
+  .app { display:grid; grid-template-columns:232px minmax(0,1fr); min-height:100vh; }
+  .sb { position:sticky; top:0; height:100vh; display:flex; flex-direction:column; padding:18px 12px; color:#e6f0fb; background:linear-gradient(180deg,var(--navy950),var(--navy900)); }
+  .brand { display:flex; align-items:center; gap:10px; padding:4px 6px 18px; } .brand .ic { width:36px; height:36px; display:grid; place-items:center; font-size:18px; background:var(--blue600); border-radius:10px; } .brand b { display:block; font-size:15px; } .brand small { font-size:10.5px; color:#9fc1e6; }
+  .nv { display:flex; align-items:center; gap:12px; width:100%; margin:2px 0; padding:11px 12px; font:inherit; font-weight:700; color:#cfe1f5; text-align:left; cursor:pointer; background:transparent; border:1px solid transparent; border-radius:10px; }
+  .nv:hover { background:rgba(255,255,255,.06); } .nv.on { color:#fff; background:linear-gradient(90deg,rgba(8,118,232,.55),rgba(8,118,232,.25)); border-color:rgba(120,180,255,.35); }
+  .sb-foot { margin-top:auto; padding:10px 6px 56px; font-size:11.5px; color:#9fc1e6; } .conn { display:inline-flex; gap:6px; align-items:center; padding:5px 10px; margin-bottom:8px; font-weight:700; color:#d7ffe8; background:rgba(21,148,90,.25); border-radius:999px; } .conn i { width:7px; height:7px; border-radius:50%; background:#3ee08f; }
+  main { min-width:0; }
+  .top { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:14px; padding:18px 28px; background:var(--surface); border-bottom:1px solid var(--line); }
+  .eyebrow { margin:0; font-size:10.5px; font-weight:800; letter-spacing:.12em; color:var(--blue700); text-transform:uppercase; }
+  h1 { margin:2px 0; font-size:28px; letter-spacing:-.02em; } .lead { margin:0; color:var(--ink650); }
+  .search { display:flex; align-items:center; gap:8px; width:290px; height:42px; padding:0 12px; background:var(--surface); border:1px solid var(--line2); border-radius:10px; color:var(--ink500); } .search input { flex:1; min-width:0; color:var(--ink950); border:0; outline:0; font:inherit; }
+  .user { display:flex; align-items:center; gap:10px; } .av { width:36px; height:36px; display:grid; place-items:center; font-weight:800; font-size:12px; color:var(--ink800); background:var(--blue100); border-radius:50%; } .user b { display:block; font-size:13px; } .user small { color:var(--ink500); font-size:11px; }
+  .content { padding:20px 28px 70px; }
+  .card { background:var(--surface); border:1px solid var(--line); border-radius:var(--r); box-shadow:0 1px 2px rgba(16,42,67,.04); }
+  .teams { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; padding:14px 16px; margin-bottom:14px; background:linear-gradient(90deg,var(--blue50),#fff); }
+  .teams b { display:block; } .teams small { color:var(--ink650); }
+  .btn { display:inline-flex; align-items:center; gap:7px; height:38px; padding:0 14px; font:inherit; font-weight:700; color:var(--ink800); cursor:pointer; background:var(--surface); border:1px solid var(--line2); border-radius:9px; }
+  .btn:hover { background:var(--blue50); } .btn.pri { color:#fff; background:var(--blue600); border-color:var(--blue600); } .btn.pri:hover { background:var(--blue700); } .btn.sec { color:var(--blue700); background:var(--blue50); border-color:#b9d8fb; } .btn.danger { color:var(--red700); border-color:#f3c2c8; } .btn.sm { height:32px; padding:0 10px; font-size:12.5px; }
+  .filters { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)) auto; gap:10px; align-items:end; padding:12px 14px; margin-bottom:16px; }
+  .filters label, .f label { display:grid; gap:5px; font-size:12px; font-weight:700; color:var(--ink800); }
+  select, input, textarea { height:40px; padding:0 10px; font:inherit; color:var(--ink950); background:#fff; border:1px solid var(--line2); border-radius:9px; outline:none; } textarea { height:76px; padding:8px 10px; } select:focus, input:focus, textarea:focus { border-color:var(--blue600); box-shadow:0 0 0 3px rgba(8,118,232,.18); }
+  .sh { display:flex; justify-content:space-between; align-items:flex-end; margin:16px 0 8px; } .sh h2 { margin:2px 0 0; font-size:17px; } .sh small { font-size:12px; font-weight:700; color:var(--ink500); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:12px; }
+  .grid.ph { grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); }
+  .pair { padding:14px; } .pair .h { display:flex; justify-content:space-between; align-items:center; } .pair .h b { font-size:15px; }
+  .chip { display:inline-flex; align-items:center; gap:5px; padding:3px 9px; font-size:11px; font-weight:800; border-radius:999px; white-space:nowrap; }
+  .c-use { color:var(--blue700); background:var(--blue100); } .c-room { color:var(--green700); background:#dff7e9; } .c-chg { color:var(--amber800); background:#fff1d6; } .c-hold { color:var(--purple700); background:var(--purple100); } .c-bad { color:var(--red700); background:#fde1e4; }
+  .who { margin:8px 0; color:var(--ink650); font-size:12.5px; } .who b { color:var(--ink950); }
+  .phones { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .phone { padding:8px; background:var(--canvas); border:1px solid var(--line); border-radius:9px; font-size:12px; } .phone b { display:block; font-size:13px; } .phone small { color:var(--ink500); }
+  .acts { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+  .solo { padding:12px; } .solo b { font-size:14px; }
+  .battery { height:6px; margin-top:6px; overflow:hidden; background:#e6edf5; border-radius:999px; } .battery i { display:block; height:100%; background:var(--green600); }
+  table { width:100%; border-collapse:collapse; } th, td { padding:10px 12px; text-align:left; border-bottom:1px solid var(--line); } th { font-size:11px; font-weight:800; letter-spacing:.05em; color:var(--ink500); text-transform:uppercase; background:#f8fbfe; }
+  .tw { overflow:auto; }
+  /* modal */
+  dialog { width:min(640px,94vw); max-height:92vh; padding:0; color:var(--ink950); background:#fff; border:0; border-radius:16px; box-shadow:0 30px 80px rgba(7,31,58,.35); }
+  dialog::backdrop { background:rgba(7,31,58,.5); }
+  .mh { display:flex; justify-content:space-between; align-items:center; padding:16px 18px; border-bottom:1px solid var(--line); } .mh h3 { margin:0; font-size:17px; }
+  .mb { padding:16px 18px 18px; } .f { display:grid; gap:12px; } .f2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .steps { display:flex; gap:6px; margin-bottom:14px; } .steps span { flex:1; padding:6px; font-size:11.5px; font-weight:700; text-align:center; color:var(--ink500); background:var(--canvas); border-radius:8px; } .steps span.on { color:#fff; background:var(--blue600); } .steps span.done { color:var(--green700); background:#dff7e9; }
+  .scanner { position:relative; display:grid; place-items:center; height:170px; margin-bottom:12px; color:#9fc1e6; background:radial-gradient(circle,#173a5e,#071f3a); border-radius:12px; overflow:hidden; }
+  .scanner::before { content:""; position:absolute; width:130px; height:130px; border:3px solid rgba(120,200,255,.8); border-radius:14px; }
+  .scanner::after { content:""; position:absolute; left:20%; right:20%; height:2px; background:#3ee08f; box-shadow:0 0 12px #3ee08f; animation:scan 1.6s ease-in-out infinite; }
+  @keyframes scan { 0%,100% { top:22%; } 50% { top:78%; } }
+  .pick { display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:8px; max-height:220px; overflow:auto; }
+  .pick button { padding:8px; font:inherit; font-size:12.5px; text-align:left; cursor:pointer; background:var(--canvas); border:2px solid var(--line); border-radius:9px; } .pick button.sel { background:var(--blue50); border-color:var(--blue600); } .pick small { display:block; color:var(--ink500); }
+  .review { padding:12px; background:var(--canvas); border-radius:10px; line-height:1.7; }
+  pre.teams-msg { margin:0; padding:12px; max-height:340px; overflow:auto; font:12.5px/1.55 Consolas, monospace; white-space:pre-wrap; background:#f5f3ff; border:1px solid #ddd6fe; border-radius:10px; }
+  .empty { padding:24px; text-align:center; color:var(--ink500); }
+  @media (max-width: 980px) { .app { grid-template-columns:1fr; } .sb { position:static; height:auto; } .filters, .f2 { grid-template-columns:1fr 1fr; } .search { width:100%; } }
+</style>
+</head>
+<body data-demo="iphone-pair-tracker" data-app="Device Pair Tracker">
+<div class="app">
+  <aside class="sb">
+    <div class="brand"><span class="ic">▯▯</span><span><b>Device Pair Tracker</b><small>iPhone production inventory</small></span></div>
+    <button class="nv on" data-v="dash">⌂ Dashboard</button>
+    <button class="nv" data-v="devices">▯ Devices</button>
+    <button class="nv" data-v="history">◷ History</button>
+    <button class="nv" data-v="audit">☑ End-shift audit</button>
+    <button class="nv" data-v="admin">⚙ Administration</button>
+    <div class="sb-foot"><span class="conn"><i></i>Connected</span><br>Tech Team workspace</div>
+  </aside>
+  <main>
+    <div class="top">
+      <div><p class="eyebrow" id="eyebrow">Inventory overview</p><h1 id="title">iPhone Pair Dashboard</h1><p class="lead" id="lead">Monitor daily assignments, custody, and device availability.</p></div>
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><label class="search">⌕<input id="q" placeholder="Search device, agent, or TL" aria-label="Search"></label><div class="user"><span class="av">TT</span><span><b>Tech Team</b><small>Administrator</small></span></div></div>
+    </div>
+    <div class="content" id="content"></div>
+  </main>
+</div>
+<dialog id="dlg"><div class="mh"><h3 id="mTitle"></h3><button class="btn sm" id="mClose">Close</button></div><div class="mb" id="mBody"></div></dialog>
+
+<script src="../shared/kit.js"></script>
+<script>
+const { $, $$, esc, toast, copy, rng, pick, int } = Kit;
+const r = rng(5);
+const TLS = ["Marco Aquino", "Grace Villanueva", "Ivan Navarro"];
+const ROSTER = ["Andrea Santos", "Paolo Reyes", "Mika Dela Cruz", "Kristine Lim", "Jerome Bautista", "Bea Navarro", "Luis Garcia", "Janelle Tan", "Rico Villanueva", "Carla Mendoza", "Noel Pascual", "Trisha Ramos"].map((n, i) => ({ sap: String(51230101 + i * 7), name: n, tl: TLS[i % 3], shift: i % 2 ? "PM" : "AM" }));
+const phones = Array.from({ length: 20 }, (_, i) => ({ tag: `IPH-${String(i + 1).padStart(3, "0")}`, model: i % 3 ? "iPhone 15 Pro" : "iPhone 14 Pro", battery: int(82, 100, r), charge: pick(["Full", "Full", "Half"], r), custody: "room", condition: "OK", pair: Math.floor(i / 2) + 1, holder: null }));
+const pairs = [];
+const history = [];
+const issues = [];
+const now = Date.now();
+function log(action, label, agent, details, at = Date.now()) { history.unshift({ action, label, agent, by: "Tech Team", at, details }); }
+// seed 6 active pairs
+[0, 1, 2, 3, 4, 5].forEach((k) => {
+  const a = ROSTER[k], p1 = phones[k * 2], p2 = phones[k * 2 + 1];
+  [p1, p2].forEach((p) => { p.custody = "use"; p.holder = a.sap; });
+  pairs.push({ id: k + 1, agent: a, phones: [p1, p2], shift: a.shift, since: now - int(1, 6, r) * 3600e3 });
+  log("Checkout", `Pair ${String(k + 1).padStart(2, "0")}`, `${a.name} / ${a.tl}`, `${p1.tag} + ${p2.tag} · both OK`, now - int(1, 6, r) * 3600e3);
+});
+phones[14].custody = "chg"; phones[14].charge = "Needs charging"; phones[15].custody = "chg"; phones[15].charge = "Needs charging";
+phones[17].custody = "hold"; phones[17].condition = "With issue"; issues.push({ tag: "IPH-018", title: "Cracked camera lens", sev: "Major", impact: "Not deployable", open: true, at: now - 20 * 3600e3 });
+log("Issue reported", "IPH-018", "Luis Garcia / Ivan Navarro", "Cracked camera lens · Major · Not deployable", now - 20 * 3600e3);
+history.sort((a, b) => b.at - a.at);
+let view = "dash", f = { custody: "", cond: "", shift: "", sort: "num" };
+
+const CUST = { use: ["In use", "c-use"], room: ["In Tech Room", "c-room"], chg: ["Charging", "c-chg"], hold: ["Audit hold", "c-hold"] };
+const pTitle = (p) => `Pair ${String(p.id).padStart(2, "0")}`;
+const hrs = (ts) => { const m = Math.round((Date.now() - ts) / 60000); return m < 60 ? `${m} min` : `${Math.floor(m / 60)}h ${m % 60}m`; };
+$$(".nv").forEach((b) => b.addEventListener("click", () => { view = b.dataset.v; $$(".nv").forEach((x) => x.classList.toggle("on", x === b)); render(); }));
+$("#q").addEventListener("input", render);
+function head(e, t, l) { $("#eyebrow").textContent = e; $("#title").textContent = t; $("#lead").textContent = l; }
+function render() { ({ dash, devices, history: hist, audit, admin })[view](); }
+
+function phoneHtml(p) { return `<div class="phone"><b>${p.tag}</b><small>${p.model}</small><div class="battery" title="Battery health ${p.battery}%"><i style="width:${p.battery}%;background:${p.battery < 85 ? "var(--amber600)" : "var(--green600)"}"></i></div><small>Health ${p.battery}% · ${p.charge} · ${p.condition}</small></div>`; }
+function dash() {
+  head("Inventory overview", "iPhone Pair Dashboard", "Monitor daily assignments, custody, and device availability.");
+  const q = $("#q").value.trim().toLowerCase();
+  let ps = pairs.filter((p) => (!q || `${pTitle(p)} ${p.agent.name} ${p.agent.tl} ${p.phones.map((x) => x.tag).join(" ")}`.toLowerCase().includes(q)) && (!f.shift || p.shift === f.shift) && (!f.custody || f.custody === "use"));
+  let room = phones.filter((p) => p.custody !== "use" && (!q || p.tag.toLowerCase().includes(q)) && (!f.custody || p.custody === f.custody) && (!f.cond || p.condition === f.cond));
+  if (f.sort === "status") room.sort((a, b) => a.custody.localeCompare(b.custody));
+  $("#content").innerHTML = `
+    <div class="card teams"><div><p class="eyebrow">Teams-ready updates</p><b>Production reports</b><small>Generate current shift text, then copy it into Microsoft Teams.</small></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="scanBtn">▣ Scan borrower / return</button><button class="btn sec" id="hourly">◷ Hourly Teams update</button><button class="btn" id="eod">▤ EOD Teams report</button></div></div>
+    <div class="card filters">
+      <label>Custody<select id="fc"><option value="">All custody states</option><option value="use">In use</option><option value="room">In Tech Room</option><option value="chg">Charging</option><option value="hold">Audit hold</option></select></label>
+      <label>Condition<select id="fd"><option value="">All conditions</option><option>OK</option><option>With issue</option></select></label>
+      <label>Shift<select id="fs"><option value="">All shifts</option><option>AM</option><option>PM</option></select></label>
+      <label>Sort<select id="fo"><option value="num">Device number</option><option value="status">Status</option></select></label>
+      <button class="btn" id="clr">Clear</button>
+    </div>
+    <div class="sh"><div><p class="eyebrow">Currently released</p><h2>Active two-iPhone assignments</h2></div><small>${ps.length} assignments</small></div>
+    <div class="grid">${ps.map((p) => `<div class="card pair"><div class="h"><b>${pTitle(p)}</b><span class="chip c-use">In use · ${p.shift}</span></div><div class="who"><b>${esc(p.agent.name)}</b> · SAP ${p.agent.sap}<br>TL ${esc(p.agent.tl)} · out for ${hrs(p.since)}</div><div class="phones">${p.phones.map(phoneHtml).join("")}</div><div class="acts"><button class="btn sm pri" data-ret="${p.id}">Return</button><button class="btn sm" data-iss="${p.phones[0].tag}">Report issue</button></div></div>`).join("") || `<div class="empty">No active assignments match.</div>`}</div>
+    <div class="sh"><div><p class="eyebrow">Tech Room inventory</p><h2>Individual iPhones</h2></div><small>${room.length} iPhones</small></div>
+    <div class="grid ph">${room.map((p) => `<div class="card solo"><div class="pair" style="padding:0"><div class="h"><b>${p.tag}</b><span class="chip ${CUST[p.custody][1]}">${CUST[p.custody][0]}</span></div></div>${phoneHtml(p).replace('<div class="phone">', '<div class="phone" style="margin-top:8px">')}${p.custody === "chg" ? `<div class="acts"><button class="btn sm" data-charged="${p.tag}">Mark charged</button></div>` : p.custody === "hold" ? `<div class="acts"><button class="btn sm" data-resolve="${p.tag}">Resolve issue</button></div>` : ""}</div>`).join("")}</div>`;
+  $("#fc").value = f.custody; $("#fd").value = f.cond; $("#fs").value = f.shift; $("#fo").value = f.sort;
+  ["fc", "fd", "fs", "fo"].forEach((id) => $("#" + id).addEventListener("change", () => { f = { custody: $("#fc").value, cond: $("#fd").value, shift: $("#fs").value, sort: $("#fo").value }; render(); }));
+  $("#clr").addEventListener("click", () => { f = { custody: "", cond: "", shift: "", sort: "num" }; $("#q").value = ""; render(); });
+  $("#scanBtn").addEventListener("click", checkout);
+  $("#hourly").addEventListener("click", () => teamsReport(false)); $("#eod").addEventListener("click", () => teamsReport(true));
+  $$("[data-ret]").forEach((b) => b.addEventListener("click", () => returnPair(pairs.find((p) => p.id === +b.dataset.ret))));
+  $$("[data-iss]").forEach((b) => b.addEventListener("click", () => reportIssue(b.dataset.iss)));
+  $$("[data-charged]").forEach((b) => b.addEventListener("click", () => { const p = phones.find((x) => x.tag === b.dataset.charged); p.custody = "room"; p.charge = "Full"; log("Charged", p.tag, "—", "Charge complete, back to available inventory"); toast(`${p.tag} is available again.`, "ok"); render(); }));
+  $$("[data-resolve]").forEach((b) => b.addEventListener("click", () => resolveIssue(b.dataset.resolve)));
+}
+function openM(t, html) { $("#mTitle").textContent = t; $("#mBody").innerHTML = html; if (!$("#dlg").open) $("#dlg").showModal(); }
+$("#mClose").addEventListener("click", () => $("#dlg").close());
+
+// checkout wizard
+function checkout() {
+  const st = { step: 1, agent: null, sel: [] };
+  const free = () => phones.filter((p) => p.custody === "room" && p.condition === "OK");
+  const steps = () => `<div class="steps">${["Scan SAP QR", "Scan 2 iPhones", "Inspect", "Review"].map((s, i) => `<span class="${i + 1 === st.step ? "on" : i + 1 < st.step ? "done" : ""}">${i + 1}. ${s}</span>`).join("")}</div>`;
+  const draw = () => {
+    if (st.step === 1) {
+      openM("Checkout iPhone pair", `${steps()}<div class="scanner"><span style="position:relative;z-index:1;margin-top:150px;font-size:12px">Point the camera at the borrower's SAP QR</span></div><div class="f2"><button class="btn pri" id="sim">Simulate QR scan</button><label class="f" style="display:grid;gap:4px"><span style="font-size:12px;font-weight:700">…or find agent by SAP ID or name</span><input id="find" list="rl" placeholder="e.g. 51230157 or Bea"></label></div><datalist id="rl">${ROSTER.map((a) => `<option value="${a.sap} · ${a.name}">`).join("")}</datalist><p id="err" style="color:var(--red700)"></p>`);
+      const pickAgent = (a) => { if (pairs.some((p) => p.agent.sap === a.sap)) { $("#err").textContent = `${a.name} already holds a pair. Return it first or reassign via the Tech Room.`; return; } st.agent = a; st.step = 2; draw(); };
+      $("#sim").addEventListener("click", () => { const freeA = ROSTER.filter((a) => !pairs.some((p) => p.agent.sap === a.sap)); pickAgent(pick(freeA)); });
+      $("#find").addEventListener("change", () => { const v = $("#find").value.toLowerCase(); const a = ROSTER.find((x) => v.includes(x.sap) || x.name.toLowerCase().includes(v.split(" · ").pop())); if (a) pickAgent(a); else $("#err").textContent = "No roster entry found."; });
+    } else if (st.step === 2) {
+      openM("Checkout iPhone pair", `${steps()}<p style="margin-top:0">Borrower verified: <b>${esc(st.agent.name)}</b> · SAP ${st.agent.sap} · TL ${esc(st.agent.tl)} · ${st.agent.shift} shift</p><p style="color:var(--ink650);font-size:12.5px">Scan or tap two available iPhones (OK condition, charged):</p><div class="pick">${free().map((p) => `<button data-p="${p.tag}" class="${st.sel.includes(p.tag) ? "sel" : ""}"><b>${p.tag}</b><small>${p.model} · ${p.charge}</small></button>`).join("")}</div><div class="acts" style="justify-content:flex-end"><button class="btn" id="back">Back</button><button class="btn pri" id="next" ${st.sel.length === 2 ? "" : "disabled"}>Inspect ${st.sel.length}/2 →</button></div>`);
+      $$("[data-p]").forEach((b) => b.addEventListener("click", () => { const t = b.dataset.p; st.sel = st.sel.includes(t) ? st.sel.filter((x) => x !== t) : st.sel.length < 2 ? [...st.sel, t] : st.sel; draw(); }));
+      $("#back").addEventListener("click", () => { st.step = 1; draw(); }); $("#next").addEventListener("click", () => { st.step = 3; draw(); });
+    } else if (st.step === 3) {
+      openM("Checkout iPhone pair", `${steps()}<div class="f">${st.sel.map((t, i) => `<div class="card" style="padding:12px"><b>${t}</b><div class="f2" style="margin-top:8px"><label class="f" style="gap:4px"><span style="font-size:12px;font-weight:700">Condition</span><select id="c${i}"><option>OK</option><option>With issue — deployable</option></select></label><label class="f" style="gap:4px"><span style="font-size:12px;font-weight:700">Current charge</span><select id="g${i}"><option>Full</option><option>Half charge</option><option>Needs charging</option></select></label></div></div>`).join("")}<label class="f" style="gap:4px"><span style="font-size:12px;font-weight:700">Inspection notes (optional)</span><textarea id="notes" placeholder="Screen, case, cameras, charging port"></textarea></label></div><div class="acts" style="justify-content:flex-end"><button class="btn" id="back">Back</button><button class="btn pri" id="next">Review checkout →</button></div>`);
+      $("#back").addEventListener("click", () => { st.step = 2; draw(); });
+      $("#next").addEventListener("click", () => { st.insp = st.sel.map((_, i) => ({ c: $("#c" + i).value, g: $("#g" + i).value })); st.notes = $("#notes").value; if (st.insp.some((x) => x.g === "Needs charging")) { toast("A phone that needs charging can't be released. Pick another phone.", "warn", 4000); return; } st.step = 4; draw(); });
+    } else {
+      openM("Checkout iPhone pair", `${steps()}<div class="review"><b>Review before saving</b><br>Borrower: ${esc(st.agent.name)} (SAP ${st.agent.sap})<br>Team Lead: ${esc(st.agent.tl)} · Shift: ${st.agent.shift}<br>Devices: ${st.sel.join(" + ")}<br>Inspection: ${st.insp.map((x, i) => `${st.sel[i]} ${x.c}, ${x.g}`).join("; ")}${st.notes ? `<br>Notes: ${esc(st.notes)}` : ""}</div><div class="acts" style="justify-content:flex-end"><button class="btn" id="back">Back</button><button class="btn pri" id="save">Confirm checkout</button></div>`);
+      $("#back").addEventListener("click", () => { st.step = 3; draw(); });
+      $("#save").addEventListener("click", () => {
+        const ps = st.sel.map((t) => phones.find((p) => p.tag === t)); ps.forEach((p, i) => { p.custody = "use"; p.holder = st.agent.sap; p.charge = st.insp[i].g; p.condition = st.insp[i].c.startsWith("OK") ? "OK" : "With issue"; });
+        const id = Math.max(0, ...pairs.map((p) => p.id)) + 1; pairs.push({ id, agent: st.agent, phones: ps, shift: st.agent.shift, since: Date.now() });
+        log("Checkout", `Pair ${String(id).padStart(2, "0")}`, `${st.agent.name} / ${st.agent.tl}`, `${st.sel.join(" + ")} · ${st.insp.map((x) => x.c).join(", ")}`);
+        $("#dlg").close(); toast(`Record updated: ${st.agent.name} now holds ${st.sel.join(" + ")}.`, "ok"); render();
+      });
+    }
+  };
+  draw();
+}
+function returnPair(p) {
+  openM(`Return ${pTitle(p)} — ${p.agent.name}`, `<div class="f"><div class="f2"><label class="f" style="gap:4px"><span style="font-size:12px;font-weight:700">Return reason</span><select id="rr"><option>Charge / low battery</option><option>Done / end shift</option><option>Break</option><option>Lunch</option><option>Other</option></select></label><label class="f" style="gap:4px"><span style="font-size:12px;font-weight:700">Return shift</span><select id="rs"><option>AM shift</option><option>PM shift</option></select></label></div>
+    ${p.phones.map((ph, i) => `<div class="card" style="padding:12px"><b>${ph.tag}</b><div class="f2" style="margin-top:8px"><label class="f" style="gap:4px"><span style="font-size:12px;font-weight:700">Condition</span><select id="rc${i}"><option>OK</option><option>With issue</option><option>Damaged</option><option>Missing</option></select></label><label class="f" style="gap:4px"><span style="font-size:12px;font-weight:700">Charge</span><select id="rg${i}"><option>Full</option><option>Half charge</option><option selected>Needs charging</option></select></label></div></div>`).join("")}
+    <label class="f" style="gap:4px"><span style="font-size:12px;font-weight:700">Tech Room inspection note</span><textarea id="rn"></textarea></label></div><div class="acts" style="justify-content:flex-end"><button class="btn pri" id="ok">Record return</button></div>`);
+  $("#ok").addEventListener("click", () => {
+    p.phones.forEach((ph, i) => { const c = $("#rc" + i).value, g = $("#rg" + i).value; ph.holder = null; ph.charge = g; ph.condition = c === "OK" ? "OK" : "With issue"; ph.custody = c !== "OK" ? "hold" : g === "Needs charging" ? "chg" : "room"; if (c !== "OK") issues.push({ tag: ph.tag, title: `${c} on return`, sev: c === "Missing" ? "Critical" : "Major", impact: "Not deployable", open: true, at: Date.now() }); });
+    log("Return", pTitle(p), `${p.agent.name} / ${p.agent.tl}`, `${$("#rr").value} · ${p.phones.map((ph) => `${ph.tag} ${ph.condition}, ${ph.charge}`).join("; ")}`);
+    pairs.splice(pairs.indexOf(p), 1); $("#dlg").close(); toast(`${pTitle(p)} returned. Each phone is back in individual inventory.`, "ok"); render();
+  });
+}
+function reportIssue(tag) {
+  openM(`Report issue — ${tag}`, `<div class="f"><label class="f" style="gap:4px"><span style="font-size:12px;font-weight:700">Issue title</span><input id="it" placeholder="e.g. Screen flickers"></label><div class="f2"><label class="f" style="gap:4px"><span style="font-size:12px;font-weight:700">Severity</span><select id="is"><option>Informational</option><option selected>Minor</option><option>Major</option><option>Critical</option></select></label><label class="f" style="gap:4px"><span style="font-size:12px;font-weight:700">Production impact</span><select id="ii"><option>Issue — still deployable</option><option>Not deployable</option></select></label></div><label class="f" style="gap:4px"><span style="font-size:12px;font-weight:700">Description and action taken</span><textarea id="id"></textarea></label></div><div class="acts" style="justify-content:flex-end"><button class="btn pri" id="ok">Save issue</button></div>`);
+  $("#ok").addEventListener("click", () => { if (!$("#it").value.trim()) { toast("Add an issue title.", "warn"); return; } issues.push({ tag, title: $("#it").value, sev: $("#is").value, impact: $("#ii").value, open: true, at: Date.now() }); const ph = phones.find((p) => p.tag === tag); ph.condition = "With issue"; log("Issue reported", tag, "—", `${$("#it").value} · ${$("#is").value} · ${$("#ii").value}`); $("#dlg").close(); toast("Issue recorded on the device history.", "ok"); render(); });
+}
+function resolveIssue(tag) {
+  openM(`Resolve issue — ${tag}`, `<p>${issues.filter((i) => i.tag === tag && i.open).map((i) => `<b>${esc(i.title)}</b> · ${i.sev}`).join("<br>") || "No open issue."}</p><label class="f" style="gap:4px"><span style="font-size:12px;font-weight:700">Resolution</span><textarea id="res" placeholder="What was done?"></textarea></label><div class="acts" style="justify-content:flex-end"><button class="btn pri" id="ok">Resolve issue</button></div>`);
+  $("#ok").addEventListener("click", () => { if (!$("#res").value.trim()) { toast("Describe the resolution.", "warn"); return; } issues.filter((i) => i.tag === tag).forEach((i) => (i.open = false)); const ph = phones.find((p) => p.tag === tag); ph.condition = "OK"; ph.custody = "room"; log("Issue resolved", tag, "—", $("#res").value); $("#dlg").close(); toast(`${tag} returned to available inventory.`, "ok"); render(); });
+}
+function teamsReport(eod) {
+  const use = phones.filter((p) => p.custody === "use").length, room = phones.filter((p) => p.custody === "room").length, chg = phones.filter((p) => p.custody === "chg").length, hold = phones.filter((p) => p.custody === "hold").length;
+  const t = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  let msg = eod ? `**iPhone Pair EOD Report — ${new Date().toLocaleDateString()}**\n\n` : `**iPhone Pair Hourly Update — ${t}**\n\n`;
+  msg += `• In use: ${pairs.length} pairs (${use} phones)\n• Available in Tech Room: ${room}\n• Charging: ${chg}\n• Audit hold / issue: ${hold}\n`;
+  if (eod) {
+    msg += `\n**By Team Lead**\n${TLS.map((tl) => `• ${tl}: ${pairs.filter((p) => p.agent.tl === tl).length} pair(s) out`).join("\n")}\n\n**Checkouts today:** ${history.filter((h) => h.action === "Checkout").length} · **Returns:** ${history.filter((h) => h.action === "Return").length}\n`;
+    msg += `\n**Open issues**\n${issues.filter((i) => i.open).map((i) => `• ${i.tag} — ${i.title} (${i.sev}, ${i.impact})`).join("\n") || "• None"}\n`;
+  } else msg += `\n**Currently out**\n${pairs.map((p) => `• ${pTitle(p)} — ${p.agent.name} (${p.agent.tl}) · ${hrs(p.since)}`).join("\n")}\n`;
+  msg += `\n_Generated by Device Pair Tracker (sample data)_`;
+  openM(eod ? "EOD Teams report" : "Hourly Teams update", `<pre class="teams-msg" id="msg">${esc(msg)}</pre><div class="acts" style="justify-content:flex-end"><button class="btn" id="regen">Regenerate</button><button class="btn pri" id="cp">Copy for Teams</button></div>`);
+  $("#cp").addEventListener("click", () => copy($("#msg").textContent, "Copied — paste it into the Teams channel.")); $("#regen").addEventListener("click", () => teamsReport(eod));
+}
+function devices() {
+  head("Device custody", "Individual iPhones", "Every phone keeps its own record, even while it is part of a temporary pair.");
+  const q = $("#q").value.trim().toLowerCase();
+  $("#content").innerHTML = `<div class="card tw"><table><thead><tr><th>iPhone</th><th>Model</th><th>Custody</th><th>Current holder</th><th>Battery health</th><th>Charge</th><th>Condition</th></tr></thead><tbody>${phones.filter((p) => !q || p.tag.toLowerCase().includes(q)).map((p) => { const a = ROSTER.find((x) => x.sap === p.holder); return `<tr><td><b>${p.tag}</b></td><td>${p.model}</td><td><span class="chip ${CUST[p.custody][1]}">${CUST[p.custody][0]}</span></td><td>${a ? esc(a.name) : "—"}</td><td>${p.battery}%</td><td>${p.charge}</td><td>${p.condition}</td></tr>`; }).join("")}</tbody></table></div>`;
+}
+function hist() {
+  head("Assignment history", "History", "Append-only record of every checkout, return, transfer, issue and audit.");
+  const q = $("#q").value.trim().toLowerCase();
+  $("#content").innerHTML = `<div class="card tw"><table><thead><tr><th>Activity</th><th>Device card</th><th>Agent / TL</th><th>Recorded by</th><th>Date and time</th><th>Details</th></tr></thead><tbody>${history.filter((h) => !q || JSON.stringify(h).toLowerCase().includes(q)).map((h) => `<tr><td><b>${h.action}</b></td><td>${h.label}</td><td>${esc(h.agent)}</td><td>${h.by}</td><td>${new Date(h.at).toLocaleString()}</td><td style="color:var(--ink650)">${esc(h.details)}</td></tr>`).join("")}</tbody></table></div>`;
+}
+function audit() {
+  head("End-shift audit", "End-shift audit", "Confirm every phone is accounted for before the shift closes.");
+  const out = phones.filter((p) => p.custody === "use");
+  $("#content").innerHTML = `<div class="card" style="padding:16px"><p style="margin-top:0">Phones expected back in the Tech Room: <b>${out.length}</b>. Tick each phone as you physically see it, then complete the audit.</p><div class="tw"><table><thead><tr><th>Seen</th><th>iPhone</th><th>Current holder</th><th>Custody</th></tr></thead><tbody>${phones.map((p) => { const a = ROSTER.find((x) => x.sap === p.holder); return `<tr><td><input type="checkbox" data-seen="${p.tag}" ${p.custody !== "use" ? "checked" : ""} style="width:18px;height:18px"></td><td><b>${p.tag}</b></td><td>${a ? esc(a.name) : "Tech Room"}</td><td><span class="chip ${CUST[p.custody][1]}">${CUST[p.custody][0]}</span></td></tr>`; }).join("")}</tbody></table></div><div class="acts"><button class="btn pri" id="done">Complete shift audit</button></div></div>`;
+  $("#done").addEventListener("click", () => {
+    const missing = $$("[data-seen]").filter((c) => !c.checked).map((c) => c.dataset.seen);
+    log("Audit", "Shift audit", "—", missing.length ? `${missing.length} not seen: ${missing.join(", ")}` : "All phones accounted for");
+    toast(missing.length ? `Audit saved with ${missing.length} phone(s) still out: ${missing.join(", ")}.` : "Audit complete: all phones accounted for.", missing.length ? "warn" : "ok", 5000);
+  });
+}
+function admin() {
+  head("Administration", "Administration", "Roster, designations and device classifications.");
+  $("#content").innerHTML = `<div class="card" style="padding:16px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><b>Production roster</b><br><small style="color:var(--ink650)">Agents who can borrow a pair, with their QR identifier (SAP ID).</small></div><button class="btn pri" id="add">+ Add roster entry</button></div>
+    <div class="card tw"><table><thead><tr><th>Agent / SAP ID</th><th>Team lead</th><th>Shift</th><th>QR identifier</th><th>Status</th></tr></thead><tbody>${ROSTER.map((a) => `<tr><td><b>${esc(a.name)}</b><br><small style="color:var(--ink500)">${a.sap}</small></td><td>${esc(a.tl)}</td><td>${a.shift}</td><td style="font-family:Consolas,monospace">SAP:${a.sap}</td><td>${pairs.some((p) => p.agent.sap === a.sap) ? '<span class="chip c-use">Holding pair</span>' : '<span class="chip c-room">Active</span>'}</td></tr>`).join("")}</tbody></table></div>`;
+  $("#add").addEventListener("click", () => {
+    openM("Add roster entry", `<div class="f"><div class="f2"><label class="f" style="gap:4px"><span style="font-size:12px;font-weight:700">SAP ID</span><input id="as" inputmode="numeric"></label><label class="f" style="gap:4px"><span style="font-size:12px;font-weight:700">Full name</span><input id="an"></label></div><div class="f2"><label class="f" style="gap:4px"><span style="font-size:12px;font-weight:700">Team lead</span><select id="at">${TLS.map((t) => `<option>${t}</option>`).join("")}</select></label><label class="f" style="gap:4px"><span style="font-size:12px;font-weight:700">Default shift</span><select id="ah"><option>AM</option><option>PM</option></select></label></div></div><div class="acts" style="justify-content:flex-end"><button class="btn pri" id="ok">Save roster entry</button></div>`);
+    $("#ok").addEventListener("click", () => { const sap = $("#as").value.trim(), name = $("#an").value.trim(); if (!/^\d{6,10}$/.test(sap) || !name) { toast("Enter a numeric SAP ID and a name.", "warn"); return; } if (ROSTER.some((a) => a.sap === sap)) { toast("That SAP ID already exists.", "err"); return; } ROSTER.push({ sap, name, tl: $("#at").value, shift: $("#ah").value }); $("#dlg").close(); toast(`${name} added to the roster.`, "ok"); render(); });
+  });
+}
+render();
+</script>
+</body>
+</html>

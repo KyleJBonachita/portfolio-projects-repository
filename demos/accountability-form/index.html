@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Asset Accountability Form — Interactive demo · Kyle Bonachita</title>
+<meta name="description" content="Interactive recreation of the NVIDIA Robotics | HCLTech Asset Accountability Form: signature, review, generated signed PDF, quarterly verification and dashboards. Fictional data.">
+<link rel="icon" href="../../assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/kit.css">
+<style>
+  :root { --bg:#050d15; --surface:rgba(10,24,37,.86); --surface2:rgba(9,31,44,.92); --line:rgba(125,175,214,.28); --text:#eaf4ff; --muted:#9cb8cf; --primary:#78be20; --primary2:#58a709; --accent:#2d95ff; --danger:#ff6b78; --r:20px; }
+  * { box-sizing:border-box; } html, body { margin:0; }
+  body { min-height:100vh; font-family:'Manrope','Segoe UI',sans-serif; color:var(--text); background: radial-gradient(900px 600px at 0% 0%, rgba(45,149,255,.18), transparent 60%), radial-gradient(900px 600px at 100% 30%, rgba(120,190,32,.16), transparent 60%), var(--bg); }
+  body::before { content:""; position:fixed; inset:0; pointer-events:none; opacity:.35; background-image:linear-gradient(rgba(125,175,214,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(125,175,214,.08) 1px,transparent 1px); background-size:44px 44px; }
+  .menu-btn { position:fixed; top:18px; left:18px; z-index:40; width:46px; height:46px; display:grid; place-items:center; font-size:22px; color:#0a1a05; cursor:pointer; background:linear-gradient(145deg,#9be22e,#6aa817); border:0; border-radius:12px; box-shadow:0 8px 24px rgba(120,190,32,.35); }
+  .drawer { position:fixed; top:0; left:0; bottom:0; z-index:39; width:300px; padding:80px 16px 20px; background:#071421; border-right:1px solid var(--line); transform:translateX(-102%); transition:transform .25s; }
+  .drawer.open { transform:none; }
+  .drawer h3 { margin:0 0 10px; font-family:'Space Grotesk'; }
+  .mi { display:block; width:100%; margin-bottom:8px; padding:12px; text-align:left; font:inherit; color:var(--text); cursor:pointer; background:var(--surface2); border:1px solid var(--line); border-radius:12px; }
+  .mi b { display:block; font-family:'Space Grotesk'; } .mi small { color:var(--muted); } .mi.on { border-color:var(--primary); box-shadow:0 0 0 3px rgba(120,190,32,.18); }
+  .wrap { position:relative; max-width:1180px; margin:0 auto; padding:18px 20px 80px 84px; }
+  .hero { display:flex; flex-wrap:wrap; justify-content:space-between; gap:16px; padding:24px; margin-bottom:16px; background:var(--surface); border:1px solid var(--line); border-radius:var(--r); }
+  .hero h1 { margin:0; font-family:'Space Grotesk'; font-size:clamp(24px,3.2vw,36px); }
+  .hero p { max-width:620px; margin:8px 0 12px; color:#cfe3f5; line-height:1.5; }
+  .meta { display:flex; flex-wrap:wrap; gap:8px; } .meta span { padding:6px 12px; font-size:12px; border:1px solid var(--line); border-radius:999px; }
+  .badges { display:flex; gap:10px; align-items:center; } .bdg { padding:8px 14px; font-family:'Space Grotesk'; font-size:12px; font-weight:700; border-radius:999px; } .bdg.nv { color:#b9f05a; border:2px solid #78be20; box-shadow:0 0 14px rgba(120,190,32,.35); } .bdg.hcl { color:#8cc8ff; border:2px solid #2d95ff; box-shadow:0 0 14px rgba(45,149,255,.35); }
+  .cols { display:grid; grid-template-columns:minmax(0,1.6fr) minmax(0,1fr); gap:16px; align-items:start; }
+  .card { padding:18px; background:var(--surface); border:1px solid var(--line); border-radius:var(--r); }
+  .card h2 { display:flex; align-items:center; gap:8px; margin:0 0 14px; font-family:'Space Grotesk'; font-size:20px; } .card h2::before { content:""; width:9px; height:9px; border-radius:50%; background:var(--primary); box-shadow:0 0 10px var(--primary); }
+  .sec { padding:12px 14px; margin-bottom:14px; border:1px solid var(--line); border-left:4px solid var(--primary); border-radius:14px; }
+  .sec.blue { border-left-color:var(--accent); }
+  .sec h4 { margin:0 0 10px; padding-bottom:8px; font-family:'Space Grotesk'; font-size:13px; letter-spacing:.08em; color:#cfe3f5; text-transform:uppercase; border-bottom:1px solid var(--line); }
+  .g { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 12px; } .g3 { grid-template-columns:repeat(3,minmax(0,1fr)); } .full { grid-column:1/-1; }
+  label.f { display:grid; gap:6px; font-family:'Space Grotesk'; font-size:11.5px; font-weight:600; letter-spacing:.06em; color:#c3d8ea; text-transform:uppercase; }
+  input, select, textarea { height:42px; padding:0 12px; font:inherit; font-size:14px; color:var(--text); background:rgba(3,14,24,.7); border:1px solid var(--line); border-radius:12px; outline:none; } textarea { height:80px; padding:10px 12px; } input:focus, select:focus, textarea:focus { border-color:var(--primary); box-shadow:0 0 0 3px rgba(120,190,32,.18); }
+  input.bad { border-color:var(--danger); }
+  canvas.sig { width:100%; height:170px; background:#f7fbff; border-radius:12px; cursor:crosshair; touch-action:none; }
+  .btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; height:42px; padding:0 18px; font:inherit; font-family:'Space Grotesk'; font-weight:700; color:var(--text); cursor:pointer; background:rgba(255,255,255,.04); border:1px solid var(--line); border-radius:12px; }
+  .btn.pri { color:#0a1a05; background:linear-gradient(145deg,#9be22e,#6aa817); border-color:transparent; } .btn.blue { color:#fff; background:var(--accent); border-color:var(--accent); } .btn.sm { height:34px; padding:0 12px; font-size:13px; }
+  .row { display:flex; flex-wrap:wrap; gap:10px; }
+  .box { padding:12px; color:#dbeaf7; background:rgba(3,14,24,.55); border:1px solid var(--line); border-radius:12px; line-height:1.6; font-size:13.5px; }
+  .side h3 { margin:0 0 6px; font-family:'Space Grotesk'; } .side p.m { margin:0 0 10px; color:var(--muted); font-size:12.5px; }
+  .ok { color:#b9f05a; } .err { color:var(--danger); }
+  table { width:100%; border-collapse:collapse; } th, td { padding:9px 10px; text-align:left; border-bottom:1px solid var(--line); } th { font-family:'Space Grotesk'; font-size:11px; letter-spacing:.06em; color:var(--muted); text-transform:uppercase; }
+  .prog { height:8px; overflow:hidden; background:rgba(255,255,255,.08); border-radius:999px; } .prog i { display:block; height:100%; background:linear-gradient(90deg,#58a709,#9be22e); }
+  .tag { padding:3px 9px; font-size:11.5px; font-weight:700; border-radius:999px; } .t-ok { color:#b9f05a; background:rgba(120,190,32,.15); } .t-pend { color:#ffd58a; background:rgba(255,190,80,.14); } .t-bad { color:var(--danger); background:rgba(255,107,120,.14); }
+  dialog { width:min(820px,95vw); max-height:94vh; padding:0; color:var(--text); background:#081624; border:1px solid var(--line); border-radius:18px; box-shadow:0 30px 90px rgba(0,0,0,.6); }
+  dialog::backdrop { background:rgba(0,0,0,.65); } .dh { display:flex; justify-content:space-between; align-items:center; padding:14px 18px; border-bottom:1px solid var(--line); } .dh b { font-family:'Space Grotesk'; font-size:17px; } .db { padding:16px 18px 18px; }
+  .pdf { width:100%; max-width:640px; margin:0 auto; padding:34px 38px; color:#111; background:#fff; border-radius:4px; box-shadow:0 10px 30px rgba(0,0,0,.4); font:12.5px/1.5 Arial, sans-serif; }
+  .pdf h3 { margin:0; font-size:16px; text-align:center; letter-spacing:.04em; } .pdf .sub { margin:2px 0 16px; text-align:center; color:#555; font-size:11.5px; }
+  .pdf table td, .pdf table th { padding:5px 7px; border:1px solid #bbb; font-size:11.5px; color:#111; } .pdf table th { background:#eef3f8; text-transform:none; letter-spacing:0; font-family:Arial; }
+  .pdf .sigline { display:flex; justify-content:space-between; align-items:flex-end; margin-top:18px; } .pdf .sigline img { height:56px; } .pdf .sigline div { min-width:220px; text-align:center; border-top:1px solid #333; padding-top:4px; }
+  @media print { body * { visibility:hidden; } .pdf, .pdf * { visibility:visible; } .pdf { position:absolute; left:0; top:0; box-shadow:none; } }
+  @media (max-width: 960px) { .cols { grid-template-columns:1fr; } .g, .g3 { grid-template-columns:1fr; } .wrap { padding-left:20px; padding-top:76px; } }
+</style>
+</head>
+<body data-demo="accountability-form" data-app="NVIDIA Robotics | HCLTech Asset Accountability Form">
+<button class="menu-btn" id="menuBtn" aria-label="Open main menu" aria-expanded="false">☰</button>
+<nav class="drawer" id="drawer" aria-label="Main menu">
+  <h3>Main Menu</h3>
+  <button class="mi on" data-v="form"><b>Accountability Form</b><small>Submit issued assets and signed PDF.</small></button>
+  <button class="mi" data-v="verify"><b>Asset Verification</b><small>Check assets during an active review.</small></button>
+  <button class="mi" data-v="signoff"><b>Internet Usage Sign-Off</b><small>Sign the usage acknowledgement.</small></button>
+  <button class="mi" data-v="dash"><b>Dashboard</b><small>Track completion and export reports.</small></button>
+  <button class="mi" data-v="tl"><b>TL Review</b><small>Notify agents and approve reviews.</small></button>
+</nav>
+<div class="wrap">
+  <header class="hero">
+    <div><h1>NVIDIA Robotics Asset Accountability</h1><p id="heroText">Fill in your issued assets, provide your signature, and submit. The system saves to Google Sheets and generates a signed PDF from the template automatically.</p>
+      <div class="meta"><span>User: kristine.lim@example.com</span><span>Sheet: Accountability (sample)</span><span id="ts">Timestamp: –</span></div></div>
+    <div class="badges"><span class="bdg nv">NVIDIA</span><span class="bdg hcl">HCLTECH</span></div>
+  </header>
+  <div id="view"></div>
+</div>
+<dialog id="dlg"><div class="dh"><b id="dt"></b><button class="btn sm" id="dc">Close</button></div><div class="db" id="db"></div></dialog>
+
+<script src="../shared/kit.js"></script>
+<script>
+const { $, $$, esc, toast, sleep, download, csv, fmtDate } = Kit;
+const TLS = ["Marco Aquino", "Grace Villanueva", "Ivan Navarro"];
+const SETS = Array.from({ length: 24 }, (_, i) => i + 1);
+const HCL_SERIALS = ["HCL-5440-0192", "HCL-5440-0193", "HCL-5440-0205", "HCL-5440-0211", "HCL-5440-0230"];
+const records = [
+  { row: 2, sap: "51230101", name: "Andrea Santos", tl: "Marco Aquino", set: 3, ws: "Gear 03", assets: { hcl: "HCL-5440-0101", nv: "NV-LT-7781", vl: "VT-L-2201", vr: "VT-R-2202", dg: "DG-3301" }, status: "Verified" },
+  { row: 3, sap: "51230108", name: "Paolo Reyes", tl: "Grace Villanueva", set: 5, ws: "Gear 05", assets: { hcl: "HCL-5440-0102", nv: "NV-LT-7782", vl: "VT-L-2203", vr: "VT-R-2204", dg: "DG-3302" }, status: "Pending" },
+  { row: 4, sap: "51230115", name: "Mika Dela Cruz", tl: "Ivan Navarro", set: 8, ws: "Gear 08", assets: { hcl: "HCL-5440-0103", nv: "NV-LT-7783", vl: "VT-L-2205", vr: "VT-R-2206", dg: "DG-3303" }, status: "Mismatch" },
+  { row: 5, sap: "51230129", name: "Jerome Bautista", tl: "Marco Aquino", set: 11, ws: "Gear 11", assets: { hcl: "HCL-5440-0104", nv: "NV-LT-7784", vl: "VT-L-2207", vr: "VT-R-2208", dg: "DG-3304" }, status: "Pending" },
+  { row: 6, sap: "51230136", name: "Bea Navarro", tl: "Grace Villanueva", set: 12, ws: "Gear 12", assets: { hcl: "HCL-5440-0105", nv: "NV-LT-7785", vl: "VT-L-2209", vr: "VT-R-2210", dg: "DG-3305" }, status: "Verified" },
+];
+const signoffs = { "51230101": true, "51230136": true };
+let view = "form", last = null, sigData = null;
+
+$("#menuBtn").addEventListener("click", () => { const o = $("#drawer").classList.toggle("open"); $("#menuBtn").setAttribute("aria-expanded", String(o)); });
+$$(".mi").forEach((b) => b.addEventListener("click", () => { view = b.dataset.v; $$(".mi").forEach((x) => x.classList.toggle("on", x === b)); $("#drawer").classList.remove("open"); render(); }));
+$("#dc").addEventListener("click", () => $("#dlg").close());
+const openD = (t, h) => { $("#dt").textContent = t; $("#db").innerHTML = h; if (!$("#dlg").open) $("#dlg").showModal(); };
+setInterval(() => ($("#ts").textContent = `Timestamp: ${new Date().toLocaleString()}`), 1000);
+function render() { ({ form, verify, signoff, dash, tl })[view](); window.scrollTo(0, 0); }
+
+function sigPad(canvas, onChange) {
+  const ctx = canvas.getContext("2d"); let drawing = false, has = false;
+  const fit = () => { const r = canvas.getBoundingClientRect(); canvas.width = r.width * 2; canvas.height = r.height * 2; ctx.scale(2, 2); ctx.lineWidth = 2.2; ctx.lineCap = "round"; ctx.strokeStyle = "#0b2340"; };
+  fit();
+  const pos = (e) => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  canvas.addEventListener("pointerdown", (e) => { drawing = true; canvas.setPointerCapture(e.pointerId); ctx.beginPath(); ctx.moveTo(...pos(e)); });
+  canvas.addEventListener("pointermove", (e) => { if (!drawing) return; ctx.lineTo(...pos(e)); ctx.stroke(); has = true; });
+  canvas.addEventListener("pointerup", () => { drawing = false; onChange(has ? canvas.toDataURL("image/png") : null); });
+  return { clear() { ctx.clearRect(0, 0, canvas.width, canvas.height); has = false; onChange(null); }, demo() { ctx.beginPath(); const pts = [[30, 110], [50, 60], [70, 115], [95, 55], [115, 112], [140, 70], [165, 100], [190, 72], [230, 96], [270, 80], [300, 92]]; ctx.moveTo(...pts[0]); pts.slice(1).forEach((p) => ctx.lineTo(...p)); ctx.stroke(); has = true; onChange(canvas.toDataURL("image/png")); } };
+}
+
+function form() {
+  $("#heroText").textContent = "Fill in your issued assets, provide your signature, and submit. The system saves to Google Sheets and generates a signed PDF from the template automatically.";
+  const taken = records.map((r) => r.set);
+  const f = (id, label, attrs = "") => `<label class="f">${label}<input id="${id}" ${attrs}></label>`;
+  $("#view").innerHTML = `<div class="cols"><form class="card" id="af" novalidate><h2>Accountability Form</h2>
+    <div class="sec"><h4>Employee Information</h4><div class="g">${f("sap", "SAP ID", 'inputmode="numeric" placeholder="8-digit SAP ID"')}${f("name", "Name")}${f("nvmail", "NVIDIA Email", 'type="email"')}${f("pmail", "Personal Email Address", 'type="email"')}${f("phone", "Personal Phone Number")}<div></div><label class="f full">Personal Home Address<input id="addr"></label><label class="f">Team Lead<select id="tl"><option value="">Select…</option>${TLS.map((t) => `<option>${t}</option>`).join("")}</select></label>${f("mgr", "Manager", 'value="Operations Manager (sample)"')}</div></div>
+    <div class="sec blue"><h4>Issued Assets</h4><div class="g">${f("hcl", "HCL Laptop Serial", 'list="hclList" placeholder="Start typing — suggestions from inventory"')}<label class="f">Set #<select id="set"><option value="">Select set…</option>${SETS.map((s) => `<option value="${s}" ${taken.includes(s) ? "disabled" : ""}>Set ${s}${taken.includes(s) ? " — reserved" : ""}</option>`).join("")}</select></label>${f("ws", "Workstation", "readonly placeholder=\"Filled from Set #\"")}${f("nv", "NVIDIA Laptop Serial")}${f("vl", "Vive Tracker Left Serial")}${f("vr", "Vive Tracker Right Serial")}${f("dg", "Dongle Serial")}</div><datalist id="hclList">${HCL_SERIALS.map((s) => `<option value="${s}">`).join("")}</datalist></div>
+    <div class="sec"><h4>Asset Counts</h4><div class="g g3">${["Wrist Strap", "Camera", "Headstrap", "Dock", "Cable C-C", "Cable C-A", "Extender"].map((n, i) => `<label class="f">${n} (Count)<input id="cnt${i}" type="number" min="0" value="${[2, 3, 1, 1, 2, 2, 1][i]}"></label>`).join("")}</div></div>
+    <div class="sec blue"><h4>Employee Signature</h4><canvas class="sig" id="sig" aria-label="Signature pad — draw with your mouse or finger"></canvas><div class="row" style="margin-top:8px"><button type="button" class="btn sm" id="clr">Clear Signature</button><span style="color:var(--muted);font-size:12.5px;align-self:center">Sign with your mouse or finger.</span></div></div>
+    <div class="row"><button class="btn pri" type="submit">Submit Form</button><button class="btn" type="button" id="sample">Fill sample values</button></div>
+    <p class="err" id="ferr"></p></form>
+    <aside class="card side"><h3>Submitted Record Summary</h3><p class="m">Shows details of the most recently submitted form, including row number.</p><div class="box" id="summary">${last ? summaryHtml(last) : "No submitted record yet."}</div>
+      <h3 style="margin-top:16px">Result</h3><p class="m">After submission, your PDF link appears below.</p><div class="box" id="result">${last ? `<span class="ok">✔ Signed PDF generated.</span><br><button class="btn sm blue" style="margin-top:8px" id="viewPdf">View signed PDF</button>` : "No submission yet."}</div></aside></div>`;
+  const pad = sigPad($("#sig"), (d) => (sigData = d));
+  $("#clr").addEventListener("click", () => pad.clear());
+  $("#set").addEventListener("change", () => ($("#ws").value = $("#set").value ? `Gear ${String($("#set").value).padStart(2, "0")}` : ""));
+  $("#sample").addEventListener("click", () => { Object.entries({ sap: "51230122", name: "Kristine Lim", nvmail: "kristine.lim@example.com", pmail: "kristine.l@example.org", phone: "+63 900 000 0000", addr: "123 Sample Street, Example City", hcl: "HCL-5440-0205", nv: "NV-LT-7790", vl: "VT-L-2231", vr: "VT-R-2232", dg: "DG-3315" }).forEach(([k, v]) => ($("#" + k).value = v)); $("#tl").value = TLS[0]; $("#set").value = "7"; $("#set").dispatchEvent(new Event("change")); pad.demo(); toast("Sample values filled (fictional). Review and submit.", "info"); });
+  if ($("#viewPdf")) $("#viewPdf").addEventListener("click", () => showPdf(last));
+  $("#af").addEventListener("submit", (e) => {
+    e.preventDefault(); $$("#af input").forEach((i) => i.classList.remove("bad"));
+    const need = ["sap", "name", "nvmail", "hcl", "nv"].filter((k) => !$("#" + k).value.trim());
+    if (!/^\d{8}$/.test($("#sap").value.trim())) need.push("sap");
+    need.forEach((k) => $("#" + k).classList.add("bad"));
+    if (need.length || !$("#tl").value || !$("#set").value) { $("#ferr").textContent = "Please complete the highlighted fields, Team Lead and Set #. SAP ID must be 8 digits."; return; }
+    if (!sigData) { $("#ferr").textContent = "Please sign in the signature box."; return; }
+    if (records.some((r) => r.sap === $("#sap").value.trim())) { $("#ferr").textContent = "A record for this SAP ID already exists. Contact the Tech Team to update it."; return; }
+    $("#ferr").textContent = "";
+    const rec = { row: records.length + 2, sap: $("#sap").value.trim(), name: $("#name").value.trim(), nvmail: $("#nvmail").value.trim(), tl: $("#tl").value, mgr: $("#mgr").value, set: +$("#set").value, ws: $("#ws").value, assets: { hcl: $("#hcl").value.trim(), nv: $("#nv").value.trim(), vl: $("#vl").value.trim(), vr: $("#vr").value.trim(), dg: $("#dg").value.trim() }, counts: ["Wrist Strap", "Camera", "Headstrap", "Dock", "Cable C-C", "Cable C-A", "Extender"].map((n, i) => [n, +$("#cnt" + i).value || 0]), sig: sigData, status: "Pending", at: new Date() };
+    openD("Review Before Final Submit", `<div class="box">${summaryHtml(rec)}</div><p style="color:var(--muted);font-size:13px">Set ${rec.set} will be reserved for you when you confirm. A PDF will be generated from the template with your signature.</p><div class="row" style="justify-content:flex-end"><button class="btn" id="cancel">Cancel</button><button class="btn pri" id="confirm">Confirm &amp; Submit</button></div>`);
+    $("#cancel").addEventListener("click", () => $("#dlg").close());
+    $("#confirm").addEventListener("click", async () => {
+      $("#db").innerHTML = `<div class="box">Reserving Set ${rec.set} (script lock)…</div>`; await sleep(500);
+      $("#db").innerHTML += `<div class="box" style="margin-top:8px">Writing row ${rec.row} to the accountability sheet…</div>`; await sleep(500);
+      $("#db").innerHTML += `<div class="box" style="margin-top:8px">Filling the Docs template and placing the signature…</div>`; await sleep(700);
+      records.push(rec); last = rec; $("#dlg").close(); toast(`Saved to row ${rec.row}. Signed PDF created.`, "ok"); render();
+    });
+  });
+}
+function summaryHtml(r) { return `<b>${esc(r.name)}</b> · SAP ${r.sap}<br>TL: ${esc(r.tl)} · Set ${r.set} · ${esc(r.ws)}<br>HCL laptop: ${esc(r.assets.hcl)} · NVIDIA laptop: ${esc(r.assets.nv)}<br>Trackers: ${esc(r.assets.vl || "—")} / ${esc(r.assets.vr || "—")} · Dongle: ${esc(r.assets.dg || "—")}${r.row ? `<br>Sheet row: <b>${r.row}</b>` : ""}`; }
+function showPdf(r) {
+  openD("Signed PDF preview", `<div class="pdf"><h3>NEW ASSET ACCOUNTABILITY FORM</h3><div class="sub">HCLTech Philippines · NVIDIA Robotics Project · generated ${r.at.toLocaleString()}</div>
+    <table><tr><th>SAP ID</th><td>${r.sap}</td><th>Name</th><td>${esc(r.name)}</td></tr><tr><th>Email</th><td>${esc(r.nvmail)}</td><th>Team Lead</th><td>${esc(r.tl)}</td></tr><tr><th>Set #</th><td>${r.set}</td><th>Workstation</th><td>${esc(r.ws)}</td></tr></table>
+    <p style="margin:14px 0 6px"><b>Issued assets</b></p><table><tr><th>Asset</th><th>Serial / count</th></tr><tr><td>HCL Laptop</td><td>${esc(r.assets.hcl)}</td></tr><tr><td>NVIDIA Laptop</td><td>${esc(r.assets.nv)}</td></tr><tr><td>Vive Tracker (Left / Right)</td><td>${esc(r.assets.vl)} / ${esc(r.assets.vr)}</td></tr><tr><td>Dongle</td><td>${esc(r.assets.dg)}</td></tr>${r.counts.map(([n, c]) => `<tr><td>${n}</td><td>${c}</td></tr>`).join("")}</table>
+    <p style="margin-top:14px">I acknowledge receipt of the equipment listed above and accept responsibility for its proper use and care. I will return all items in good condition upon request or separation.</p>
+    <div class="sigline"><div><img src="${r.sig}" alt="Employee signature"><br>${esc(r.name)} — Employee</div><div style="align-self:flex-end">${r.at.toLocaleDateString()}<br>Date</div></div></div>
+    <div class="row" style="justify-content:center;margin-top:12px"><button class="btn blue" onclick="window.print()">Print / Save as PDF</button></div>`);
+}
+function verify() {
+  $("#heroText").textContent = "During an active quarterly review, confirm that the assets you hold still match your accountability record.";
+  $("#view").innerHTML = `<div class="cols"><div class="card"><h2>Asset Verification</h2><div class="sec"><h4>Find Your Accountability Record</h4><div class="row"><input id="vs" placeholder="Enter SAP ID (try 51230108)" style="flex:1"><button class="btn pri" id="vf">Load Assets</button></div></div><div id="vbody"></div></div>
+    <aside class="card side"><h3>How it works</h3><p class="m">Your record is loaded from the sheet. Type the serial you physically see on each item; mismatches are flagged for your Team Lead with your notes.</p><div class="box">Review period: Q${Math.floor(new Date().getMonth() / 3) + 1} ${new Date().getFullYear()} · Due: ${new Date(Date.now() + 7 * 864e5).toLocaleDateString()}</div></aside></div>`;
+  $("#vf").addEventListener("click", () => {
+    const rec = records.find((r) => r.sap === $("#vs").value.trim());
+    if (!rec) { $("#vbody").innerHTML = `<p class="err">No accountability record found for that SAP ID.</p>`; return; }
+    const A = [["hcl", "HCL Laptop"], ["nv", "NVIDIA Laptop"], ["vl", "Vive Tracker Left"], ["vr", "Vive Tracker Right"], ["dg", "Dongle"]];
+    $("#vbody").innerHTML = `<div class="sec blue"><h4>Record Summary</h4><div class="box">${summaryHtml(rec)}</div></div><div class="sec"><h4>Asset Match Check</h4><table><thead><tr><th>Asset</th><th>On record</th><th>Observed value</th><th>Result</th></tr></thead><tbody>${A.map(([k, n]) => `<tr><td>${n}</td><td>${esc(rec.assets[k])}</td><td><input data-obs="${k}" placeholder="Type serial" style="height:34px"></td><td data-res="${k}">—</td></tr>`).join("")}</tbody></table><div class="row" style="margin-top:10px"><button class="btn sm" id="fillMatch">Fill matching serials</button><button class="btn sm blue" id="check">Check Match</button></div></div>
+      <div class="sec"><h4>Agent Notes</h4><textarea id="vn" placeholder="Explain any mismatch (e.g. tracker swapped by Tech Team on …)" style="width:100%"></textarea></div><button class="btn pri" id="vsub">Submit Verification</button><div id="vres" style="margin-top:12px"></div>`;
+    $("#fillMatch").addEventListener("click", () => A.forEach(([k], i) => ($(`[data-obs="${k}"]`).value = i === 2 ? "VT-L-9999" : rec.assets[k])));
+    const check = () => { let bad = 0; A.forEach(([k]) => { const v = $(`[data-obs="${k}"]`).value.trim(); const ok = v && v.toLowerCase() === rec.assets[k].toLowerCase(); if (!ok) bad++; $(`[data-res="${k}"]`).innerHTML = !v ? `<span class="tag t-pend">Missing</span>` : ok ? `<span class="tag t-ok">Match</span>` : `<span class="tag t-bad">Mismatch</span>`; }); return bad; };
+    $("#check").addEventListener("click", check);
+    $("#vsub").addEventListener("click", () => { const bad = check(); if (bad && !$("#vn").value.trim()) { toast("Add notes explaining the mismatch before submitting.", "warn"); return; } rec.status = bad ? "Mismatch" : "Verified"; $("#vres").innerHTML = `<div class="box">${bad ? `<span class="err">${bad} mismatch(es) recorded.</span> Your Team Lead has been notified for review.` : `<span class="ok">✔ All assets match. Verification complete.</span>`}</div>`; toast("Verification saved.", "ok"); });
+  });
+}
+function signoff() {
+  $("#heroText").textContent = "Read the internet usage policy, confirm, and sign. A signed acknowledgement PDF is created and the status dashboard updates.";
+  $("#view").innerHTML = `<div class="cols"><div class="card"><h2>Internet Usage Sign-Off</h2><div class="sec"><h4>Employee Confirmation</h4><div class="g"><label class="f">SAP ID<input id="ss" placeholder="e.g. 51230108"></label><label class="f">Date<input value="${fmtDate(new Date())}" readonly></label></div>
+      <div class="box" style="margin-top:10px;max-height:150px;overflow:auto">I understand that company internet access is provided for work. I will not download unapproved software, share credentials, or upload project data to personal storage. I will report suspected security issues to my Team Lead or the Tech Team immediately. (Sample policy text.)</div>
+      <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="agree" style="width:18px;height:18px"> I have read and agree to the policy</label></div>
+      <div class="sec blue"><h4>Signature</h4><canvas class="sig" id="sig2"></canvas><div class="row" style="margin-top:8px"><button class="btn sm" id="c2">Clear</button><button class="btn sm" id="d2">Sign for me (demo)</button></div></div><button class="btn pri" id="ssub">Submit Sign-Off</button></div>
+    <aside class="card side"><h3>Acknowledgement Status</h3><p class="m">Sign-Off dashboard preview</p><table><thead><tr><th>Agent</th><th>Status</th></tr></thead><tbody>${records.map((r) => `<tr><td>${esc(r.name)}</td><td>${signoffs[r.sap] ? '<span class="tag t-ok">Signed</span>' : '<span class="tag t-pend">Pending</span>'}</td></tr>`).join("")}</tbody></table></aside></div>`;
+  let s2 = null; const pad = sigPad($("#sig2"), (d) => (s2 = d));
+  $("#c2").addEventListener("click", () => pad.clear()); $("#d2").addEventListener("click", () => pad.demo());
+  $("#ssub").addEventListener("click", () => { const r = records.find((x) => x.sap === $("#ss").value.trim()); if (!r) { toast("SAP ID not found in the master list.", "err"); return; } if (!$("#agree").checked || !s2) { toast("Tick the agreement and sign first.", "warn"); return; } signoffs[r.sap] = true; toast(`Sign-off saved for ${r.name}. Acknowledgement PDF created and TL notified.`, "ok"); render(); });
+}
+function dash() {
+  $("#heroText").textContent = "Track quarterly verification completion by Team Lead and export a report.";
+  const byTl = TLS.map((t) => { const l = records.filter((r) => r.tl === t); return { t, n: l.length, v: l.filter((r) => r.status === "Verified").length, m: l.filter((r) => r.status === "Mismatch").length }; });
+  const tot = records.length, ver = records.filter((r) => r.status === "Verified").length;
+  $("#view").innerHTML = `<div class="card"><h2>Verification Dashboard</h2><div class="row" style="margin-bottom:12px"><select id="q"><option>Q1</option><option>Q2</option><option>Q3</option><option selected>Q4</option></select><button class="btn sm" id="ref">Refresh Dashboard</button><button class="btn sm blue" id="rep">Create Report File</button></div>
+    <div class="sec"><h4>Quarterly Status</h4><div class="box" style="margin-bottom:10px"><b>${ver}/${tot}</b> verified (${Math.round((ver / tot) * 100)}%) · ${records.filter((r) => r.status === "Mismatch").length} mismatch · ${records.filter((r) => r.status === "Pending").length} pending</div>
+      <table><thead><tr><th>Team Lead</th><th>Agents</th><th>Verified</th><th>Mismatch</th><th style="width:35%">Progress</th></tr></thead><tbody>${byTl.map((x) => `<tr><td>${x.t}</td><td>${x.n}</td><td>${x.v}</td><td>${x.m}</td><td><div class="prog"><i style="width:${x.n ? (x.v / x.n) * 100 : 0}%"></i></div></td></tr>`).join("")}</tbody></table></div>
+    <div class="sec blue"><h4>Agents</h4><table><thead><tr><th>Agent</th><th>SAP ID</th><th>Team Lead</th><th>Set</th><th>Status</th></tr></thead><tbody>${records.map((r) => `<tr><td>${esc(r.name)}</td><td>${r.sap}</td><td>${r.tl}</td><td>${r.set}</td><td><span class="tag ${r.status === "Verified" ? "t-ok" : r.status === "Mismatch" ? "t-bad" : "t-pend"}">${r.status}</span></td></tr>`).join("")}</tbody></table></div></div>`;
+  $("#ref").addEventListener("click", () => { toast("Dashboard refreshed.", "ok"); render(); });
+  $("#rep").addEventListener("click", () => download(`verification-report-${$("#q").value}-${fmtDate(new Date())}.csv`, csv([["SAP ID", "Name", "Team Lead", "Set", "Workstation", "Status"], ...records.map((r) => [r.sap, r.name, r.tl, r.set, r.ws, r.status])]), "text/csv"));
+}
+function tl() {
+  $("#heroText").textContent = "Team Leads notify their agents, review mismatches, and approve verifications.";
+  const me = "Grace Villanueva"; const mine = records.filter((r) => r.tl === me);
+  $("#view").innerHTML = `<div class="card"><h2>TL Review — ${me}</h2><div class="row" style="margin-bottom:12px"><button class="btn sm blue" id="notify">Notify Agents</button><button class="btn sm" id="summary2">Send Manager Summary</button></div>
+    <div class="sec"><h4>Agent Verification Queue</h4><table><thead><tr><th>Agent</th><th>Set</th><th>Status</th><th>Action</th></tr></thead><tbody>${mine.map((r) => `<tr><td>${esc(r.name)}</td><td>${r.set}</td><td><span class="tag ${r.status === "Verified" ? "t-ok" : r.status === "Mismatch" ? "t-bad" : "t-pend"}">${r.status}</span></td><td class="row"><button class="btn sm pri" data-ap="${r.sap}">Approve</button><button class="btn sm" data-rj="${r.sap}">Reject</button></td></tr>`).join("")}</tbody></table></div></div>`;
+  $("#notify").addEventListener("click", () => toast(`Reminder emails queued for ${mine.filter((r) => r.status !== "Verified").length} pending agent(s) (simulated).`, "ok", 4000));
+  $("#summary2").addEventListener("click", () => toast("Manager summary email prepared (simulated).", "ok"));
+  $$("[data-ap]").forEach((b) => b.addEventListener("click", () => { records.find((r) => r.sap === b.dataset.ap).status = "Verified"; toast("Approved.", "ok"); render(); }));
+  $$("[data-rj]").forEach((b) => b.addEventListener("click", () => { records.find((r) => r.sap === b.dataset.rj).status = "Pending"; toast("Sent back to the agent for re-verification.", "warn"); render(); }));
+}
+render();
+</script>
+</body>
+</html>

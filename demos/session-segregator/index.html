@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session Segregator (GR00T Session Description Fixer) — Interactive demo · Kyle Bonachita</title>
+<meta name="description" content="Interactive recreation of the GR00T Session Description Fixer desktop app: split episodes into LI 1 / LI 2 and fix descriptions. Sample data only.">
+<link rel="icon" href="../../assets/favicon.svg">
+<link rel="stylesheet" href="../shared/kit.css">
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; padding:24px 16px 70px; font-family: Arial, "Liberation Sans", "Segoe UI", sans-serif; color:#1f1f1f;
+    background: radial-gradient(900px 500px at 15% 0%, #4b2a6b 0%, transparent 60%), radial-gradient(800px 500px at 100% 100%, #2c1b47 0%, transparent 60%), #1c1129; }
+  .desk { display:grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap:18px; max-width:1320px; margin:0 auto; align-items:start; }
+  .win { overflow:hidden; background:#dcdad5; border-radius:10px; box-shadow:0 24px 70px rgba(0,0,0,.55); }
+  .titlebar { position:relative; display:flex; align-items:center; justify-content:center; height:36px; font-weight:700; font-size:14px; color:#2e2e2e; background:linear-gradient(#f1f0ee,#dedcd8); border-bottom:1px solid #b9b6af; }
+  .titlebar .btns { position:absolute; right:10px; display:flex; gap:8px; }
+  .titlebar .btns i { width:14px; height:14px; border-radius:50%; background:#b8b5ae; }
+  .titlebar .btns i:last-child { background:#e95420; }
+  .body { padding:12px 14px 14px; }
+  h1 { margin:4px 0 14px; text-align:center; font-size:21px; }
+  .lbl { font-size:13px; font-weight:700; }
+  .row { display:flex; gap:6px; margin:6px 0 4px; }
+  .entry, textarea, select { width:100%; height:28px; padding:3px 7px; font:13px Arial, sans-serif; color:#111; background:#fff; border:1px solid #9a968e; border-radius:2px; }
+  textarea { height:auto; min-height:54px; resize:vertical; font-family: "DejaVu Sans Mono", Consolas, monospace; font-size:12.5px; }
+  .tkbtn { min-height:28px; padding:4px 12px; font:13px Arial, sans-serif; color:#1f1f1f; cursor:pointer; background:linear-gradient(#f5f4f2,#dad8d3); border:1px solid #8f8b83; border-radius:3px; }
+  .tkbtn:hover:not(:disabled) { background:linear-gradient(#fff,#e6e4df); }
+  .tkbtn:disabled { color:#8a877f; cursor:not-allowed; }
+  .wide { width:100%; margin-top:8px; }
+  hr { margin:12px 0; border:0; border-top:1px solid #a8a49c; border-bottom:1px solid #f4f3f1; }
+  .step { margin:2px 0 4px; font-size:15px; font-weight:700; }
+  .how { margin:0 0 4px 20px; font-size:12px; color:#555; }
+  .form2 { display:grid; grid-template-columns: 190px 1fr; gap:8px 8px; align-items:start; margin-left:20px; }
+  .form2 .lbl { padding-top:6px; }
+  .log { height:230px; overflow:auto; padding:6px 8px; font:12px "DejaVu Sans Mono", Consolas, monospace; white-space:pre-wrap; color:#111; background:#fff; border:1px solid #9a968e; }
+  /* side panels */
+  .side { display:grid; gap:18px; }
+  .fm { overflow:hidden; background:#2b2b2b; border-radius:10px; box-shadow:0 24px 60px rgba(0,0,0,.5); color:#e8e8e8; font-family: Ubuntu, "Segoe UI", sans-serif; }
+  .fm-top { display:flex; align-items:center; gap:10px; height:38px; padding:0 12px; font-size:13px; background:#353535; border-bottom:1px solid #1f1f1f; }
+  .crumb { padding:4px 10px; color:#ddd; background:#262626; border-radius:6px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .fm-body { max-height:330px; overflow:auto; padding:8px 6px; font-size:13px; }
+  .node { display:flex; align-items:center; gap:7px; padding:3px 8px; border-radius:5px; white-space:nowrap; }
+  .node:hover { background:#3a3a3a; }
+  .node.sel { background:#e95420; color:#fff; }
+  .node .ic { width:16px; text-align:center; }
+  .fold { position:relative; display:inline-block; width:15px; height:11px; margin-top:3px; vertical-align:-1px; background:#e8b13a; border-radius:2px; }
+  .fold::before { position:absolute; left:0; top:-3px; width:7px; height:4px; content:""; background:#e8b13a; border-radius:2px 2px 0 0; }
+  .fold.open { background:#f2c35a; }
+  .node .meta { margin-left:auto; font-size:11px; color:#9a9a9a; }
+  .node.sel .meta { color:#ffe1d6; }
+  .moved { animation: mv .8s ease-out; }
+  @keyframes mv { from { background:#5a3b1c; } }
+  .code { overflow:hidden; background:#1e1e1e; border-radius:10px; box-shadow:0 24px 60px rgba(0,0,0,.5); color:#d4d4d4; }
+  .code-top { display:flex; justify-content:space-between; align-items:center; height:36px; padding:0 12px; font:12.5px Ubuntu, "Segoe UI", sans-serif; color:#cfcfcf; background:#2d2d2d; }
+  .code pre { margin:0; padding:10px 0; max-height:300px; overflow:auto; font:12.5px/1.55 "DejaVu Sans Mono", Consolas, monospace; }
+  .code .ln { display:block; padding:0 12px; }
+  .code .ln.del { background:rgba(244,71,71,.18); }
+  .code .ln.add { background:rgba(78,201,112,.18); }
+  .code .k { color:#9cdcfe; } .code .s { color:#ce9178; } .code .n { color:#b5cea8; }
+  .tag { padding:2px 8px; font-size:11px; border-radius:999px; background:#3c3c3c; }
+  .tag.ok { background:#1f5130; color:#b8f5c8; }
+  /* dialog */
+  .dlg-back { position:fixed; inset:0; z-index:50; display:grid; place-items:center; background:rgba(0,0,0,.45); }
+  .dlg-back[hidden] { display:none; }
+  .dlg { width:min(560px, 94vw); overflow:hidden; color:#e8e8e8; background:#2b2b2b; border-radius:12px; box-shadow:0 30px 80px rgba(0,0,0,.6); font-family: Ubuntu, "Segoe UI", sans-serif; }
+  .dlg h2 { margin:0; padding:12px 14px; font-size:14px; text-align:center; background:#353535; }
+  .dlg ul { margin:0; padding:8px; list-style:none; max-height:300px; overflow:auto; }
+  .dlg li button { display:flex; width:100%; gap:10px; padding:9px 10px; font:inherit; font-size:13.5px; color:inherit; text-align:left; cursor:pointer; background:transparent; border:0; border-radius:6px; }
+  .dlg li button:hover, .dlg li button.sel { background:#e95420; }
+  .dlg li small { margin-left:auto; color:#bbb; }
+  .dlg .foot { display:flex; justify-content:flex-end; gap:8px; padding:10px 12px; background:#303030; }
+  .dlg .foot button { padding:7px 16px; font:inherit; font-size:13px; color:#eee; cursor:pointer; background:#454545; border:0; border-radius:6px; }
+  .dlg .foot button.pri { background:#e95420; }
+  @media (max-width: 980px) { .desk { grid-template-columns: 1fr; } .form2 { grid-template-columns: 1fr; margin-left:0; } }
+</style>
+</head>
+<body data-demo="session-segregator" data-app="GR00T Session Description Fixer">
+<div class="desk">
+  <section class="win" aria-label="GR00T Session Description Fixer window">
+    <div class="titlebar">GR00T Session Description Fixer<span class="btns" aria-hidden="true"><i></i><i></i><i></i></span></div>
+    <div class="body">
+      <h1>GR00T Session Description Fixer</h1>
+      <div class="lbl">Session Folder Path:</div>
+      <div class="row"><input class="entry" id="path" readonly placeholder="Click Browse to choose a session folder"><button class="tkbtn" id="browse" type="button">Browse</button></div>
+      <hr>
+      <div class="step">STEP 1: Segregate Folders</div>
+      <p class="how">How it works: LI 1 gets even episodes (0, 2, 4, 6, 8…). LI 2 gets odd episodes (1, 3, 5, 7, 9…).</p>
+      <button class="tkbtn wide" id="seg" type="button" disabled>▶ Create LI 1 &amp; LI 2 Folders and Segregate Episodes</button>
+      <hr>
+      <div class="step">STEP 2: Fix Descriptions</div>
+      <div class="form2">
+        <label class="lbl" for="task">Task Name:</label>
+        <select id="task"><option value="">Select a task…</option></select>
+        <label class="lbl" for="li1">LI 1 Correct Description:</label>
+        <textarea id="li1" rows="2"></textarea>
+        <label class="lbl" for="li2">LI 2 Correct Description:</label>
+        <textarea id="li2" rows="2"></textarea>
+      </div>
+      <button class="tkbtn wide" id="fix" type="button" disabled>▶ Start Description Fix</button>
+      <hr>
+      <div class="lbl" style="margin-bottom:5px">Processing Log:</div>
+      <div class="log" id="log" role="log" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <div class="side">
+    <section class="fm" aria-label="Simulated file manager">
+      <div class="fm-top"><span>Files</span><span class="crumb" id="crumb">~/sessions</span></div>
+      <div class="fm-body" id="tree"><div class="node"><span class="ic"></span>Choose a session with Browse to see its episodes here.</div></div>
+    </section>
+    <section class="code" aria-label="metadata.json preview">
+      <div class="code-top"><span id="codeTitle">metadata.json</span><span class="tag" id="codeTag">select an episode</span></div>
+      <pre id="code"><span class="ln" style="color:#8a8a8a">// Click any episode in the file manager to preview its metadata.json.
+// After "Start Description Fix", only the description line changes —
+// indentation, spacing and every other value stay exactly the same.</span></pre>
+    </section>
+  </div>
+</div>
+
+<div class="dlg-back" id="dlg" hidden>
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
+    <h2 id="dlgTitle">Select Session Folder</h2>
+    <ul id="dlgList"></ul>
+    <div class="foot"><button type="button" id="dlgCancel">Cancel</button><button type="button" class="pri" id="dlgOk">Select</button></div>
+  </div>
+</div>
+
+<script src="../shared/kit.js"></script>
+<script>
+const { $, esc, sleep, toast } = Kit;
+const TASKS = {
+  stack_unstack_cups: ["use both hands to stack the cups", "use both hands to unstack the cups"],
+  fold_unfold_towel: ["use both hands to fold the [towel/cloth]", "use both hands to unfold the [towel/cloth]"],
+  open_close_drawer: ["open the drawer with the right hand", "close the drawer with the right hand"],
+  pack_unpack_lunchbox: ["pack the containers into the lunchbox", "unpack the containers from the lunchbox"],
+  plug_unplug_charger: ["plug the charger into the power strip", "unplug the charger from the power strip"],
+};
+const SESSIONS = [
+  { id: "2026-11-18-09-42-15", op: "andrea_santos", task: "stack_unstack_cups", n: 12 },
+  { id: "2026-11-18-13-05-51", op: "paolo_reyes", task: "fold_unfold_towel", n: 10 },
+  { id: "2026-11-19-08-17-03", op: "mika_delacruz", task: "open_close_drawer", n: 8 },
+];
+Object.keys(TASKS).sort().forEach((t) => $("#task").insertAdjacentHTML("beforeend", `<option>${t}</option>`));
+
+let session = null, episodes = [], segregated = false, fixed = false, selected = null, busy = false;
+const log = (m) => { const el = $("#log"); el.textContent += m + "\n"; el.scrollTop = el.scrollHeight; };
+
+function makeEpisodes(s) {
+  return Array.from({ length: s.n }, (_, i) => ({
+    name: `episode_${String(i).padStart(6, "0")}`, index: i, folder: "root", frames: 900 + ((i * 137) % 600),
+    meta: { session_id: s.id, episode_index: i, operator: s.op, task_name: s.task, description: i % 2 ? "unstack" : "stack cups", robot: "gear-07", fps: 30, num_frames: 900 + ((i * 137) % 600) },
+    before: null,
+  }));
+}
+function jsonLines(meta, highlight) {
+  const keys = Object.keys(meta);
+  const lines = ["{"];
+  keys.forEach((k, i) => {
+    const v = meta[k], comma = i < keys.length - 1 ? "," : "";
+    const val = typeof v === "number" ? `<span class="n">${v}</span>` : `<span class="s">"${esc(v)}"</span>`;
+    lines.push({ k, html: `    <span class="k">"${k}"</span>: ${val}${comma}` });
+  });
+  lines.push("}");
+  return lines;
+}
+function renderCode() {
+  if (!selected) return;
+  const ep = selected;
+  $("#codeTitle").textContent = `${ep.folder === "root" ? "" : ep.folder + "/"}${ep.name}/metadata.json`;
+  let html = "";
+  if (ep.before) {
+    $("#codeTag").textContent = "description updated"; $("#codeTag").className = "tag ok";
+    const before = jsonLines(ep.before), after = jsonLines(ep.meta);
+    after.forEach((line, i) => {
+      if (typeof line === "string") { html += `<span class="ln">${line}</span>`; return; }
+      if (line.k === "description") html += `<span class="ln del">- ${before[i].html.slice(2)}</span><span class="ln add">+ ${line.html.slice(2)}</span>`;
+      else html += `<span class="ln">  ${line.html.slice(2)}</span>`;
+    });
+  } else {
+    $("#codeTag").textContent = "original"; $("#codeTag").className = "tag";
+    jsonLines(ep.meta).forEach((line) => { html += `<span class="ln">${typeof line === "string" ? line : line.html}</span>`; });
+  }
+  $("#code").innerHTML = html;
+}
+function renderTree(flash = new Set()) {
+  if (!session) return;
+  const root = `~/sessions/${session.id}`;
+  $("#crumb").textContent = root;
+  const node = (ep, depth) => `<div class="node${selected === ep ? " sel" : ""}${flash.has(ep.name) ? " moved" : ""}" data-ep="${ep.name}" style="padding-left:${8 + depth * 18}px" role="button" tabindex="0"><span class="ic"><i class="fold"></i></span>${ep.name}<span class="meta">${ep.before ? "✔ fixed" : `${ep.frames} frames`}</span></div>`;
+  let html = `<div class="node"><span class="ic"><i class="fold open"></i></span><b>${session.id}</b><span class="meta">${episodes.length} episodes</span></div>`;
+  if (!segregated) html += episodes.map((ep) => node(ep, 1)).join("");
+  else ["LI 1", "LI 2"].forEach((li) => {
+    const sub = `${session.id}_${session.op}`;
+    const list = episodes.filter((e) => e.folder === `${li}/${sub}`);
+    html += `<div class="node" style="padding-left:26px"><span class="ic"><i class="fold open"></i></span><b>${li}</b><span class="meta">${list.length} episodes</span></div>`;
+    html += `<div class="node" style="padding-left:44px"><span class="ic"><i class="fold open"></i></span>${sub}</div>`;
+    html += list.map((ep) => node(ep, 3)).join("");
+  });
+  $("#tree").innerHTML = html;
+  document.querySelectorAll("[data-ep]").forEach((n) => {
+    const open = () => { selected = episodes.find((e) => e.name === n.dataset.ep); renderTree(); renderCode(); };
+    n.addEventListener("click", open);
+    n.addEventListener("keydown", (e) => { if (e.key === "Enter") open(); });
+  });
+}
+
+// Browse dialog (zenity-style)
+let choice = 0;
+$("#browse").addEventListener("click", () => {
+  if (busy) return;
+  $("#dlgList").innerHTML = SESSIONS.map((s, i) => `<li><button type="button" data-i="${i}" class="${i === choice ? "sel" : ""}"><i class="fold"></i> ${s.id}<small>${s.n} episodes · ${s.op}</small></button></li>`).join("");
+  document.querySelectorAll("#dlgList button").forEach((b) => {
+    b.addEventListener("click", () => { choice = +b.dataset.i; document.querySelectorAll("#dlgList button").forEach((x) => x.classList.toggle("sel", x === b)); });
+    b.addEventListener("dblclick", pickSession);
+  });
+  $("#dlg").hidden = false; $("#dlgOk").focus();
+});
+$("#dlgCancel").addEventListener("click", () => ($("#dlg").hidden = true));
+$("#dlgOk").addEventListener("click", pickSession);
+function pickSession() {
+  $("#dlg").hidden = true;
+  session = SESSIONS[choice]; episodes = makeEpisodes(session); segregated = false; fixed = false; selected = episodes[1];
+  $("#path").value = `/home/operator/sessions/${session.id}`;
+  log(`✅ Selected: /home/operator/sessions/${session.id}`);
+  log(`Found ${episodes.length} episode folders.`);
+  $("#seg").disabled = false; $("#fix").disabled = true;
+  $("#task").value = session.task; $("#task").dispatchEvent(new Event("change"));
+  renderTree(); renderCode();
+}
+
+$("#task").addEventListener("change", () => {
+  const t = TASKS[$("#task").value];
+  $("#li1").value = t ? t[0] : ""; $("#li2").value = t ? t[1] : "";
+  if (t) log(`Task "${$("#task").value}" selected. Review the descriptions, replace any [option/option] with the real object, then run the fix.`);
+});
+
+$("#seg").addEventListener("click", async () => {
+  if (!session || segregated || busy) return;
+  busy = true; $("#seg").disabled = true;
+  log("\n=== STEP 1: Segregating episodes ===");
+  const sub = `${session.id}_${session.op}`;
+  log(`📁 Created: LI 1/${sub}`); log(`📁 Created: LI 2/${sub}`);
+  segregated = true;
+  for (const ep of episodes) {
+    await sleep(110);
+    const even = ep.index % 2 === 0;
+    ep.folder = `${even ? "LI 1" : "LI 2"}/${sub}`;
+    log(`📁 Moving (${even ? "even" : "odd"}${even ? " " : "  "}) ${ep.name} → ${even ? "LI 1" : "LI 2"}`);
+    renderTree(new Set([ep.name]));
+  }
+  const li1 = episodes.filter((e) => e.index % 2 === 0).length;
+  log(`✅ Segregation complete: ${li1} episodes in LI 1, ${episodes.length - li1} in LI 2.`);
+  toast("Episodes segregated into LI 1 and LI 2.", "ok");
+  busy = false; $("#fix").disabled = false;
+});
+
+$("#fix").addEventListener("click", async () => {
+  if (!segregated || busy) return;
+  const d1 = $("#li1").value.trim(), d2 = $("#li2").value.trim();
+  if (!d1 || !d2) { toast("Select a task or type both descriptions first.", "warn"); return; }
+  if (/\[.*\/.*\]/.test(d1 + d2)) { toast('Replace the [option/option] placeholder with the real object before fixing (e.g. "towel").', "warn"); return; }
+  busy = true; $("#fix").disabled = true;
+  log("\n=== STEP 2: Fixing descriptions ===");
+  let changed = 0;
+  for (const ep of episodes) {
+    await sleep(90);
+    const want = ep.folder.startsWith("LI 1") ? d1 : d2;
+    if (ep.meta.description === want) { log(`   ${ep.name}: already correct`); continue; }
+    ep.before = { ...ep.meta }; ep.meta = { ...ep.meta, description: want }; changed++;
+    log(`   ${ep.folder.split("/")[0]}/${ep.name}/metadata.json: "${ep.before.description}" → "${want}"`);
+    if (selected === ep) renderCode();
+    renderTree(new Set([ep.name]));
+  }
+  log(`✅ Done. ${changed} metadata.json files updated. Only the description field was changed.`);
+  toast(`${changed} descriptions fixed — click an episode to see the diff.`, "ok");
+  fixed = true; busy = false; renderCode();
+});
+
+log("GR00T Session Description Fixer — demo build (sample folders only).");
+log("1) Browse to a session folder  2) Segregate  3) Pick the task and fix descriptions.");
+if (Kit.shot) { choice = 0; pickSession(); }
+</script>
+</body>
+</html>
