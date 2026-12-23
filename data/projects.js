@@ -89,7 +89,6 @@ window.PROJECTS = [
       "Kept metadata formatting intact, so downstream parsing was unaffected",
     ],
     users: "Data collection operators · Team Leads",
-    credit: "Co-built with Rafael Sarmiento",
     note: "Started as an Apps Script tool for fixing descriptions in Drive, then rebuilt as an offline Python app.",
     stack: ["Python", "Tkinter", "JSON", "File automation"],
     links: [
@@ -148,7 +147,6 @@ window.PROJECTS = [
       "Routine answers work without calling an AI model; a model fallback is optional and off by default",
     ],
     users: "Agents · Technicians · Tech Team",
-    credit: "Co-built with Rafael Sarmiento",
     stack: ["Node.js", "Express", "JavaScript", "REST API", "Docker"],
     links: [{ label: "Source", href: `${GH}/NVGS-Server/tree/main/Chatbot_Gery_the_Robot_Assistant` }],
   },
@@ -351,7 +349,6 @@ window.PROJECTS = [
       "Faster recovery when a pedal or workstation is swapped",
     ],
     users: "Data collection operators · Tech Team",
-    credit: "Co-built with Rafael Sarmiento",
     stack: ["Python", "Tkinter", "evdev", "Ubuntu"],
     links: [
       { label: "Source", href: `${GH}/gr00t-foot-pedal-configurator` },
@@ -481,7 +478,6 @@ window.PROJECTS = [
       "Works before the machine has general internet access",
     ],
     users: "Production users · Tech Team",
-    credit: "Co-built with Rafael Sarmiento",
     stack: ["Python", "PySide6", "Shell", "PowerShell"],
   },
   {

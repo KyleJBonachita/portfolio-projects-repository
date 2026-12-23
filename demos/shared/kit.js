@@ -190,7 +190,7 @@
     pop.id = "kit-pop";
     pop.hidden = true;
     pop.innerHTML = `<strong>${esc(app)} — portfolio demo</strong>
-      <p>A recreation of a tool Kyle built for NVIDIA GR00T robotics operations at HCLTech. It runs entirely in your browser.</p>
+      <p>A recreation of a tool Kyle built on his own initiative at HCLTech Philippines to support NVIDIA GR00T robotics production. It runs entirely in your browser.</p>
       <p>All names, IDs, devices and numbers are fictional sample data. Nothing is sent or saved, and reloading the page resets it.</p>`;
     body.append(pill, pop);
     const info = pill.querySelector(".kit-info");

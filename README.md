@@ -2,7 +2,7 @@
 
 **Live site:** https://kylejbonachita.github.io/portfolio-projects-repository/
 
-The internal tools I built while supporting NVIDIA's GR00T robotics data operations at HCLTech Philippines, in one place. Every project has a card that shows how the tool looked, the problem it solved, why I built it and what it changed for production, plus an **interactive demo** that runs in the browser with sample data.
+Tools I built on my own initiative at HCLTech Philippines to support NVIDIA's GR00T robotics production, all in one place. None of them were assigned: each one started with a problem I saw slowing production down. Every project has a card that shows how the tool looked, the problem it solved, why I built it and what it changed for production, plus an **interactive demo** that runs in the browser with sample data.
 
 The directory is also featured in my portfolio's *Project Showcase* at https://kylejbonachita.github.io/#projects.
 

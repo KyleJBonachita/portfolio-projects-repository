@@ -9,7 +9,7 @@
 
   const types = new Set(projects.map((p) => p.type.split(" ")[0]));
   $("#stats").innerHTML = [
-    [projects.length, "internal tools"],
+    [projects.length, "self-initiated tools"],
     [projects.length, "interactive demos"],
     [types.size, "platforms"],
     [projects.filter((p) => (p.links || []).some((l) => l.label === "Source")).length, "with public source"],
@@ -70,7 +70,7 @@
           <div class="d-meta">
             <span><b>Type:</b> ${esc(p.type)}${p.appName ? ` · originally “${esc(p.appName)}”` : ""}</span>
             <span><b>Built for:</b> ${esc(p.users)}</span>
-            <span><b>Where:</b> HCLTech Philippines, for NVIDIA GR00T robotics operations</span>
+            <span><b>Where:</b> Built on my own initiative at HCLTech Philippines to support NVIDIA GR00T robotics production</span>
             ${p.credit ? `<span><b>Team:</b> ${esc(p.credit)}</span>` : ""}
             ${p.note ? `<span><b>History:</b> ${esc(p.note)}</span>` : ""}
           </div>
@@ -80,7 +80,7 @@
           <div class="d-sec"><h3>The issue</h3><p>${esc(p.issue)}</p></div>
           <div class="d-sec"><h3>Why I built it</h3><p>${esc(p.why)}</p></div>
           <div class="d-sec"><h3>What I built</h3><ul>${p.built.map((b) => `<li>${esc(b)}</li>`).join("")}</ul></div>
-          <div class="d-sec"><h3>How it helped production</h3><ul>${p.impacts.map((b) => `<li>${esc(b)}</li>`).join("")}</ul></div>
+          <div class="d-sec"><h3>How it supported production</h3><ul>${p.impacts.map((b) => `<li>${esc(b)}</li>`).join("")}</ul></div>
         </div>
       </div>
       <div class="d-links">${links.map((l) => `<a class="btn${l.pri ? " pri" : ""}" href="${l.href}"${l.ext ? ' target="_blank" rel="noreferrer"' : ""}>${esc(l.label)}</a>`).join("")}</div>
