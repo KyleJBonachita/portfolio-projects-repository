@@ -20,12 +20,16 @@ const PREP = {
   "gery-assistant": [["wait", 1800]],
   "globalprotect-helper": [["eval", 'installMode = "cli"; setStatus("Connected"); setMode(); log("$ globalprotect connect --portal vpn.example.com"); log("Connected.");']],
   "gr00t-ticketing": [["wait", 600]],
+  "hotel-booking-review": [["wait", 1400]],
+  "sales-inventory-review": [["wait", 1400]],
+  "credit-card-anomaly": [["wait", 3000], ["eval", "window.scrollTo(0, document.querySelector('.lab').offsetTop - 70)"], ["wait", 300]],
+  "rfid-attendance": [["wait", 900]],
 };
 
 function loadProjects() {
   const ctx = {};
   new Function("window", fs.readFileSync(path.join(ROOT, "data", "projects.js"), "utf8"))(ctx);
-  return ctx.PROJECTS;
+  return [...ctx.PROJECTS, ...(ctx.MORE_PROJECTS || [])];
 }
 
 (async () => {

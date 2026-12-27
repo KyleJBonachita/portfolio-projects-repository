@@ -1,0 +1,612 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Credit Card Anomaly Detection (OC-SVM + Grid Search) — Interactive demo · Kyle Bonachita</title>
+<meta name="description" content="A live simulation of my thesis, Optimized OC-SVM Using Grid Search for Enhanced Credit Card Anomaly Detection: a real One-Class SVM trained in your browser, a grid search you can watch, and a review queue for flagged transactions.">
+<link rel="icon" href="../../assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/kit.css">
+<style>
+  :root {
+    --bg: #070b16; --panel: #0d1424; --panel2: #111a2e; --line: rgba(148, 163, 184, .14); --ink: #e6edf7; --muted: #8b9ab4; --dim: #5d6b85;
+    --teal: #2dd4bf; --cyan: #22d3ee; --rose: #fb7185; --rose2: #e11d48; --amber: #fbbf24; --violet: #a78bfa; --green: #4ade80;
+    --r: 16px; --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  [hidden] { display: none !important; }
+  body { min-height: 100vh; font: 15px/1.55 "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: radial-gradient(1200px 600px at 80% -10%, rgba(34, 211, 238, .12), transparent 60%), radial-gradient(900px 500px at -10% 30%, rgba(167, 139, 250, .1), transparent 60%), var(--bg); -webkit-font-smoothing: antialiased; }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  .wrap { width: min(1240px, calc(100% - 40px)); margin: 0 auto; }
+  .top { position: sticky; top: 0; z-index: 30; background: rgba(7, 11, 22, .82); backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
+  .top .wrap { display: flex; align-items: center; gap: 16px; min-height: 62px; }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; }
+  .logo i { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, var(--cyan), var(--violet)); box-shadow: 0 0 24px rgba(34, 211, 238, .35); }
+  .logo i svg { width: 19px; height: 19px; color: #04101c; }
+  .logo small { display: block; font-size: 11.5px; font-weight: 600; color: var(--muted); }
+  .badge { margin-left: auto; padding: 6px 12px; font-size: 12px; font-weight: 700; color: var(--amber); background: rgba(251, 191, 36, .1); border: 1px solid rgba(251, 191, 36, .3); border-radius: 999px; }
+
+  .hero { padding: 46px 0 18px; }
+  .hero .eyebrow { display: inline-flex; gap: 8px; padding: 6px 12px; font-size: 12px; font-weight: 700; color: var(--cyan); letter-spacing: .06em; text-transform: uppercase; background: rgba(34, 211, 238, .08); border: 1px solid rgba(34, 211, 238, .28); border-radius: 999px; }
+  .hero h1 { max-width: 980px; margin: 16px 0 0; font-size: clamp(28px, 3.8vw, 44px); line-height: 1.12; letter-spacing: -.025em; }
+  .hero h1 span { background: linear-gradient(90deg, var(--cyan), var(--violet), var(--rose)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .hero p { max-width: 760px; margin: 14px 0 0; color: var(--muted); font-size: 16.5px; }
+  .notice { display: flex; gap: 10px; max-width: 900px; margin-top: 16px; padding: 12px 14px; font-size: 13px; color: #cbd5e1; background: rgba(251, 191, 36, .06); border: 1px solid rgba(251, 191, 36, .22); border-radius: 12px; }
+  .pipeline { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-top: 26px; }
+  .pipe { position: relative; padding: 14px 14px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; transition: border-color .3s, box-shadow .3s; }
+  .pipe b { display: flex; align-items: center; gap: 8px; font-size: 13.5px; }
+  .pipe b i { display: grid; place-items: center; width: 22px; height: 22px; font-size: 11.5px; font-style: normal; color: #04101c; background: var(--dim); border-radius: 7px; }
+  .pipe p { margin: 6px 0 0; font-size: 12.5px; color: var(--muted); }
+  .pipe.on { border-color: rgba(34, 211, 238, .55); box-shadow: 0 0 0 3px rgba(34, 211, 238, .1), 0 0 30px -10px var(--cyan); }
+  .pipe.on b i, .pipe.done b i { background: var(--cyan); }
+
+  .lab { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 18px; margin-top: 18px; align-items: start; }
+  .panel { padding: 20px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); box-shadow: 0 20px 50px rgba(0, 0, 0, .35); }
+  .panel h2 { margin: 0; font-size: 17px; letter-spacing: -.01em; }
+  .panel .sub { margin: 3px 0 14px; font-size: 13px; color: var(--muted); }
+  .plot-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px 18px; }
+  .toggles { display: flex; flex-wrap: wrap; gap: 6px; }
+  .toggle { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 12px; font-size: 12.5px; font-weight: 600; color: var(--muted); background: var(--panel2); border: 1px solid var(--line); border-radius: 999px; }
+  .toggle[aria-pressed="true"] { color: var(--ink); border-color: rgba(34, 211, 238, .45); }
+  .toggle i { width: 9px; height: 9px; border-radius: 50%; }
+  .canvas-wrap { position: relative; margin-top: 12px; }
+  canvas { display: block; width: 100%; border-radius: 12px; background: #050913; cursor: crosshair; }
+  .tip { position: absolute; z-index: 5; min-width: 190px; padding: 10px 12px; font-size: 12.5px; pointer-events: none; background: rgba(13, 20, 36, .96); border: 1px solid rgba(148, 163, 184, .25); border-radius: 10px; box-shadow: 0 12px 30px rgba(0, 0, 0, .45); transform: translate(12px, -50%); }
+  .tip b { display: block; font-size: 13px; }
+  .tip .v { margin-top: 6px; font-weight: 700; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 12px; font-size: 12.5px; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 8px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
+  .model-line { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  .model-line span { padding: 4px 10px; background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; }
+  .model-line b { color: var(--ink); }
+
+  .side { display: grid; gap: 18px; position: sticky; top: 78px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 44px; padding: 0 18px; font-size: 14px; font-weight: 700; line-height: 1.2; white-space: nowrap; color: var(--ink); background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; transition: transform .15s, box-shadow .2s, border-color .2s; }
+  .btn svg { flex: none; width: 17px; height: 17px; }
+  .btn:hover { transform: translateY(-1px); border-color: rgba(148, 163, 184, .4); }
+  .btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+  .btn.pri { color: #04101c; background: linear-gradient(135deg, var(--cyan), var(--teal)); border-color: transparent; box-shadow: 0 10px 28px -8px rgba(34, 211, 238, .6); }
+  .btn.full { width: 100%; }
+  .btn.sm { min-height: 34px; padding: 0 12px; font-size: 12.5px; border-radius: 10px; }
+  .metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .metric { padding: 12px 14px; background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; }
+  .metric small { font-size: 11.5px; font-weight: 600; color: var(--muted); }
+  .metric b { display: block; margin-top: 2px; font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .metric .bar { height: 5px; margin-top: 8px; background: rgba(148, 163, 184, .15); border-radius: 999px; overflow: hidden; }
+  .metric .bar span { display: block; height: 100%; width: 0; border-radius: inherit; transition: width .5s; }
+  .cm { display: grid; grid-template-columns: auto 1fr 1fr; gap: 6px; margin-top: 12px; font-size: 12px; text-align: center; }
+  .cm .h { align-self: center; color: var(--muted); font-weight: 600; }
+  .cm b { display: block; padding: 10px 6px; font-size: 18px; font-variant-numeric: tabular-nums; border-radius: 10px; }
+  .cm .tp { background: rgba(74, 222, 128, .14); color: var(--green); } .cm .tn { background: rgba(148, 163, 184, .1); }
+  .cm .fp { background: rgba(251, 191, 36, .12); color: var(--amber); } .cm .fn { background: rgba(251, 113, 133, .14); color: var(--rose); }
+  .cm small { display: block; color: var(--muted); font-weight: 500; }
+  .slider { margin-top: 14px; }
+  .slider label { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+  .slider input { width: 100%; margin-top: 8px; accent-color: var(--cyan); }
+  .status { min-height: 20px; margin-top: 10px; font-family: var(--mono); font-size: 12px; color: var(--cyan); }
+
+  .grid-card { margin-top: 18px; }
+  .gs { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; align-items: start; }
+  .heat { overflow-x: auto; }
+  .heat table { width: 100%; border-collapse: separate; border-spacing: 5px; font-variant-numeric: tabular-nums; }
+  .heat th { font-size: 11.5px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+  .heat th.axis { font-family: var(--mono); color: var(--cyan); }
+  .heat td button { position: relative; width: 100%; min-width: 64px; min-height: 46px; padding: 0; font-family: var(--mono); font-size: 13px; font-weight: 600; color: var(--dim); background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; transition: background .4s, color .3s, transform .15s, box-shadow .2s; }
+  .heat td button:hover { transform: scale(1.04); }
+  .heat td button.sel { box-shadow: 0 0 0 2px var(--ink); }
+  .heat td button.best::after { content: "★"; position: absolute; top: 3px; right: 6px; font-size: 11px; color: #fff; }
+  .heat td button.training { color: var(--ink); background: rgba(34, 211, 238, .25); animation: pulse .6s ease-in-out infinite alternate; }
+  @keyframes pulse { to { background: rgba(34, 211, 238, .45); } }
+  .heat-scale { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 12px; color: var(--muted); }
+  .heat-scale span { flex: 1; height: 8px; border-radius: 999px; background: linear-gradient(90deg, #1e293b, #155e75, #0d9488, #84cc16, #facc15); }
+  .compare { display: grid; gap: 10px; }
+  .vs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .vs div { padding: 14px; background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; }
+  .vs .opt { border-color: rgba(45, 212, 191, .45); box-shadow: 0 0 24px -12px var(--teal); }
+  .vs small { display: block; font-size: 11.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  .vs code { display: block; margin: 4px 0 10px; font-family: var(--mono); font-size: 11.5px; color: var(--muted); }
+  .vs dl { display: grid; grid-template-columns: auto auto; gap: 4px 10px; margin: 0; font-size: 13px; }
+  .vs dt { color: var(--muted); } .vs dd { margin: 0; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .gain { padding: 12px 14px; font-size: 13px; color: #ccfbf1; background: rgba(45, 212, 191, .08); border: 1px solid rgba(45, 212, 191, .3); border-radius: 12px; }
+
+  .queue-card { margin-top: 18px; }
+  .queue { display: grid; gap: 8px; max-height: 430px; overflow: auto; padding-right: 4px; }
+  .q { display: grid; grid-template-columns: 34px minmax(0, 1fr) 150px auto; gap: 12px; align-items: center; padding: 10px 12px; background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; transition: border-color .2s, background .3s; }
+  .q:hover, .q.hl { border-color: rgba(34, 211, 238, .5); }
+  .q .rank { font-family: var(--mono); font-size: 12px; color: var(--muted); text-align: center; }
+  .q b { font-size: 14px; font-variant-numeric: tabular-nums; }
+  .q small { display: block; font-size: 12px; color: var(--muted); }
+  .score { height: 8px; background: rgba(148, 163, 184, .15); border-radius: 999px; overflow: hidden; }
+  .score span { display: block; height: 100%; background: linear-gradient(90deg, var(--amber), var(--rose)); border-radius: inherit; }
+  .q .acts { display: flex; gap: 6px; }
+  .q .out { font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+  .q .out.hit { color: var(--green); } .q .out.miss { color: var(--amber); }
+  .q-stats { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-bottom: 12px; font-size: 13px; color: var(--muted); }
+  .q-stats b { color: var(--ink); }
+
+  .try { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end; }
+  .try label { display: grid; gap: 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
+  .try input { min-height: 40px; padding: 0 12px; background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; outline: none; }
+  .try input:focus { border-color: var(--cyan); }
+  .try-out { margin-top: 12px; padding: 12px 14px; font-size: 13px; background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; }
+  .try-out.flag { border-color: rgba(251, 113, 133, .5); } .try-out.ok { border-color: rgba(74, 222, 128, .4); }
+  .try-out b { font-size: 14px; }
+  .biz { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 18px; }
+  .biz div { padding: 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+  .biz b { display: block; font-size: 15px; } .biz p { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
+  .foot { margin: 26px 0 80px; font-size: 12.5px; color: var(--dim); text-align: center; }
+
+  .lab > *, .gs > * { min-width: 0; }
+  @media (max-width: 1100px) { .lab, .gs { grid-template-columns: 1fr; } .side { position: static; } }
+  @media (max-width: 760px) { .pipeline { grid-template-columns: 1fr 1fr; } .biz { grid-template-columns: 1fr; } .q { grid-template-columns: 26px minmax(0, 1fr) auto; } .q .score { display: none; } .badge { display: none; } }
+  @media (max-width: 480px) { .wrap { width: calc(100% - 24px); } .panel { padding: 16px; } .try { grid-template-columns: 1fr 1fr; } .try .btn { grid-column: 1 / -1; } .vs { grid-template-columns: 1fr; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body data-demo="credit-card-anomaly" data-app="Credit Card Anomaly Detection"
+  data-about="A live simulation of my undergraduate thesis at Negros Oriental State University (2024): a One-Class SVM tuned with grid search to flag unusual credit card transactions for human review. The model really trains in your browser."
+  data-sample="The transactions are simulated. Results come from this simulation, not from the thesis or any bank's data. Nothing is sent or saved.">
+
+<header class="top"><div class="wrap">
+  <div class="logo"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="M6 15h4"/></svg></i><div>Transaction Lab<small>Credit Card Anomaly Detection</small></div></div>
+  <span class="badge">Thesis · NORSU · 2024</span>
+</div></header>
+
+<main class="wrap">
+  <section class="hero">
+    <span class="eyebrow">Live simulation of my thesis</span>
+    <h1>Optimized OC-SVM Using Grid Search for <span>Enhanced Credit Card Anomaly Detection</span></h1>
+    <p>A One-Class SVM learns what normal spending looks like, then flags transactions that don't fit. Grid search tunes its two settings so the flagged list catches more real fraud with fewer false alarms. Train it, tune it and review its alerts below.</p>
+    <p class="notice"><span aria-hidden="true">ⓘ</span><span>The model is real and trains in your browser. The transactions are simulated with two readable features, amount and time of day, so you can see the decision boundary. Numbers come from this simulation, not from the thesis results.</span></p>
+    <div class="pipeline" id="pipeline">
+      <div class="pipe on" data-p="0"><b><i>1</i>Explore</b><p>1,115 simulated transactions; frauds are rare.</p></div>
+      <div class="pipe" data-p="1"><b><i>2</i>Scale</b><p>Standardize both features using the training set.</p></div>
+      <div class="pipe" data-p="2"><b><i>3</i>Train</b><p>Fit the OC-SVM on normal spending only.</p></div>
+      <div class="pipe" data-p="3"><b><i>4</i>Grid search</b><p>Try 36 ν × γ settings, score each on labeled data.</p></div>
+      <div class="pipe" data-p="4"><b><i>5</i>Review</b><p>Analysts work the flagged list, riskiest first.</p></div>
+    </div>
+  </section>
+
+  <section class="lab">
+    <div class="panel">
+      <div class="plot-head">
+        <div><h2>Decision boundary</h2><p class="sub">Inside the teal region looks normal. Outside it, the model raises an alert. Hover a point, or click anywhere to test a transaction.</p></div>
+        <div class="toggles">
+          <button class="toggle" type="button" aria-pressed="true" data-t="train"><i style="background:#2dd4bf"></i>Training data</button>
+          <button class="toggle" type="button" aria-pressed="true" data-t="val"><i style="background:#e2e8f0"></i>Validation</button>
+          <button class="toggle" type="button" aria-pressed="false" data-t="sv"><i style="background:#a78bfa"></i>Support vectors</button>
+        </div>
+      </div>
+      <div class="canvas-wrap"><canvas id="plot" aria-label="Scatter plot of transactions by amount and time of day with the model's decision boundary"></canvas><div class="tip" id="tip" hidden></div></div>
+      <div class="legend"><span><i style="background:#2dd4bf"></i>Normal (training)</span><span><i style="background:#e2e8f0"></i>Normal (validation)</span><span><i style="background:#fb7185;border-radius:2px;transform:rotate(45deg)"></i>Known fraud (validation)</span><span><i style="border:2px solid #fbbf24;background:transparent"></i>Flagged by the model</span><span><i style="background:#a78bfa;border-radius:2px"></i>Support vector</span></div>
+      <div class="model-line" id="model-line"></div>
+    </div>
+
+    <aside class="side">
+      <div class="panel">
+        <h2>Current model</h2><p class="sub" id="model-name">Default settings, before tuning</p>
+        <div class="metrics">
+          <div class="metric"><small>Precision</small><b id="m-p">–</b><div class="bar"><span id="b-p" style="background:#22d3ee"></span></div></div>
+          <div class="metric"><small>Recall</small><b id="m-r">–</b><div class="bar"><span id="b-r" style="background:#a78bfa"></span></div></div>
+          <div class="metric"><small>F1 score</small><b id="m-f">–</b><div class="bar"><span id="b-f" style="background:#2dd4bf"></span></div></div>
+          <div class="metric"><small>Alerts raised</small><b id="m-a">–</b><div class="bar"><span id="b-a" style="background:#fbbf24"></span></div></div>
+        </div>
+        <div class="cm" aria-label="Confusion matrix on the validation set">
+          <span></span><span class="h">Flagged</span><span class="h">Not flagged</span>
+          <span class="h">Fraud</span><b class="tp" id="cm-tp">–<small>caught</small></b><b class="fn" id="cm-fn">–<small>missed</small></b>
+          <span class="h">Normal</span><b class="fp" id="cm-fp">–<small>false alarms</small></b><b class="tn" id="cm-tn">–<small>cleared</small></b>
+        </div>
+        <div class="slider"><label for="thr"><span>Alert sensitivity</span><span id="thr-v">0.00</span></label><input id="thr" type="range" min="-0.5" max="0.5" step="0.01" value="0" aria-describedby="thr-help"><p class="hint" id="thr-help" style="margin:6px 0 0;font-size:12px;color:var(--muted)">Slide right to flag more (higher recall), left to flag less (higher precision).</p></div>
+      </div>
+      <div class="panel">
+        <h2>Tune it</h2><p class="sub">Grid search trains 36 models and keeps the one with the best F1 score on labeled validation data.</p>
+        <button class="btn pri full" type="button" id="search"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14Z"/></svg>Run the grid search</button>
+        <div class="status" id="status" aria-live="polite"></div>
+      </div>
+    </aside>
+  </section>
+
+  <section class="panel grid-card" aria-labelledby="gs-title">
+    <h2 id="gs-title">Grid search results · F1 on validation</h2><p class="sub">ν caps the share of training points allowed outside the boundary; γ sets how tightly the boundary hugs the data. Click any cell to load that model.</p>
+    <div class="gs">
+      <div><div class="heat" id="heat"></div><div class="heat-scale"><small>F1 0</small><span></span><small>1</small></div></div>
+      <div class="compare"><div class="vs" id="vs"></div><div class="gain" id="gain">Run the grid search to compare the tuned model with the default settings.</div></div>
+    </div>
+  </section>
+
+  <section class="panel queue-card" aria-labelledby="q-title">
+    <h2 id="q-title">Analyst review queue</h2><p class="sub">The current model's alerts, riskiest first. Review each one: the ground truth appears after you decide, like a real investigation.</p>
+    <div class="q-stats" id="q-stats"></div>
+    <div class="queue" id="queue"></div>
+  </section>
+
+  <section class="panel queue-card" aria-labelledby="try-title">
+    <h2 id="try-title">Score a transaction</h2><p class="sub">Type an amount and a time, or click the plot. The current model answers instantly.</p>
+    <div class="try"><label>Amount (₱)<input id="try-amt" type="number" min="1" max="60000" value="18500"></label><label>Time<input id="try-time" type="time" value="02:40"></label><button class="btn pri" type="button" id="try-btn">Score it</button></div>
+    <div class="try-out" id="try-out" hidden></div>
+  </section>
+
+  <section class="biz">
+    <div><b>Narrows thousands to a short list</b><p>People only review what the model can't explain, riskiest first.</p></div>
+    <div><b>Tuned, not guessed</b><p>Grid search picks the settings with evidence, and the trade-off between missed fraud and false alarms is visible.</p></div>
+    <div><b>A lead, not a verdict</b><p>Every alert goes to a person. The model prioritises; it doesn't accuse.</p></div>
+  </section>
+  <p class="foot">Simulated data only. The model is a ν-One-Class SVM with an RBF kernel, solved with SMO in plain JavaScript. Default settings follow scikit-learn's OneClassSVM (ν = 0.5, γ = "scale").</p>
+</main>
+
+<script src="../shared/kit.js"></script>
+<script>
+(() => {
+  const { $, $$, rng, toast } = Kit;
+  const r = rng(2024);
+  const gauss = () => { let u = 0; while (u === 0) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r()); };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const peso = (lg) => `₱${Math.round(10 ** lg).toLocaleString("en-US")}`;
+  const clock = (h) => { const hh = Math.floor(h) % 24; const mm = Math.floor((h % 1) * 60); const ap = hh < 12 ? "AM" : "PM"; return `${hh % 12 || 12}:${String(mm).padStart(2, "0")} ${ap}`; };
+
+  // ---- Simulated transactions: x = log10(amount in pesos), y = hour of day ----
+  const normalTx = () => {
+    const k = r();
+    if (k < 0.5) return [2.65 + 0.27 * gauss(), clamp(13 + 3 * gauss(), 7, 22)];
+    if (k < 0.66) return [2.1 + 0.18 * gauss(), clamp(8 + 0.9 * gauss(), 5.5, 10.5)];
+    if (k < 0.88) return [3.1 + 0.22 * gauss(), clamp(19.5 + 1.3 * gauss(), 16, 23.5)];
+    return [2.4 + 0.25 * gauss(), clamp(22.6 + 0.8 * gauss(), 20.5, 23.95)];
+  };
+  // Some frauds are obvious (big purchases at 3 AM, card testing), most hide in the tails of normal spending.
+  const fraudTx = () => {
+    const k = r();
+    if (k < 0.2) return [4.1 + 0.18 * gauss(), clamp(2.6 + 1.1 * gauss(), 0.2, 5)];
+    if (k < 0.35) return [1.4 + 0.1 * gauss(), clamp(3.4 + 0.9 * gauss(), 1, 5.5)];
+    if (k < 0.6) return [2.65 + 0.27 * (2.5 + 0.3 * gauss()), clamp(13 + 3 * gauss(), 8, 20)];
+    if (k < 0.8) return [3.1 + 0.22 * (2.5 + 0.3 * gauss()), clamp(19.5 + 1.3 * gauss(), 17, 23)];
+    return [2.1 + 0.18 * (2.8 + 0.3 * gauss()), clamp(8 + 0.9 * gauss(), 6, 10)];
+  };
+  const train = Array.from({ length: 500 }, normalTx);
+  const val = [...Array.from({ length: 600 }, () => ({ p: normalTx(), fraud: false })), ...Array.from({ length: 15 }, () => ({ p: fraudTx(), fraud: true }))];
+  val.forEach((v, i) => { v.id = `TX-${String(31000 + i * 7 + Math.floor(r() * 6)).padStart(6, "0")}`; v.review = null; });
+
+  // ---- Standard scaling fitted on the training set ----
+  const mean = [0, 1].map((d) => train.reduce((s, p) => s + p[d], 0) / train.length);
+  const std = [0, 1].map((d) => Math.sqrt(train.reduce((s, p) => s + (p[d] - mean[d]) ** 2, 0) / train.length));
+  const scale = (p) => [(p[0] - mean[0]) / std[0], (p[1] - mean[1]) / std[1]];
+  const Z = train.map(scale);
+  val.forEach((v) => { v.z = scale(v.p); });
+
+  // ---- nu-One-Class SVM (RBF kernel) solved with SMO, LIBSVM-style scaling ----
+  const kernelCache = new Map();
+  function gram(gamma) {
+    if (kernelCache.has(gamma)) return kernelCache.get(gamma);
+    const n = Z.length;
+    const Q = new Float64Array(n * n);
+    for (let i = 0; i < n; i += 1) {
+      Q[i * n + i] = 1;
+      for (let j = i + 1; j < n; j += 1) {
+        const dx = Z[i][0] - Z[j][0]; const dy = Z[i][1] - Z[j][1];
+        const v = Math.exp(-gamma * (dx * dx + dy * dy));
+        Q[i * n + j] = v; Q[j * n + i] = v;
+      }
+    }
+    kernelCache.set(gamma, Q);
+    return Q;
+  }
+  function fit(nu, gamma) {
+    const t0 = performance.now();
+    const n = Z.length;
+    const Q = gram(gamma);
+    const a = new Float64Array(n);
+    let rest = nu * n;
+    for (let i = 0; i < n && rest > 0; i += 1) { a[i] = Math.min(1, rest); rest -= a[i]; }
+    const G = new Float64Array(n);
+    for (let i = 0; i < n; i += 1) { let s = 0; for (let j = 0; j < n; j += 1) if (a[j]) s += Q[i * n + j] * a[j]; G[i] = s; }
+    let iter = 0;
+    for (; iter < 40000; iter += 1) {
+      let up = -1; let gUp = Infinity; let low = -1; let gLow = -Infinity;
+      for (let k = 0; k < n; k += 1) {
+        if (a[k] < 1 - 1e-12 && G[k] < gUp) { gUp = G[k]; up = k; }
+        if (a[k] > 1e-12 && G[k] > gLow) { gLow = G[k]; low = k; }
+      }
+      if (up < 0 || low < 0 || gLow - gUp < 1e-4) break;
+      const eta = Math.max(Q[up * n + up] + Q[low * n + low] - 2 * Q[up * n + low], 1e-12);
+      const step = Math.min((gLow - gUp) / eta, 1 - a[up], a[low]);
+      a[up] += step; a[low] -= step;
+      for (let k = 0; k < n; k += 1) G[k] += step * (Q[k * n + up] - Q[k * n + low]);
+    }
+    let sum = 0; let free = 0; let lb = -Infinity; let ub = Infinity;
+    for (let k = 0; k < n; k += 1) {
+      if (a[k] > 1e-8 && a[k] < 1 - 1e-8) { sum += G[k]; free += 1; }
+      else if (a[k] >= 1 - 1e-8) lb = Math.max(lb, G[k]);
+      else ub = Math.min(ub, G[k]);
+    }
+    const rho = free ? sum / free : (lb + ub) / 2;
+    const sv = [];
+    for (let k = 0; k < n; k += 1) if (a[k] > 1e-8) sv.push({ z: Z[k], p: train[k], a: a[k] });
+    return { nu, gamma, rho, sv, iter, ms: performance.now() - t0 };
+  }
+  const decision = (m, z) => { let s = 0; for (const v of m.sv) { const dx = v.z[0] - z[0]; const dy = v.z[1] - z[1]; s += v.a * Math.exp(-m.gamma * (dx * dx + dy * dy)); } return s - m.rho; };
+  // Score in [-1, 1]: 0 is the boundary, +1 the most typical validation point, -1 the most unusual one.
+  const norm = (m, f) => (f >= 0 ? f / m.pos : f / m.neg);
+  function evaluate(m, thr = 0) {
+    let pos = 0; let neg = 0;
+    for (const v of val) { v.f = decision(m, v.z); if (v.f > pos) pos = v.f; if (-v.f > neg) neg = -v.f; }
+    m.pos = pos || 1; m.neg = neg || 1;
+    let tp = 0; let fp = 0; let fn = 0; let tn = 0;
+    for (const v of val) { v.s = norm(m, v.f); v.flag = v.s < thr; if (v.fraud) v.flag ? tp += 1 : fn += 1; else v.flag ? fp += 1 : tn += 1; }
+    const precision = tp + fp ? tp / (tp + fp) : 0;
+    const recall = tp + fn ? tp / (tp + fn) : 0;
+    const f1 = precision + recall ? (2 * precision * recall) / (precision + recall) : 0;
+    return { tp, fp, fn, tn, precision, recall, f1, alerts: tp + fp };
+  }
+
+  // ---- Plot ----
+  const canvas = $("#plot");
+  const ctx = canvas.getContext("2d");
+  const X0 = 1.0; const X1 = 4.85; const Y0 = 0; const Y1 = 24;
+  const pad = { l: 58, r: 16, t: 14, b: 40 };
+  let W = 0; let H = 0; let field = null; let model = null; let stats = null; let thr = 0; let probe = null;
+  const show = { train: true, val: true, sv: false };
+  const px = (x) => pad.l + ((x - X0) / (X1 - X0)) * (W - pad.l - pad.r);
+  const py = (y) => H - pad.b - ((y - Y0) / (Y1 - Y0)) * (H - pad.t - pad.b);
+  const ux = (sx) => X0 + ((sx - pad.l) / (W - pad.l - pad.r)) * (X1 - X0);
+  const uy = (sy) => Y0 + ((H - pad.b - sy) / (H - pad.t - pad.b)) * (Y1 - Y0);
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = canvas.clientWidth;
+    H = Math.max(320, Math.round(W * 0.58));
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    canvas.style.height = `${H}px`;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    computeField();
+    draw();
+  }
+  function computeField() {
+    if (!model) { field = null; return; }
+    const cols = Math.max(60, Math.round((W - pad.l - pad.r) / 6));
+    const rows = Math.max(40, Math.round((H - pad.t - pad.b) / 6));
+    const vals = new Float64Array((cols + 1) * (rows + 1));
+    for (let j = 0; j <= rows; j += 1) for (let i = 0; i <= cols; i += 1) {
+      const x = X0 + (i / cols) * (X1 - X0); const y = Y0 + (j / rows) * (Y1 - Y0);
+      vals[j * (cols + 1) + i] = norm(model, decision(model, scale([x, y]))) - thr;
+    }
+    field = { cols, rows, vals };
+  }
+  function drawField() {
+    if (!field) return;
+    const { cols, rows, vals } = field;
+    const cw = (W - pad.l - pad.r) / cols; const ch = (H - pad.t - pad.b) / rows;
+    for (let j = 0; j < rows; j += 1) for (let i = 0; i < cols; i += 1) {
+      const v = (vals[j * (cols + 1) + i] + vals[j * (cols + 1) + i + 1] + vals[(j + 1) * (cols + 1) + i] + vals[(j + 1) * (cols + 1) + i + 1]) / 4;
+      ctx.fillStyle = v >= 0 ? `rgba(45, 212, 191, ${Math.min(0.42, 0.08 + v * 0.9)})` : `rgba(225, 29, 72, ${Math.min(0.2, 0.03 + -v * 0.25)})`;
+      ctx.fillRect(pad.l + i * cw, H - pad.b - (j + 1) * ch, cw + 0.6, ch + 0.6);
+    }
+    // Marching squares along f = 0
+    ctx.beginPath();
+    const lerp = (a, b) => a / (a - b);
+    for (let j = 0; j < rows; j += 1) for (let i = 0; i < cols; i += 1) {
+      const a = vals[j * (cols + 1) + i]; const b = vals[j * (cols + 1) + i + 1];
+      const c = vals[(j + 1) * (cols + 1) + i + 1]; const d = vals[(j + 1) * (cols + 1) + i];
+      const x = pad.l + i * cw; const y = H - pad.b - j * ch;
+      const pts = [];
+      if ((a >= 0) !== (b >= 0)) pts.push([x + lerp(a, b) * cw, y]);
+      if ((b >= 0) !== (c >= 0)) pts.push([x + cw, y - lerp(b, c) * ch]);
+      if ((c >= 0) !== (d >= 0)) pts.push([x + cw - lerp(c, d) * cw, y - ch]);
+      if ((d >= 0) !== (a >= 0)) pts.push([x, y - ch + lerp(d, a) * ch]);
+      if (pts.length >= 2) { ctx.moveTo(pts[0][0], pts[0][1]); ctx.lineTo(pts[1][0], pts[1][1]); }
+      if (pts.length === 4) { ctx.moveTo(pts[2][0], pts[2][1]); ctx.lineTo(pts[3][0], pts[3][1]); }
+    }
+    ctx.strokeStyle = "rgba(94, 234, 212, .95)";
+    ctx.lineWidth = 2;
+    ctx.shadowColor = "#2dd4bf"; ctx.shadowBlur = 10;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+  }
+  function drawAxes() {
+    ctx.strokeStyle = "rgba(148, 163, 184, .12)"; ctx.lineWidth = 1;
+    ctx.fillStyle = "#8b9ab4"; ctx.font = "11.5px Inter, sans-serif"; ctx.textAlign = "center";
+    for (const lg of [1, 2, 3, 4]) { const x = px(lg); ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, H - pad.b); ctx.stroke(); ctx.fillText(["₱10", "₱100", "₱1,000", "₱10,000"][lg - 1], x, H - pad.b + 18); }
+    ctx.fillText("Amount (log scale)", (pad.l + W - pad.r) / 2, H - 6);
+    ctx.textAlign = "right";
+    for (const h of [0, 6, 12, 18, 24]) { const y = py(h); ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke(); ctx.fillText(["12 AM", "6 AM", "12 PM", "6 PM", "12 AM"][h / 6], pad.l - 8, y + 4); }
+  }
+  function dot(x, y, rad, fill, stroke) { ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 2; ctx.stroke(); } }
+  function diamond(x, y, s, fill) { ctx.beginPath(); ctx.moveTo(x, y - s); ctx.lineTo(x + s, y); ctx.lineTo(x, y + s); ctx.lineTo(x - s, y); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); }
+  let highlight = null;
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    drawField();
+    drawAxes();
+    if (show.train) for (const p of train) dot(px(p[0]), py(p[1]), 2, "rgba(45, 212, 191, .55)");
+    if (show.sv && model) for (const v of model.sv) { ctx.fillStyle = "#a78bfa"; ctx.fillRect(px(v.p[0]) - 3, py(v.p[1]) - 3, 6, 6); }
+    if (show.val) for (const v of val) {
+      const x = px(v.p[0]); const y = py(v.p[1]);
+      if (v.fraud) diamond(x, y, 6, "#fb7185"); else dot(x, y, 2.4, "rgba(226, 232, 240, .75)");
+      if (v.flag) dot(x, y, v.fraud ? 9 : 5.5, null, "rgba(251, 191, 36, .95)");
+    }
+    if (highlight) { dot(px(highlight.p[0]), py(highlight.p[1]), 14, null, "#fff"); }
+    if (probe) { const x = px(probe[0]); const y = py(probe[1]); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 9, y); ctx.lineTo(x + 9, y); ctx.moveTo(x, y - 9); ctx.lineTo(x, y + 9); ctx.stroke(); dot(x, y, 5, "#fff"); }
+  }
+
+  // ---- Model panel ----
+  const pct = (v) => `${Math.round(v * 100)}%`;
+  function setModel(m, label) {
+    model = m;
+    stats = evaluate(m, thr);
+    $("#model-name").textContent = label;
+    $("#m-p").textContent = pct(stats.precision); $("#b-p").style.width = pct(stats.precision);
+    $("#m-r").textContent = pct(stats.recall); $("#b-r").style.width = pct(stats.recall);
+    $("#m-f").textContent = stats.f1.toFixed(2); $("#b-f").style.width = pct(stats.f1);
+    $("#m-a").textContent = stats.alerts; $("#b-a").style.width = `${Math.min(100, (stats.alerts / val.length) * 100 * 3)}%`;
+    $("#cm-tp").innerHTML = `${stats.tp}<small>caught</small>`; $("#cm-fn").innerHTML = `${stats.fn}<small>missed</small>`;
+    $("#cm-fp").innerHTML = `${stats.fp}<small>false alarms</small>`; $("#cm-tn").innerHTML = `${stats.tn}<small>cleared</small>`;
+    $("#model-line").innerHTML = `<span>ν = <b>${m.nu}</b></span><span>γ = <b>${m.gamma}</b></span><span>support vectors <b>${m.sv.length}</b></span><span>ρ = <b>${m.rho.toFixed(3)}</b></span><span>SMO iterations <b>${m.iter.toLocaleString()}</b></span><span>trained in <b>${m.ms.toFixed(0)} ms</b></span>`;
+    computeField();
+    draw();
+    renderQueue();
+    if (probe) scoreProbe(false);
+  }
+  $("#thr").addEventListener("input", (e) => { thr = Number(e.target.value); $("#thr-v").textContent = thr.toFixed(2); if (model) setModel(model, $("#model-name").textContent); });
+  $$(".toggle").forEach((b) => b.addEventListener("click", () => { show[b.dataset.t] = !show[b.dataset.t]; b.setAttribute("aria-pressed", String(show[b.dataset.t])); draw(); }));
+
+  // ---- Grid search ----
+  const NUS = [0.005, 0.01, 0.02, 0.05, 0.1, 0.2];
+  const GAMMAS = [0.003, 0.01, 0.03, 0.1, 0.3, 1];
+  const results = new Map();
+  let best = null;
+  const key = (nu, g) => `${nu}|${g}`;
+  const heatColor = (f) => {
+    const stops = [[30, 41, 59], [21, 94, 117], [13, 148, 136], [132, 204, 22], [250, 204, 21]];
+    const t = clamp(f, 0, 1) * (stops.length - 1); const i = Math.min(stops.length - 2, Math.floor(t)); const k = t - i;
+    const c = stops[i].map((v, n) => Math.round(v + (stops[i + 1][n] - v) * k));
+    return `rgb(${c.join(",")})`;
+  };
+  function renderHeat(selected) {
+    $("#heat").innerHTML = `<table><thead><tr><th>ν \\ γ</th>${GAMMAS.map((g) => `<th class="axis">γ ${g}</th>`).join("")}</tr></thead><tbody>${NUS.map((nu) => `<tr><th class="axis">ν ${nu}</th>${GAMMAS.map((g) => {
+      const res = results.get(key(nu, g));
+      const cls = [res && best && res === best ? "best" : "", selected === key(nu, g) ? "sel" : ""].join(" ");
+      return `<td><button type="button" class="${cls}" data-k="${key(nu, g)}" ${res ? `style="background:${heatColor(res.stats.f1)};color:${res.stats.f1 > 0.55 ? "#04101c" : "#e6edf7"}"` : ""} aria-label="nu ${nu}, gamma ${g}${res ? `, F1 ${res.stats.f1.toFixed(2)}` : ", not trained yet"}">${res ? res.stats.f1.toFixed(2) : "·"}</button></td>`;
+    }).join("")}</tr>`).join("")}</tbody></table>`;
+    $$("#heat button[data-k]").forEach((b) => b.addEventListener("click", () => {
+      const res = results.get(b.dataset.k);
+      if (!res) { toast("Run the grid search to train this setting", "info", 1800); return; }
+      setModel(res.model, `ν ${res.model.nu}, γ ${res.model.gamma}${res === best ? " · best by F1" : ""}`);
+      renderHeat(b.dataset.k);
+    }));
+  }
+  let searching = false;
+  async function search() {
+    if (searching) return;
+    searching = true;
+    $("#search").disabled = true;
+    results.clear(); best = null;
+    step(3);
+    const fast = Kit.shot;
+    for (const g of [...GAMMAS].reverse()) {
+      for (const nu of NUS) {
+        const k = key(nu, g);
+        const cell = $(`#heat button[data-k="${k}"]`);
+        if (cell) cell.classList.add("training");
+        $("#status").textContent = `training ν=${nu}, γ=${g}…`;
+        await new Promise((res) => setTimeout(res, fast ? 0 : 16));
+        const m = fit(nu, g);
+        const s = evaluate(m, 0);
+        const res = { model: m, stats: s };
+        results.set(k, res);
+        if (!best || s.f1 > best.stats.f1 || (s.f1 === best.stats.f1 && s.precision > best.stats.precision)) best = res;
+        if (!fast) { setModel(m, `Trying ν ${nu}, γ ${g}`); }
+        renderHeat(k);
+        $("#status").textContent = `ν=${nu}, γ=${g} → F1 ${s.f1.toFixed(2)} · ${m.iter} iterations · ${m.ms.toFixed(0)} ms`;
+        await new Promise((res) => setTimeout(res, fast ? 0 : 70));
+      }
+    }
+    thr = 0; $("#thr").value = "0"; $("#thr-v").textContent = "0.00";
+    setModel(best.model, `ν ${best.model.nu}, γ ${best.model.gamma} · best by F1`);
+    renderHeat(key(best.model.nu, best.model.gamma));
+    renderCompare();
+    $("#status").textContent = `done · ${NUS.length * GAMMAS.length} models trained · best ν=${best.model.nu}, γ=${best.model.gamma}`;
+    $("#search").disabled = false;
+    $("#search").lastChild.textContent = "Run it again";
+    searching = false;
+    step(4);
+    toast(`Best setting: ν ${best.model.nu}, γ ${best.model.gamma} (F1 ${best.stats.f1.toFixed(2)})`, "ok");
+  }
+  $("#search").addEventListener("click", search);
+
+  // ---- Default vs optimized ----
+  let baseline = null;
+  function renderCompare() {
+    const row = (title, m, s, cls) => `<div class="${cls}"><small>${title}</small><code>ν=${m.nu}, γ=${m.gamma}</code><dl><dt>Precision</dt><dd>${pct(s.precision)}</dd><dt>Recall</dt><dd>${pct(s.recall)}</dd><dt>F1</dt><dd>${s.f1.toFixed(2)}</dd><dt>Alerts</dt><dd>${s.alerts}</dd><dt>False alarms</dt><dd>${s.fp}</dd></dl></div>`;
+    const bs = baseline.stats;
+    if (!best) { $("#vs").innerHTML = row("Default settings", baseline.model, bs, ""); return; }
+    const os = best.stats;
+    $("#vs").innerHTML = row("Default settings", baseline.model, bs, "") + row("Optimized by grid search", best.model, os, "opt");
+    const near = [...results.values()].filter((res) => res.stats.f1 >= os.f1 - 0.02).length;
+    $("#gain").innerHTML = `<b>What tuning changed:</b> false alarms dropped from ${bs.fp} to ${os.fp}, and analysts review ${os.alerts} alerts instead of ${bs.alerts}. The tuned model caught ${os.tp} of ${os.tp + os.fn} frauds; the default caught ${bs.tp}, but buried them in noise. F1 rose from ${bs.f1.toFixed(2)} to ${os.f1.toFixed(2)}.${near > 1 ? ` ${near} neighbouring settings score within 0.02 of the best, so the choice is stable.` : ""}`;
+  }
+
+  // ---- Review queue ----
+  function renderQueue() {
+    if (!model) return;
+    const flagged = val.filter((v) => v.flag).sort((a, b) => a.s - b.s);
+    const reviewed = flagged.filter((v) => v.review);
+    const right = reviewed.filter((v) => (v.review === "fraud") === v.fraud).length;
+    $("#q-stats").innerHTML = `<span><b>${flagged.length}</b> alerts</span><span><b>${reviewed.length}</b> reviewed</span><span><b>${right}</b> decisions matched the ground truth</span><span>Lowest score = most unusual</span>`;
+    const worst = Math.min(...flagged.map((v) => v.s), -0.0001);
+    $("#queue").innerHTML = flagged.slice(0, 60).map((v, i) => {
+      const out = v.review ? `<span class="out ${v.fraud ? "hit" : "miss"}">${v.fraud ? "✓ Real fraud" : "Normal spending"}</span>` : `<div class="acts"><button class="btn sm" type="button" data-rv="${v.id}" data-d="fraud">Confirm fraud</button><button class="btn sm" type="button" data-rv="${v.id}" data-d="ok">Dismiss</button></div>`;
+      return `<div class="q" data-q="${v.id}"><span class="rank">#${i + 1}</span><div><b>${peso(v.p[0])} · ${clock(v.p[1])}</b><small>${v.id} · score ${v.s.toFixed(2)}</small></div><div class="score" aria-hidden="true"><span style="width:${Math.max(6, (v.s / worst) * 100)}%"></span></div>${out}</div>`;
+    }).join("") || '<p class="sub">This model raised no alerts. Slide the sensitivity to the right.</p>';
+    $$("[data-rv]").forEach((b) => b.addEventListener("click", () => {
+      const v = val.find((x) => x.id === b.dataset.rv);
+      v.review = b.dataset.d;
+      const right2 = (v.review === "fraud") === v.fraud;
+      toast(`${v.id}: ${v.fraud ? "it was real fraud" : "it was normal spending"}${right2 ? " · good call" : ""}`, right2 ? "ok" : "warn", 2200);
+      renderQueue();
+    }));
+    $$(".q").forEach((row) => {
+      row.addEventListener("mouseenter", () => { highlight = val.find((x) => x.id === row.dataset.q); draw(); });
+      row.addEventListener("mouseleave", () => { highlight = null; draw(); });
+    });
+  }
+
+  // ---- Hover and click on the plot ----
+  const tip = $("#tip");
+  canvas.addEventListener("mousemove", (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const sx = e.clientX - rect.left; const sy = e.clientY - rect.top;
+    let nearest = null; let dmin = 10;
+    for (const v of val) { const d = Math.hypot(px(v.p[0]) - sx, py(v.p[1]) - sy); if (d < dmin) { dmin = d; nearest = v; } }
+    if (!nearest || !show.val) { tip.hidden = true; return; }
+    tip.hidden = false;
+    tip.style.left = `${sx}px`; tip.style.top = `${sy}px`;
+    tip.innerHTML = `<b>${peso(nearest.p[0])} at ${clock(nearest.p[1])}</b><span>${nearest.id} · ${nearest.fraud ? "known fraud" : "normal"}</span>${model ? `<div class="v" style="color:${nearest.flag ? "#fbbf24" : "#4ade80"}">${nearest.flag ? "⚑ Flagged" : "✓ Looks normal"} · score ${nearest.s.toFixed(2)}</div>` : ""}`;
+  });
+  canvas.addEventListener("mouseleave", () => { tip.hidden = true; });
+  canvas.addEventListener("click", (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const x = clamp(ux(e.clientX - rect.left), X0, X1); const y = clamp(uy(e.clientY - rect.top), Y0, 23.99);
+    probe = [x, y];
+    $("#try-amt").value = Math.round(10 ** x);
+    const hh = Math.floor(y); const mm = Math.floor((y % 1) * 60);
+    $("#try-time").value = `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}`;
+    scoreProbe(true);
+  });
+  function scoreProbe(scroll) {
+    if (!model) return;
+    const s = norm(model, decision(model, scale(probe)));
+    const flagged = s < thr;
+    const out = $("#try-out");
+    out.hidden = false;
+    out.className = `try-out ${flagged ? "flag" : "ok"}`;
+    out.innerHTML = `<b>${flagged ? "⚑ The model would flag this" : "✓ The model sees normal spending"}</b> · ${peso(probe[0])} at ${clock(probe[1])} · score ${s.toFixed(2)} (threshold ${thr.toFixed(2)})<br><span style="color:var(--muted)">${flagged ? "It sits outside the boundary of normal spending, so it goes to the review queue." : "It falls inside the region where normal transactions live."}</span>`;
+    draw();
+    if (scroll) toast(flagged ? "Flagged: outside the normal region" : "Normal: inside the boundary", flagged ? "warn" : "ok", 1600);
+  }
+  $("#try-btn").addEventListener("click", () => {
+    const amt = clamp(Number($("#try-amt").value) || 1, 10, 70000);
+    const [hh, mm] = ($("#try-time").value || "12:00").split(":").map(Number);
+    probe = [Math.log10(amt), hh + mm / 60];
+    scoreProbe(true);
+  });
+
+  // ---- Pipeline highlight ----
+  function step(n) { $$(".pipe").forEach((p, i) => { p.classList.toggle("on", i === n); p.classList.toggle("done", i < n); }); }
+
+  // ---- Start: default scikit-learn style settings (nu 0.5, gamma 'scale' = 1 / (2 features x variance 1)) ----
+  window.addEventListener("resize", () => { clearTimeout(resize.t); resize.t = setTimeout(resize, 120); });
+  renderHeat(null);
+  const defaultModel = fit(0.5, 0.5);
+  baseline = { model: defaultModel, stats: evaluate(defaultModel, 0) };
+  resize();
+  setModel(defaultModel, "Default settings (ν 0.5, γ scale), before tuning");
+  renderCompare();
+  step(2);
+  if (Kit.shot) search();
+})();
+</script>
+</body>
+</html>

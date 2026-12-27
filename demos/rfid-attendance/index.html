@@ -1,0 +1,896 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RFID Attendance Management System · Siquijor State College — Interactive demo · Kyle Bonachita</title>
+<meta name="description" content="A rebuilt version of my high school thesis at Siquijor State College: tap an RFID card to record time-in and time-out, watch a morning rush, notify guardians, and manage students, records and reports.">
+<link rel="icon" href="../../assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/kit.css">
+<style>
+  :root {
+    --navy: #0b2545; --navy2: #13315c; --navy3: #1d3f72; --gold: #f2b705; --gold2: #ffd23f; --bg: #f2f5fa; --panel: #fff; --ink: #0f1c2e; --ink2: #3a4a60; --muted: #6b7a90; --line: #e2e8f0; --soft: #f7f9fc;
+    --ok: #15803d; --okbg: #dcfce7; --late: #b45309; --latebg: #fef3c7; --bad: #b91c1c; --badbg: #fee2e2; --out: #1d4ed8; --outbg: #dbeafe; --violet: #6d28d9; --violetbg: #ede9fe;
+    --r: 16px; --shadow: 0 1px 2px rgba(15, 28, 46, .05), 0 10px 28px rgba(15, 28, 46, .08); --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  [hidden] { display: none !important; }
+  body { font: 14.5px/1.5 "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); -webkit-font-smoothing: antialiased; }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  .app { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+  .app > * { min-width: 0; }
+
+  /* Sidebar */
+  .side { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 18px; padding: 20px 16px; color: #dbe4f3; background: linear-gradient(180deg, var(--navy), #081a33); }
+  .brand { display: flex; align-items: center; gap: 12px; padding: 4px 6px 12px; border-bottom: 1px solid rgba(255, 255, 255, .08); }
+  .crest { display: grid; place-items: center; flex: none; width: 44px; height: 50px; font: 800 12px/1 "Inter", sans-serif; letter-spacing: .04em; color: var(--navy); background: linear-gradient(160deg, var(--gold2), var(--gold)); clip-path: polygon(50% 0, 100% 14%, 100% 62%, 50% 100%, 0 62%, 0 14%); }
+  .brand b { display: block; font-size: 14.5px; line-height: 1.2; color: #fff; }
+  .brand small { display: block; margin-top: 2px; font-size: 11.5px; color: #93a6c4; }
+  .nav { display: grid; gap: 4px; }
+  .nav button { display: flex; align-items: center; gap: 12px; min-height: 42px; padding: 0 12px; font-size: 14px; font-weight: 600; color: #b7c5dc; text-align: left; background: transparent; border: 0; border-radius: 11px; transition: background .2s, color .2s; }
+  .nav button svg { flex: none; width: 19px; height: 19px; }
+  .nav button:hover { color: #fff; background: rgba(255, 255, 255, .06); }
+  .nav button[aria-current="page"] { color: var(--navy); background: linear-gradient(135deg, var(--gold2), var(--gold)); box-shadow: 0 8px 20px -6px rgba(242, 183, 5, .55); }
+  .nav button small { margin-left: auto; padding: 1px 8px; font-size: 11px; font-weight: 700; color: var(--navy); background: #fff; border-radius: 999px; }
+  .clockbox { margin-top: auto; padding: 14px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .1); border-radius: 14px; }
+  .clockbox small { display: block; font-size: 11px; font-weight: 700; color: #93a6c4; text-transform: uppercase; letter-spacing: .06em; }
+  .clockbox .time { display: block; margin: 2px 0 0; font: 700 28px/1.1 var(--mono); color: #fff; font-variant-numeric: tabular-nums; }
+  .clockbox .date { font-size: 12px; color: #93a6c4; }
+  .clock-ctl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
+  .clock-ctl button { min-height: 32px; padding: 0 6px; font-size: 12px; font-weight: 700; color: #dbe4f3; background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .1); border-radius: 9px; }
+  .clock-ctl button:hover { background: rgba(255, 255, 255, .14); }
+  .clock-ctl button.on { color: var(--navy); background: var(--gold); border-color: var(--gold); }
+  .speed { margin-top: 8px; font-size: 11.5px; color: #93a6c4; }
+
+  /* Main */
+  .main { min-width: 0; padding: 22px 26px 90px; }
+  .topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin-bottom: 20px; }
+  .topbar h1 { margin: 0; font-size: 24px; letter-spacing: -.02em; }
+  .topbar p { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+  .topbar .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 0 16px; font-size: 13.5px; font-weight: 700; line-height: 1.2; white-space: nowrap; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 11px; transition: transform .15s, box-shadow .2s, background .2s; }
+  .btn svg { flex: none; width: 17px; height: 17px; }
+  .btn:hover { transform: translateY(-1px); box-shadow: 0 8px 18px rgba(15, 28, 46, .1); }
+  .btn:disabled { opacity: .55; cursor: not-allowed; transform: none; box-shadow: none; }
+  .btn.pri { color: #fff; background: linear-gradient(135deg, var(--navy2), var(--navy3)); border-color: transparent; }
+  .btn.gold { color: var(--navy); background: linear-gradient(135deg, var(--gold2), var(--gold)); border-color: transparent; box-shadow: 0 8px 20px -6px rgba(242, 183, 5, .6); }
+  .btn.sm { min-height: 34px; padding: 0 12px; font-size: 12.5px; border-radius: 9px; }
+  .btn.ghost { background: transparent; }
+  .btn.danger { color: var(--bad); border-color: #fecaca; }
+  .view { animation: fade .25s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px); } }
+  .panel { padding: 20px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow); }
+  .panel h2 { margin: 0; font-size: 16px; }
+  .panel .sub { margin: 2px 0 14px; font-size: 12.5px; color: var(--muted); }
+  .grid { display: grid; gap: 18px; }
+  .kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
+  .kpi { padding: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
+  .kpi small { font-size: 12px; font-weight: 600; color: var(--muted); }
+  .kpi b { display: block; margin-top: 4px; font-size: 28px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .kpi span { font-size: 12px; color: var(--muted); }
+  .kpi.ok b { color: var(--ok); } .kpi.late b { color: var(--late); } .kpi.bad b { color: var(--bad); } .kpi.out b { color: var(--out); }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; font-size: 11.5px; font-weight: 700; white-space: nowrap; border-radius: 999px; }
+  .pill.ontime { color: var(--ok); background: var(--okbg); } .pill.late { color: var(--late); background: var(--latebg); } .pill.absent { color: var(--bad); background: var(--badbg); }
+  .pill.out { color: var(--out); background: var(--outbg); } .pill.none { color: var(--muted); background: #eef2f7; } .pill.manual { color: var(--violet); background: var(--violetbg); }
+  .av { display: grid; place-items: center; flex: none; width: 38px; height: 38px; font-size: 13px; font-weight: 800; color: #fff; border-radius: 50%; }
+
+  /* Scanner */
+  .scan { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr); gap: 18px; }
+  .scan > *, .dash > *, .settings > *, .grid > *, .tray, .stage { min-width: 0; }
+  .kiosk { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr auto; min-height: 560px; padding: 22px; overflow: hidden; color: #e5edf9; background: radial-gradient(700px 400px at 50% 0%, rgba(29, 78, 216, .35), transparent 60%), linear-gradient(180deg, #0b1f3d, #081629); border-radius: 22px; box-shadow: 0 24px 60px -20px rgba(8, 22, 41, .6); }
+  .kiosk-top { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #9fb2d1; }
+  .kiosk-top b { color: #fff; }
+  .live { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; font-size: 12px; font-weight: 700; color: #86efac; background: rgba(34, 197, 94, .12); border: 1px solid rgba(34, 197, 94, .3); border-radius: 999px; }
+  .live i { width: 8px; height: 8px; background: #22c55e; border-radius: 50%; box-shadow: 0 0 10px #22c55e; animation: blink 1.4s infinite; }
+  @keyframes blink { 50% { opacity: .35; } }
+  .stage { display: grid; place-items: center; text-align: center; }
+  .reader { position: relative; display: grid; place-items: center; width: 230px; height: 230px; margin: 10px auto 0; border-radius: 50%; transition: transform .2s; }
+  .reader.drag { transform: scale(1.05); }
+  .reader::before, .reader::after { content: ""; position: absolute; inset: 0; border: 2px solid rgba(96, 165, 250, .5); border-radius: 50%; animation: ripple 2.4s ease-out infinite; }
+  .reader::after { animation-delay: 1.2s; }
+  @keyframes ripple { from { transform: scale(.6); opacity: 1; } to { transform: scale(1.25); opacity: 0; } }
+  .reader .pad { position: relative; z-index: 1; display: grid; place-items: center; width: 160px; height: 160px; background: radial-gradient(circle at 40% 30%, #1e3a8a, #0b1f3d); border: 2px solid rgba(147, 197, 253, .45); border-radius: 36px; box-shadow: 0 0 40px rgba(59, 130, 246, .45), inset 0 0 30px rgba(59, 130, 246, .3); }
+  .reader .pad svg { width: 70px; height: 70px; color: #93c5fd; }
+  .reader.ok .pad { border-color: #4ade80; box-shadow: 0 0 60px rgba(34, 197, 94, .6), inset 0 0 30px rgba(34, 197, 94, .3); }
+  .reader.ok .pad svg { color: #86efac; }
+  .reader.warn .pad { border-color: #fbbf24; box-shadow: 0 0 60px rgba(251, 191, 36, .55), inset 0 0 30px rgba(251, 191, 36, .25); }
+  .reader.err .pad { border-color: #f87171; box-shadow: 0 0 60px rgba(248, 113, 113, .6), inset 0 0 30px rgba(248, 113, 113, .3); animation: shake .35s; }
+  @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+  .prompt { margin-top: 18px; font-size: 22px; font-weight: 800; color: #fff; letter-spacing: -.01em; }
+  .prompt small { display: block; margin-top: 4px; font-size: 13.5px; font-weight: 500; color: #9fb2d1; }
+  .result { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 16px; width: min(560px, 100%); margin: 18px auto 0; padding: 16px 18px; text-align: left; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .14); border-radius: 18px; animation: rise .35s cubic-bezier(.2, .9, .3, 1.2); }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px) scale(.97); } }
+  .result .av { width: 64px; height: 64px; font-size: 22px; box-shadow: 0 0 0 4px rgba(255, 255, 255, .12); }
+  .result b { display: block; font-size: 20px; color: #fff; }
+  .result small { display: block; font-size: 13px; color: #9fb2d1; }
+  .result .when { text-align: right; }
+  .result .when b { font: 700 22px/1.1 var(--mono); }
+  .result .sms { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; padding-top: 10px; font-size: 12.5px; color: #a7f3d0; border-top: 1px dashed rgba(255, 255, 255, .14); }
+  .tray { margin-top: 18px; }
+  .tray-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 10px; font-size: 12.5px; color: #9fb2d1; }
+  .tray-head b { color: #fff; font-size: 13px; }
+  .cards { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: thin; }
+  .idcard { flex: none; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px; width: 210px; padding: 12px; text-align: left; color: var(--ink); background: linear-gradient(160deg, #ffffff, #eef3fb); border: 0; border-top: 6px solid var(--gold); border-radius: 12px; box-shadow: 0 8px 20px rgba(0, 0, 0, .3); cursor: grab; transition: transform .15s; user-select: none; }
+  .idcard:hover { transform: translateY(-3px) rotate(-1deg); }
+  .idcard:active { cursor: grabbing; }
+  .idcard .av { grid-row: span 2; width: 40px; height: 40px; }
+  .idcard b { display: block; overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+  .idcard small { display: block; font-size: 11px; color: var(--muted); }
+  .idcard code { grid-column: 1 / -1; font-family: var(--mono); font-size: 10.5px; color: var(--muted); }
+  .idcard.unknown { border-top-color: #f87171; background: linear-gradient(160deg, #fff, #fdecec); }
+  .wedge { display: flex; gap: 8px; margin-top: 12px; }
+  .wedge input { flex: 1; min-width: 0; min-height: 40px; padding: 0 12px; font-family: var(--mono); font-size: 13px; color: #fff; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .18); border-radius: 10px; outline: none; }
+  .wedge input::placeholder { color: #7f93b5; }
+  .wedge input:focus { border-color: #60a5fa; }
+  .wedge .btn { color: #fff; background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .18); }
+  .feed { display: grid; gap: 8px; }
+  .feed-item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 12px; background: var(--soft); border: 1px solid var(--line); border-radius: 12px; animation: rise .3s ease; }
+  .feed-item b { display: block; overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+  .feed-item small { color: var(--muted); font-size: 12px; }
+  .feed-item .t { font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--ink2); text-align: right; }
+  .counts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .counts div { padding: 12px; background: var(--soft); border: 1px solid var(--line); border-radius: 12px; }
+  .counts small { font-size: 11.5px; font-weight: 600; color: var(--muted); }
+  .counts b { display: block; font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .empty { padding: 24px; font-size: 13px; color: var(--muted); text-align: center; }
+
+  /* Dashboard */
+  .dash { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, .7fr); gap: 18px; }
+  .chart svg { display: block; width: 100%; height: auto; }
+  .secbars { display: grid; gap: 12px; }
+  .secbar header { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; }
+  .secbar header span { color: var(--muted); font-weight: 500; }
+  .stackbar { display: flex; height: 12px; margin-top: 6px; overflow: hidden; background: #eef2f7; border-radius: 999px; }
+  .stackbar i { display: block; height: 100%; transition: width .6s; }
+  .alerts { display: grid; gap: 8px; }
+  .alert { display: flex; gap: 10px; padding: 12px; font-size: 13px; background: var(--soft); border: 1px solid var(--line); border-left: 4px solid var(--late); border-radius: 10px; }
+  .alert.bad { border-left-color: var(--bad); } .alert.info { border-left-color: var(--out); }
+  .alert b { display: block; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; font-size: 12px; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; } .legend i { width: 10px; height: 10px; border-radius: 3px; }
+
+  /* Tables */
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
+  .toolbar input, .toolbar select { min-height: 38px; padding: 0 12px; background: var(--soft); border: 1px solid var(--line); border-radius: 10px; outline: none; }
+  .toolbar input:focus, .toolbar select:focus { border-color: var(--navy3); box-shadow: 0 0 0 3px rgba(29, 63, 114, .15); }
+  .toolbar .grow { flex: 1; min-width: 180px; }
+  .table { overflow: auto; border: 1px solid var(--line); border-radius: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 10px 12px; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--line); }
+  th { position: sticky; top: 0; z-index: 1; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; background: var(--soft); }
+  tbody tr:hover { background: #f8fafc; }
+  tbody tr.click { cursor: pointer; }
+  td.mono { font-family: var(--mono); font-size: 12px; }
+  .who { display: flex; align-items: center; gap: 10px; }
+  .who .av { width: 32px; height: 32px; font-size: 11.5px; }
+  .who b { display: block; font-size: 13px; } .who small { color: var(--muted); font-size: 11.5px; }
+  .rate { display: flex; align-items: center; gap: 8px; } .rate span { width: 70px; height: 6px; background: #eef2f7; border-radius: 999px; overflow: hidden; } .rate span i { display: block; height: 100%; background: linear-gradient(90deg, #22c55e, #15803d); }
+  .pager { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 12.5px; color: var(--muted); }
+
+  /* Dialog */
+  dialog { width: min(640px, calc(100vw - 24px)); max-height: 90vh; padding: 0; color: var(--ink); background: #fff; border: 0; border-radius: 18px; box-shadow: 0 30px 80px rgba(8, 22, 41, .45); }
+  dialog::backdrop { background: rgba(8, 22, 41, .55); backdrop-filter: blur(3px); }
+  .dlg { padding: 22px; }
+  .dlg-head { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+  .dlg-head .av { width: 56px; height: 56px; font-size: 18px; }
+  .dlg-head h3 { margin: 0; font-size: 19px; } .dlg-head p { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+  .x { margin-left: auto; display: grid; place-items: center; width: 36px; height: 36px; font-size: 18px; background: var(--soft); border: 1px solid var(--line); border-radius: 50%; }
+  .facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 0 16px; }
+  .facts div { padding: 10px 12px; background: var(--soft); border-radius: 10px; }
+  .facts dt { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  .facts dd { margin: 2px 0 0; font-weight: 600; } .facts dd.mono { font-family: var(--mono); font-size: 12.5px; }
+  .strip { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 4px; margin: 6px 0 4px; }
+  .strip i { aspect-ratio: 1; border-radius: 4px; }
+  .strip-legend { display: flex; gap: 14px; font-size: 11.5px; color: var(--muted); }
+  .strip-legend i { display: inline-block; width: 10px; height: 10px; margin-right: 5px; vertical-align: -1px; border-radius: 3px; }
+  .dlg-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .form label { display: grid; gap: 4px; font-size: 12.5px; font-weight: 600; color: var(--ink2); }
+  .form label.wide { grid-column: 1 / -1; }
+  .form input, .form select { min-height: 42px; padding: 0 12px; background: var(--soft); border: 1px solid var(--line); border-radius: 10px; outline: none; }
+  .form input:focus, .form select:focus { border-color: var(--navy3); box-shadow: 0 0 0 3px rgba(29, 63, 114, .15); }
+  .capture { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; padding: 14px; background: #eff6ff; border: 1px dashed #93c5fd; border-radius: 12px; }
+  .capture b { font-family: var(--mono); }
+  .capture.got { background: var(--okbg); border-color: #86efac; }
+  .err { min-height: 18px; margin-top: 8px; font-size: 12.5px; font-weight: 600; color: var(--bad); }
+
+  /* Settings */
+  .settings { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .row:last-child { border-bottom: 0; }
+  .row b { display: block; font-size: 13.5px; } .row small { color: var(--muted); font-size: 12px; }
+  .row input[type="time"], .row input[type="number"], .row select { min-height: 38px; padding: 0 10px; background: var(--soft); border: 1px solid var(--line); border-radius: 10px; }
+  .switch { position: relative; flex: none; width: 46px; height: 26px; background: #cbd5e1; border: 0; border-radius: 999px; transition: background .2s; }
+  .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; background: #fff; border-radius: 50%; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); transition: transform .2s; }
+  .switch[aria-checked="true"] { background: #22c55e; } .switch[aria-checked="true"]::after { transform: translateX(20px); }
+  .arch { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; }
+  .arch span { padding: 8px 12px; font-size: 12.5px; font-weight: 700; background: var(--soft); border: 1px solid var(--line); border-radius: 10px; }
+  .arch em { font-style: normal; color: var(--muted); }
+  .log { display: grid; gap: 6px; max-height: 340px; overflow: auto; font-size: 12.5px; }
+  .log div { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 10px; padding: 8px 10px; background: var(--soft); border-radius: 8px; }
+  .log time { font-family: var(--mono); color: var(--muted); }
+  .sms-list { display: grid; gap: 8px; }
+  .bubble { max-width: 420px; padding: 10px 12px; font-size: 12.5px; color: #052e16; background: #dcfce7; border-radius: 14px 14px 14px 4px; }
+  .bubble small { display: block; margin-top: 4px; color: #166534; }
+
+  @media print {
+    .side, .topbar .acts, .toolbar, .kit-pill, .pager, .no-print { display: none !important; }
+    .app { display: block; } .main { padding: 0; } .panel { box-shadow: none; border: 0; }
+    th { position: static; }
+  }
+  @media (max-width: 1150px) {
+    .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .scan, .dash, .settings { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 820px) {
+    .app { grid-template-columns: 1fr; }
+    .side { position: static; height: auto; flex-direction: column; gap: 10px; padding: 12px 14px; }
+    .brand { padding: 0; border: 0; }
+    .nav { display: flex; overflow-x: auto; gap: 4px; padding-bottom: 2px; scrollbar-width: none; }
+    .nav button { flex: none; min-height: 38px; padding: 0 12px; font-size: 13px; }
+    .nav button small { display: none; }
+    .clockbox { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0; padding: 10px 12px; }
+    .clockbox .time { font-size: 20px; }
+    .clock-ctl { flex: 1; margin: 0; min-width: 220px; }
+    .speed { display: none; }
+    .main { padding: 18px 14px 90px; }
+    .topbar .acts { width: 100%; margin-left: 0; }
+    .topbar .acts .btn { flex: 1; }
+    .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .result { grid-template-columns: auto minmax(0, 1fr); }
+    .result .when { grid-column: 1 / -1; text-align: left; }
+    .form, .facts { grid-template-columns: 1fr; }
+    .kiosk { min-height: 0; }
+    .reader { width: 190px; height: 190px; } .reader .pad { width: 130px; height: 130px; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body data-demo="rfid-attendance" data-app="RFID Attendance Management System"
+  data-about="My high school thesis at Siquijor State College was an RFID attendance system: students tapped their ID cards and every time-in and time-out was recorded centrally. The original files are lost, so I rebuilt it as this full browser demo."
+  data-sample="Every student, LRN, card number and phone number here is fictional. This isn't an official Siquijor State College system. Nothing is sent or saved, and reloading resets it.">
+
+<div class="app">
+  <aside class="side">
+    <div class="brand"><span class="crest" aria-hidden="true">SSC</span><div><b>Siquijor State College</b><small>RFID Attendance · High School</small></div></div>
+    <nav class="nav" aria-label="Sections">
+      <button type="button" data-go="scanner" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 8.5a6 6 0 0 1 0 7"/><path d="M9.5 6a10 10 0 0 1 0 12"/><path d="M13 3.5a14 14 0 0 1 0 17"/><circle cx="3" cy="12" r="1.2" fill="currentColor"/></svg>Scanner</button>
+      <button type="button" data-go="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Dashboard</button>
+      <button type="button" data-go="students"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 20a6.5 6.5 0 0 0-3-5.5"/></svg>Students<small id="nav-students">0</small></button>
+      <button type="button" data-go="records"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 4h10a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V9"/><path d="M4 4h3v3H4zM8 12h8M8 16h5"/></svg>Records</button>
+      <button type="button" data-go="reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Reports</button>
+      <button type="button" data-go="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg>Settings</button>
+    </nav>
+    <div class="clockbox" aria-label="Demo clock">
+      <div><small>Demo time</small><span class="time" id="clock">6:52 AM</span><span class="date" id="clock-date"></span></div>
+      <div class="clock-ctl">
+        <button type="button" id="play" aria-pressed="false">▶ Play</button>
+        <button type="button" data-jump="415">7:00</button>
+        <button type="button" data-jump="455">7:40</button>
+        <button type="button" data-jump="545">9:05</button>
+        <button type="button" data-jump="955">3:55 PM</button>
+        <button type="button" data-jump="990">4:30 PM</button>
+      </div>
+      <p class="speed" id="speed">Paused · Play runs 1 minute per second</p>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div><h1 id="view-title">Scanner</h1><p id="view-sub">Students tap their ID cards at the gate. Drag a card onto the reader, click it, or type a card number.</p></div>
+      <div class="acts">
+        <button class="btn gold" type="button" id="rush"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>Simulate the morning rush</button>
+        <button class="btn" type="button" id="sound" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg><span>Sound on</span></button>
+      </div>
+    </header>
+
+    <section class="view" data-view="scanner">
+      <div class="scan">
+        <div class="kiosk">
+          <div class="kiosk-top"><span class="live"><i></i>Reader 1 · Main gate</span><span><b id="k-clock">6:52 AM</b> · <span id="k-phase">Time-in open</span></span></div>
+          <div class="stage">
+            <div>
+              <div class="reader" id="reader" aria-label="RFID reader: drop a card here"><div class="pad"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 8.5a6 6 0 0 1 0 7"/><path d="M9.5 6a10 10 0 0 1 0 12"/><path d="M13 3.5a14 14 0 0 1 0 17"/><circle cx="3" cy="12" r="1.2" fill="currentColor"/></svg></div></div>
+              <p class="prompt" id="prompt">Tap your ID card<small>Hold it near the reader until you hear the beep</small></p>
+              <div id="result" aria-live="polite"></div>
+            </div>
+          </div>
+          <div class="tray">
+            <div class="tray-head"><b>Student ID cards</b><span>Drag one onto the reader, or click it</span></div>
+            <div class="cards" id="cards"></div>
+            <div class="wedge"><input id="wedge" placeholder="Or type a card number, e.g. 04:A3:1F:B2, then Enter" aria-label="Card number" autocomplete="off"><button class="btn sm" type="button" id="wedge-go">Read</button></div>
+          </div>
+        </div>
+        <div class="grid" style="align-content:start">
+          <div class="panel"><h2>Today at a glance</h2><p class="sub" id="today-sub">Live from the reader</p>
+            <div class="counts"><div><small>Present</small><b id="c-present">0</b></div><div><small>Late</small><b id="c-late" style="color:var(--late)">0</b></div><div><small>Not yet in</small><b id="c-waiting">0</b></div><div><small>Timed out</small><b id="c-out" style="color:var(--out)">0</b></div></div>
+          </div>
+          <div class="panel"><h2>Live feed</h2><p class="sub">Most recent taps first</p><div class="feed" id="feed"><p class="empty">No taps yet today.</p></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" data-view="dashboard" hidden>
+      <div class="kpis" id="kpis"></div>
+      <div class="dash">
+        <div class="grid">
+          <div class="panel chart"><h2>Arrivals this morning</h2><p class="sub">Every 5 minutes. The shaded area is after the late cutoff.</p><div id="arrivals"></div><div class="legend"><span><i style="background:#22c55e"></i>On time</span><span><i style="background:#f59e0b"></i>Late</span></div></div>
+          <div class="panel chart"><h2>Attendance rate, last 20 school days</h2><p class="sub">Share of enrolled students who timed in each day</p><div id="trend"></div></div>
+        </div>
+        <div class="grid" style="align-content:start">
+          <div class="panel"><h2>By section, today</h2><p class="sub">Present, late and absent</p><div class="secbars" id="secbars"></div><div class="legend"><span><i style="background:#22c55e"></i>On time</span><span><i style="background:#f59e0b"></i>Late</span><span><i style="background:#ef4444"></i>Absent</span><span><i style="background:#e2e8f0"></i>Not yet in</span></div></div>
+          <div class="panel"><h2>Needs attention</h2><p class="sub">Generated from the last 10 school days</p><div class="alerts" id="alerts"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" data-view="students" hidden>
+      <div class="panel">
+        <div class="toolbar"><input class="grow" id="s-q" type="search" placeholder="Search name, LRN or card number…" aria-label="Search students"><select id="s-sec" aria-label="Section"></select><button class="btn pri sm" type="button" id="add-student"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Enroll a student</button></div>
+        <div class="table"><table><thead><tr><th>Student</th><th>LRN</th><th>RFID card</th><th>Guardian</th><th>Today</th><th>Attendance (20 days)</th></tr></thead><tbody id="s-rows"></tbody></table></div>
+      </div>
+    </section>
+
+    <section class="view" data-view="records" hidden>
+      <div class="panel">
+        <div class="toolbar"><select id="r-day" aria-label="Day"></select><select id="r-sec" aria-label="Section"></select><select id="r-status" aria-label="Status"><option value="">All events</option><option value="ontime">On time</option><option value="late">Late</option><option value="out">Time out</option><option value="absent">Absent</option><option value="manual">Manual</option></select><input class="grow" id="r-q" type="search" placeholder="Search a student…" aria-label="Search records"><button class="btn sm" type="button" id="manual"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Manual entry</button><button class="btn sm" type="button" id="r-csv">Export CSV</button><button class="btn sm" type="button" id="r-print">Print</button></div>
+        <div class="table"><table><thead><tr><th>Time</th><th>Student</th><th>Section</th><th>Event</th><th>Status</th><th>Source</th></tr></thead><tbody id="r-rows"></tbody></table></div>
+        <div class="pager"><span id="r-count"></span><span>Showing up to 200 rows</span></div>
+      </div>
+    </section>
+
+    <section class="view" data-view="reports" hidden>
+      <div class="grid">
+        <div class="panel"><h2>Section summary · last 20 school days</h2><p class="sub">Average daily attendance, late arrivals and absences</p><div class="table"><table><thead><tr><th>Section</th><th>Adviser</th><th>Students</th><th>Avg. attendance</th><th>Late arrivals</th><th>Absences</th><th>Punctuality</th></tr></thead><tbody id="rep-sec"></tbody></table></div></div>
+        <div class="panel"><div class="toolbar" style="margin-bottom:8px"><div class="grow"><h2>Student summary</h2><p class="sub" style="margin:2px 0 0">Sorted by absences, then late arrivals</p></div><select id="rep-sec-f" aria-label="Section"></select><button class="btn sm" type="button" id="rep-csv">Export CSV</button><button class="btn sm" type="button" id="rep-print">Print report</button></div><div class="table"><table><thead><tr><th>Student</th><th>Section</th><th>Present</th><th>Late</th><th>Absent</th><th>Rate</th></tr></thead><tbody id="rep-stu"></tbody></table></div></div>
+      </div>
+    </section>
+
+    <section class="view" data-view="settings" hidden>
+      <div class="settings">
+        <div class="panel"><h2>School day rules</h2><p class="sub">The reader applies these to every tap</p>
+          <div class="row"><div><b>Late after</b><small>Time-ins after this are marked late</small></div><input type="time" id="set-late" value="07:30"></div>
+          <div class="row"><div><b>Time-out opens</b><small>A second tap after this records the time-out</small></div><input type="time" id="set-out" value="16:00"></div>
+          <div class="row"><div><b>Mark absent at</b><small>Students not in by then are marked absent</small></div><input type="time" id="set-absent" value="09:00"></div>
+          <div class="row"><div><b>Repeat-tap cooldown</b><small>Ignore a second tap within this many seconds</small></div><input type="number" id="set-cool" value="60" min="10" max="600" style="width:90px"></div>
+          <div class="row"><div><b>Text guardians</b><small>Send an SMS on time-in, time-out and absence</small></div><button class="switch" type="button" role="switch" aria-checked="true" id="set-sms" aria-label="Text guardians"></button></div>
+          <div class="row"><div><b>Reset the demo</b><small>Restore the sample school and clear today's taps</small></div><button class="btn sm danger" type="button" id="reset">Reset</button></div>
+        </div>
+        <div class="grid" style="align-content:start">
+          <div class="panel"><h2>How it works</h2><p class="sub">The same flow as the original thesis system</p>
+            <div class="arch"><span>RFID card</span><em>→</em><span>Reader</span><em>→</em><span>Attendance app</span><em>→</em><span>Central database</span><em>→</em><span>Dashboard &amp; reports</span><em>+</em><span>Guardian SMS</span></div>
+            <p class="sub" style="margin:12px 0 0">USB card readers type the card number like a keyboard and press Enter, so the scanner listens for fast keyboard input too.</p></div>
+          <div class="panel"><h2>Guardian messages</h2><p class="sub">The latest simulated SMS notifications</p><div class="sms-list" id="sms"></div></div>
+          <div class="panel"><h2>Audit log</h2><p class="sub">Every change, newest first</p><div class="log" id="audit"></div></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<dialog id="dlg" aria-labelledby="dlg-title"><div class="dlg" id="dlg-body"></div></dialog>
+
+<script src="../shared/kit.js"></script>
+<script>
+(() => {
+  const { $, $$, esc, rng, toast, download, csv } = Kit;
+  const r = rng(2015);
+  const pick = (list) => list[Math.floor(r() * list.length)];
+  const between = (a, b) => a + Math.floor(r() * (b - a + 1));
+  const gauss = () => { let u = 0; while (u === 0) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r()); };
+  const DEMO_DATE = new Date(2026, 1, 16);
+  const fmtTime = (m) => { const h = Math.floor(m / 60) % 24; const mm = Math.floor(m % 60); return `${h % 12 || 12}:${String(mm).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
+  const fmtDay = (d) => d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+  const toMin = (v) => { const [h, m] = v.split(":").map(Number); return h * 60 + m; };
+  const COLORS = ["#2563eb", "#7c3aed", "#db2777", "#ea580c", "#0d9488", "#16a34a", "#0891b2", "#4f46e5", "#be123c", "#b45309"];
+  const initials = (n) => n.split(" ").filter(Boolean).map((p) => p[0]).filter((c) => /[A-Z]/.test(c)).slice(0, 2).join("");
+
+  // ---- Sample school ----
+  const SECTIONS = [
+    { id: "7R", name: "Grade 7 · Rizal", adviser: "Mrs. Pagaran" }, { id: "8B", name: "Grade 8 · Bonifacio", adviser: "Mr. Jumawan" },
+    { id: "9M", name: "Grade 9 · Mabini", adviser: "Ms. Calibo" }, { id: "10L", name: "Grade 10 · Luna", adviser: "Mr. Sumalpong" },
+    { id: "11S", name: "Grade 11 · STEM", adviser: "Ms. Labitad" }, { id: "12I", name: "Grade 12 · ICT", adviser: "Mr. Cadungog" },
+  ];
+  const FIRST = ["Juan", "Maria", "Jose", "Ana", "Mark", "Angel", "John Paul", "Kristine", "Jericho", "Princess", "Carlo", "Nicole", "Jerome", "Andrea", "Paolo", "Camille", "Rafael", "Bea", "Miguel", "Sofia", "Gabriel", "Patricia", "Joshua", "Hannah", "Christian", "Jasmine", "Daniel", "Erika", "Kevin", "Shaira", "Bryan", "Mae", "Ian", "Rica", "Vincent", "Joy", "Rey", "Lovely", "Arnel", "Cherry"];
+  const LAST = ["Dela Cruz", "Santos", "Reyes", "Garcia", "Mendoza", "Villanueva", "Ramos", "Bautista", "Flores", "Navarro", "Torres", "Lopez", "Cabahug", "Lumapas", "Tumapon", "Ponce", "Jumawan", "Calibo", "Sumalpong", "Labitad", "Pagaran", "Cadungog", "Duhaylungsod", "Ybañez", "Omandam", "Sanchez", "Baguio", "Tagaylo"];
+  const hex = () => between(0, 255).toString(16).toUpperCase().padStart(2, "0");
+  const usedUid = new Set();
+  const newUid = () => { let u; do { u = `04:${hex()}:${hex()}:${hex()}`; } while (usedUid.has(u)); usedUid.add(u); return u; };
+  let students = [];
+  let history = [];
+  function buildSchool() {
+    students = [];
+    const names = new Set();
+    SECTIONS.forEach((sec, si) => {
+      for (let i = 0; i < 12; i += 1) {
+        let name; do { name = `${pick(FIRST)} ${pick(LAST)}`; } while (names.has(name)); names.add(name);
+        const chronic = r() < 0.06; const tardy = r() < 0.12;
+        students.push({
+          id: `S${si}${String(i).padStart(2, "0")}`, name, sec: sec.id, lrn: `1${between(10000, 99999)}${between(100000, 999999)}`,
+          uid: newUid(), guardian: `09${between(15, 99)} ••• ${between(1000, 9999)}`, color: COLORS[(si * 3 + i) % COLORS.length],
+          pPresent: chronic ? 0.72 + r() * 0.1 : 0.94 + r() * 0.05, pLate: tardy ? 0.28 + r() * 0.12 : 0.04 + r() * 0.08, active: true,
+        });
+      }
+    });
+    history = [];
+    const day = new Date(DEMO_DATE);
+    const days = [];
+    while (days.length < 20) { day.setDate(day.getDate() - 1); if (day.getDay() !== 0 && day.getDay() !== 6) days.unshift(new Date(day)); }
+    for (const d of days) {
+      const rec = { date: d, events: [] };
+      for (const s of students) {
+        if (r() > s.pPresent) { rec.events.push({ sid: s.id, type: "absent", min: toMin(settings.absent), src: "Auto" }); continue; }
+        const late = r() < s.pLate;
+        const minIn = late ? between(451, 492) : Math.round(Math.min(449, Math.max(375, 432 + gauss() * 11)));
+        rec.events.push({ sid: s.id, type: "in", status: late ? "late" : "ontime", min: minIn, src: "Reader 1" });
+        if (r() < 0.97) rec.events.push({ sid: s.id, type: "out", status: "out", min: between(962, 1010), src: "Reader 1" });
+      }
+      history.push(rec);
+    }
+  }
+  const settings = { late: "07:30", out: "16:00", absent: "09:00", cool: 60, sms: true, sound: true };
+  const today = { date: DEMO_DATE, events: [] };
+  let audit = [];
+  let smsLog = [];
+  let lastTap = new Map();
+  let absentMarked = false;
+  const studentById = (id) => students.find((s) => s.id === id);
+  const sectionName = (id) => SECTIONS.find((s) => s.id === id)?.name || id;
+
+  // ---- Clock ----
+  let now = 412;
+  let playing = false;
+  let speed = 60;
+  let rushQueue = [];
+  function setClock(min) {
+    const before = now;
+    now = min;
+    $("#clock").textContent = fmtTime(now);
+    $("#k-clock").textContent = fmtTime(now);
+    const phase = now < toMin(settings.late) ? "Time-in open" : now < toMin(settings.out) ? "Late arrivals" : "Time-out open";
+    $("#k-phase").textContent = phase;
+    const label = now >= toMin(settings.out) ? "Simulate dismissal" : "Simulate the morning rush";
+    if ($("#rush").lastChild.textContent !== label) $("#rush").lastChild.textContent = label;
+    if (before < toMin(settings.absent) && now >= toMin(settings.absent) && !absentMarked) markAbsent();
+    while (rushQueue.length && rushQueue[0].min <= now) { const job = rushQueue.shift(); tap(job.uid, "Reader 1", job.min, true); }
+    if (!rushQueue.length && rushTimer && now >= rushEnd) stopRush();
+  }
+  let clockTimer = 0;
+  function play(on) {
+    playing = on;
+    $("#play").setAttribute("aria-pressed", String(on));
+    $("#play").textContent = on ? "❚❚ Pause" : "▶ Play";
+    $("#play").classList.toggle("on", on);
+    $("#speed").textContent = on ? `Running · ${speed === 60 ? "1 minute" : `${speed / 60} minutes`} per second` : "Paused · Play runs 1 minute per second";
+    clearInterval(clockTimer);
+    if (on) clockTimer = setInterval(() => setClock(Math.min(1439, now + speed / 10 / 60)), 100);
+  }
+  $("#play").addEventListener("click", () => { speed = 60; play(!playing); });
+  $$("[data-jump]").forEach((b) => b.addEventListener("click", () => { setClock(Number(b.dataset.jump)); refreshAll(); renderCards(); toast(`Demo time set to ${fmtTime(now)}`, "info", 1500); }));
+  $("#clock-date").textContent = DEMO_DATE.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+
+  // ---- Sound ----
+  let audio;
+  function beep(kind) {
+    if (!settings.sound || Kit.shot) return;
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      const tones = kind === "ok" ? [[1318, 0, 0.11]] : kind === "warn" ? [[880, 0, 0.1], [880, 0.16, 0.1]] : [[220, 0, 0.18], [196, 0.22, 0.24]];
+      for (const [f, t, d] of tones) {
+        const o = audio.createOscillator(); const g = audio.createGain();
+        o.type = kind === "err" ? "square" : "sine"; o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, audio.currentTime + t); g.gain.exponentialRampToValueAtTime(0.18, audio.currentTime + t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + t + d);
+        o.connect(g).connect(audio.destination); o.start(audio.currentTime + t); o.stop(audio.currentTime + t + d + 0.02);
+      }
+    } catch { /* audio unavailable */ }
+  }
+  $("#sound").addEventListener("click", () => { settings.sound = !settings.sound; $("#sound").setAttribute("aria-pressed", String(settings.sound)); $("#sound span").textContent = settings.sound ? "Sound on" : "Sound off"; });
+
+  // ---- Taps ----
+  function log(text) { audit.unshift({ min: now, text }); audit = audit.slice(0, 200); if (current === "settings") renderSettings(); }
+  function sms(s, text) { if (!settings.sms) return; smsLog.unshift({ min: now, to: s.guardian, text }); smsLog = smsLog.slice(0, 30); }
+  function todayIn(s) { return today.events.find((e) => e.sid === s.id && e.type === "in"); }
+  function todayOut(s) { return today.events.find((e) => e.sid === s.id && e.type === "out"); }
+  function tap(uidRaw, src = "Reader 1", at = now, quiet = false) {
+    const uid = String(uidRaw).trim().toUpperCase().replace(/[^0-9A-F]/g, "").replace(/(..)(?=.)/g, "$1:");
+    const s = students.find((x) => x.uid.replace(/:/g, "") === uid.replace(/:/g, ""));
+    if (capture && !quiet) { capture(uid); return; }
+    if (!s) { show({ kind: "err", title: "Card not registered", sub: `Card ${uid || "?"} isn't linked to a student.`, uid }); beep("err"); log(`Unknown card ${uid} tapped at ${src}`); return; }
+    if (!s.active) { show({ kind: "err", title: "Card deactivated", sub: `${s.name}'s card was reported lost. Please see the office.`, s }); beep("err"); log(`Deactivated card ${s.uid} (${s.name}) tapped`); return; }
+    const last = lastTap.get(s.id);
+    if (last != null && (at - last) * 60 < settings.cool) { const secs = Math.max(1, Math.round((at - last) * 60)); show({ kind: "warn", title: "Already recorded", sub: `${s.name} tapped ${secs} second${secs === 1 ? "" : "s"} ago. Repeat taps are ignored.`, s }); beep("warn"); return; }
+    lastTap.set(s.id, at);
+    const hasIn = todayIn(s);
+    let event;
+    if (!hasIn) {
+      const absentEv = today.events.find((e) => e.sid === s.id && e.type === "absent");
+      if (absentEv) today.events.splice(today.events.indexOf(absentEv), 1);
+      const late = at > toMin(settings.late);
+      event = { sid: s.id, type: "in", status: late ? "late" : "ontime", min: at, src };
+      today.events.push(event);
+      sms(s, `SSC Attendance: ${s.name} arrived at school at ${fmtTime(at)}${late ? ` (late by ${Math.round(at - toMin(settings.late))} min)` : ""}.`);
+      log(`${s.name} timed in at ${fmtTime(at)} · ${late ? "late" : "on time"} · ${src}`);
+      document.querySelector(`.idcard[data-uid="${s.uid}"]`)?.remove();
+      if (!quiet || current === "scanner") show({ kind: late ? "warn" : "ok", s, title: s.name, status: late ? `Late · ${Math.round(at - toMin(settings.late))} min` : "On time", cls: late ? "late" : "ontime", label: "Time in", at });
+      beep(late ? "warn" : "ok");
+    } else if (!todayOut(s) && at >= toMin(settings.out)) {
+      event = { sid: s.id, type: "out", status: "out", min: at, src };
+      today.events.push(event);
+      sms(s, `SSC Attendance: ${s.name} left school at ${fmtTime(at)}.`);
+      log(`${s.name} timed out at ${fmtTime(at)} · ${src}`);
+      show({ kind: "ok", s, title: s.name, status: "Time out", cls: "out", label: "Time out", at });
+      beep("ok");
+    } else {
+      show({ kind: "warn", title: todayOut(s) ? "Already timed out" : "Already timed in", sub: todayOut(s) ? `${s.name} left at ${fmtTime(todayOut(s).min)}.` : `${s.name} timed in at ${fmtTime(hasIn.min)}. Time-out opens at ${fmtTime(toMin(settings.out))}.`, s });
+      beep("warn");
+      return;
+    }
+    feed(event);
+    refreshCounts();
+    if (current !== "scanner") renderView();
+  }
+  let resultTimer = 0;
+  function show(o) {
+    const reader = $("#reader");
+    reader.classList.remove("ok", "warn", "err");
+    void reader.offsetWidth;
+    reader.classList.add(o.kind);
+    clearTimeout(resultTimer);
+    resultTimer = setTimeout(() => { reader.classList.remove("ok", "warn", "err"); }, 1400);
+    const s = o.s;
+    $("#prompt").innerHTML = o.kind === "err" ? "Card not accepted<small>Try again or see the office</small>" : o.kind === "warn" && !o.label ? "Nothing new to record<small>The reader is ready for the next card</small>" : `${o.label === "Time out" ? "Goodbye" : "Welcome"}, ${esc(s.name.split(" ")[0])}!<small>${o.label} recorded</small>`;
+    if (o.label) {
+      $("#result").innerHTML = `<div class="result"><span class="av" style="background:${s.color}">${initials(s.name)}</span><div><b>${esc(s.name)}</b><small>${esc(sectionName(s.sec))} · LRN ••••${s.lrn.slice(-4)}</small><span class="pill ${o.cls}" style="margin-top:6px">${esc(o.status)}</span></div><div class="when"><small>${o.label}</small><b>${fmtTime(o.at)}</b></div>${settings.sms ? `<div class="sms">✓ Text sent to guardian ${esc(s.guardian)}</div>` : ""}</div>`;
+    } else {
+      $("#result").innerHTML = `<div class="result" style="border-color:${o.kind === "err" ? "rgba(248,113,113,.5)" : "rgba(251,191,36,.45)"}">${s ? `<span class="av" style="background:${s.color}">${initials(s.name)}</span>` : '<span class="av" style="background:#ef4444">?</span>'}<div style="grid-column: span 2"><b>${esc(o.title)}</b><small>${esc(o.sub)}</small>${o.kind === "err" && !s ? `<button class="btn sm" type="button" id="assign-unknown" style="margin-top:8px">Enroll with this card</button>` : ""}</div></div>`;
+      $("#assign-unknown")?.addEventListener("click", () => openEnroll(o.uid));
+    }
+  }
+  function feed(e) {
+    const s = studentById(e.sid);
+    const el = $("#feed");
+    if (el.querySelector(".empty")) el.innerHTML = "";
+    const item = document.createElement("div");
+    item.className = "feed-item";
+    item.innerHTML = `<span class="av" style="background:${s.color};width:34px;height:34px;font-size:12px">${initials(s.name)}</span><div><b>${esc(s.name)}</b><small>${esc(sectionName(s.sec))} · <span class="pill ${e.status}" style="padding:1px 8px">${e.type === "out" ? "Time out" : e.status === "late" ? "Late" : "On time"}</span></small></div><span class="t">${fmtTime(e.min)}</span>`;
+    el.prepend(item);
+    while (el.children.length > 8) el.lastChild.remove();
+  }
+  function markAbsent() {
+    absentMarked = true;
+    let n = 0;
+    for (const s of students) if (s.active && !todayIn(s) && !today.events.some((e) => e.sid === s.id && e.type === "absent")) { today.events.push({ sid: s.id, type: "absent", min: toMin(settings.absent), src: "Auto" }); sms(s, `SSC Attendance: ${s.name} has not arrived at school as of ${fmtTime(toMin(settings.absent))}. Please contact the adviser if this is unexpected.`); n += 1; }
+    log(`${n} students marked absent at ${fmtTime(toMin(settings.absent))}; guardians notified`);
+    toast(`${n} students marked absent · guardians notified`, "warn");
+    refreshAll();
+  }
+
+  // ---- Card tray and reader ----
+  function renderCards() {
+    const leaving = now >= toMin(settings.out);
+    const waiting = students.filter((s) => s.active && (leaving ? todayIn(s) && !todayOut(s) : !todayIn(s)));
+    const pool = (waiting.length ? waiting : students).slice();
+    const chosen = [];
+    while (chosen.length < Math.min(7, pool.length)) chosen.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+    $("#cards").innerHTML = chosen.map((s) => `<button class="idcard" type="button" draggable="true" data-uid="${s.uid}"><span class="av" style="background:${s.color}">${initials(s.name)}</span><b>${esc(s.name)}</b><small>${esc(sectionName(s.sec))}</small><code>${s.uid}</code></button>`).join("") + `<button class="idcard unknown" type="button" draggable="true" data-uid="04:FF:00:13"><span class="av" style="background:#ef4444">?</span><b>Unregistered card</b><small>Try it</small><code>04:FF:00:13</code></button>`;
+    $$(".idcard").forEach((c) => {
+      c.addEventListener("click", () => { tap(c.dataset.uid); if (todayIn(students.find((s) => s.uid === c.dataset.uid) || {})) c.remove(); });
+      c.addEventListener("dragstart", (e) => { e.dataTransfer.setData("text/plain", c.dataset.uid); e.dataTransfer.effectAllowed = "move"; });
+    });
+  }
+  const reader = $("#reader");
+  reader.addEventListener("dragover", (e) => { e.preventDefault(); reader.classList.add("drag"); });
+  reader.addEventListener("dragleave", () => reader.classList.remove("drag"));
+  reader.addEventListener("drop", (e) => { e.preventDefault(); reader.classList.remove("drag"); const uid = e.dataTransfer.getData("text/plain"); tap(uid); $(`.idcard[data-uid="${uid}"]`)?.remove(); });
+  $("#wedge-go").addEventListener("click", () => { tap($("#wedge").value); $("#wedge").value = ""; });
+  $("#wedge").addEventListener("keydown", (e) => { if (e.key === "Enter") { tap(e.target.value); e.target.value = ""; } });
+  // USB readers type the card number fast and press Enter: catch that anywhere on the scanner page.
+  let burst = ""; let burstAt = 0;
+  document.addEventListener("keydown", (e) => {
+    if (current !== "scanner" || e.target.closest("input, select, textarea, dialog")) return;
+    const t = performance.now();
+    if (t - burstAt > 80) burst = "";
+    burstAt = t;
+    if (/^[0-9a-fA-F:]$/.test(e.key)) burst += e.key;
+    else if (e.key === "Enter" && burst.replace(/:/g, "").length >= 8) { tap(burst, "USB reader"); burst = ""; }
+  });
+
+  // ---- Morning rush ----
+  let rushTimer = 0; let rushEnd = 0;
+  function startRush() {
+    if (now >= toMin(settings.out)) {
+      const leaving = students.filter((s) => s.active && todayIn(s) && !todayOut(s));
+      if (!leaving.length) { toast("Nobody is left to time out", "info"); return; }
+      const begin = now;
+      rushQueue = leaving.filter(() => r() < 0.96).map((s) => ({ uid: s.uid, min: begin + 0.3 + Math.abs(gauss()) * 9 })).sort((a, b) => a.min - b.min);
+      rushEnd = begin + 30;
+      switchView("scanner"); speed = 240; play(true); rushTimer = 1; $("#rush").disabled = true;
+      toast(`Dismissal: ${rushQueue.length} students timing out`, "info", 3000);
+      return;
+    }
+    const start = Math.max(now, 413);
+    const waiting = students.filter((s) => s.active && !todayIn(s));
+    if (!waiting.length) { toast("Everyone has already timed in", "info"); return; }
+    const cutoff = toMin(settings.late);
+    const end = Math.max(start + 20, cutoff + 16);
+    rushQueue = waiting.filter(() => r() < 0.94).map((s) => {
+      if (start >= cutoff) return { uid: s.uid, min: start + 0.3 + r() * (end - start - 1) };
+      const late = r() < s.pLate + 0.03;
+      const span = cutoff - start;
+      const min = late ? cutoff + 0.5 + r() * (end - cutoff - 1.5) : start + Math.min(span - 0.4, Math.max(0.3, span * (0.62 + 0.2 * gauss())));
+      return { uid: s.uid, min };
+    }).sort((a, b) => a.min - b.min);
+    rushEnd = end;
+    setClock(start);
+    switchView("scanner");
+    speed = 240;
+    play(true);
+    rushTimer = 1;
+    $("#rush").disabled = true;
+    toast(`Morning rush: ${rushQueue.length} students arriving between ${fmtTime(start)} and ${fmtTime(rushEnd)}`, "info", 3000);
+  }
+  function stopRush() { rushTimer = 0; play(false); speed = 60; $("#rush").disabled = false; toast("Morning rush finished · see the Dashboard", "ok"); renderCards(); }
+  $("#rush").addEventListener("click", startRush);
+
+  // ---- Views ----
+  let current = "scanner";
+  const TITLES = {
+    scanner: ["Scanner", "Students tap their ID cards at the gate. Drag a card onto the reader, click it, or type a card number."],
+    dashboard: ["Dashboard", "Live attendance for today, with trends and alerts."],
+    students: ["Students", "Enrollment, RFID cards and each student's attendance."],
+    records: ["Records", "Every time-in, time-out and absence, by day."],
+    reports: ["Reports", "Summaries for advisers and the principal's office."],
+    settings: ["Settings", "Rules, guardian messages and the audit log."],
+  };
+  function switchView(v) {
+    current = v;
+    $$(".nav button").forEach((b) => (b.dataset.go === v ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current")));
+    $$("[data-view]").forEach((s) => { s.hidden = s.dataset.view !== v; });
+    $("#view-title").textContent = TITLES[v][0];
+    $("#view-sub").textContent = TITLES[v][1];
+    renderView();
+  }
+  $$(".nav button").forEach((b) => b.addEventListener("click", () => switchView(b.dataset.go)));
+  function renderView() { ({ scanner: refreshCounts, dashboard: renderDashboard, students: renderStudents, records: renderRecords, reports: renderReports, settings: renderSettings })[current](); }
+  function refreshAll() { refreshCounts(); renderView(); }
+
+  function stats() {
+    const active = students.filter((s) => s.active);
+    const ins = today.events.filter((e) => e.type === "in");
+    const late = ins.filter((e) => e.status === "late").length;
+    const outs = today.events.filter((e) => e.type === "out").length;
+    const absent = today.events.filter((e) => e.type === "absent").length;
+    return { enrolled: active.length, present: ins.length, late, outs, absent, waiting: active.length - ins.length - absent };
+  }
+  function refreshCounts() {
+    const st = stats();
+    $("#c-present").textContent = st.present; $("#c-late").textContent = st.late; $("#c-waiting").textContent = st.waiting; $("#c-out").textContent = st.outs;
+    $("#today-sub").textContent = `${st.enrolled} students enrolled · ${Math.round((st.present / st.enrolled) * 100)}% in so far`;
+    $("#nav-students").textContent = st.enrolled;
+  }
+
+  function renderDashboard() {
+    const st = stats();
+    const onCampus = st.present - st.outs;
+    $("#kpis").innerHTML = [
+      ["Enrolled", st.enrolled, "6 sections", ""], ["Present", st.present, `${Math.round((st.present / st.enrolled) * 100)}% of enrolled`, "ok"],
+      ["Late", st.late, `after ${fmtTime(toMin(settings.late))}`, "late"], [absentMarked ? "Absent" : "Not yet in", absentMarked ? st.absent : st.waiting, absentMarked ? "guardians notified" : `absent at ${fmtTime(toMin(settings.absent))}`, "bad"],
+      ["On campus now", onCampus, `${st.outs} timed out`, "out"],
+    ].map(([l, v, s, c]) => `<div class="kpi ${c}"><small>${l}</small><b>${v}</b><span>${s}</span></div>`).join("");
+    // Arrivals per 5 minutes, 6:15 to 8:15
+    const from = 375; const to = 495; const buckets = (to - from) / 5;
+    const counts = Array.from({ length: buckets }, () => ({ on: 0, late: 0 }));
+    for (const e of today.events) if (e.type === "in" && e.min >= from && e.min < to) counts[Math.floor((e.min - from) / 5)][e.status === "late" ? "late" : "on"] += 1;
+    const max = Math.max(4, ...counts.map((c) => c.on + c.late));
+    const W = 640; const H = 220; const pl = 34; const pb = 26; const bw = (W - pl - 10) / buckets;
+    const lateX = pl + ((toMin(settings.late) - from) / 5) * bw;
+    let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Arrivals per five minutes"><rect x="${lateX}" y="8" width="${W - 10 - lateX}" height="${H - pb - 8}" fill="#fef3c7" opacity=".55"/>`;
+    for (let g = 0; g <= 4; g += 1) { const y = H - pb - (g / 4) * (H - pb - 14); svg += `<line x1="${pl}" x2="${W - 10}" y1="${y}" y2="${y}" stroke="#e2e8f0"/><text x="${pl - 6}" y="${y + 4}" font-size="10" text-anchor="end" fill="#6b7a90">${Math.round((g / 4) * max)}</text>`; }
+    counts.forEach((c, i) => {
+      const x = pl + i * bw + 2; const hOn = (c.on / max) * (H - pb - 14); const hLate = (c.late / max) * (H - pb - 14);
+      svg += `<rect x="${x}" y="${H - pb - hOn}" width="${bw - 4}" height="${hOn}" rx="3" fill="#22c55e"/><rect x="${x}" y="${H - pb - hOn - hLate}" width="${bw - 4}" height="${hLate}" rx="3" fill="#f59e0b"/>`;
+      if (i % 3 === 0) svg += `<text x="${x + bw / 2}" y="${H - 8}" font-size="10" text-anchor="middle" fill="#6b7a90">${fmtTime(from + i * 5).replace(" AM", "")}</text>`;
+    });
+    svg += `<text x="${lateX + 6}" y="22" font-size="10.5" font-weight="700" fill="#b45309">Late after ${fmtTime(toMin(settings.late))}</text></svg>`;
+    $("#arrivals").innerHTML = st.present ? svg : '<p class="empty">No arrivals yet. Click “Simulate the morning rush” or tap a few cards.</p>';
+    // 20-day trend
+    const rates = history.map((d) => d.events.filter((e) => e.type === "in").length / students.length);
+    const tw = 640; const th = 190; const tl = 36;
+    const xs = (i) => tl + (i / (rates.length - 1)) * (tw - tl - 12);
+    const ys = (v) => th - 24 - ((v - 0.8) / 0.2) * (th - 40);
+    const pts = rates.map((v, i) => `${xs(i)},${ys(Math.max(0.8, v))}`).join(" ");
+    let t = `<svg viewBox="0 0 ${tw} ${th}" role="img" aria-label="Attendance rate trend">`;
+    for (const v of [0.8, 0.85, 0.9, 0.95, 1]) t += `<line x1="${tl}" x2="${tw - 12}" y1="${ys(v)}" y2="${ys(v)}" stroke="#e2e8f0"/><text x="${tl - 6}" y="${ys(v) + 4}" font-size="10" text-anchor="end" fill="#6b7a90">${Math.round(v * 100)}%</text>`;
+    t += `<polygon points="${xs(0)},${th - 24} ${pts} ${xs(rates.length - 1)},${th - 24}" fill="rgba(29,78,216,.08)"/><polyline points="${pts}" fill="none" stroke="#1d4ed8" stroke-width="2.5" stroke-linejoin="round"/>`;
+    rates.forEach((v, i) => { t += `<circle cx="${xs(i)}" cy="${ys(Math.max(0.8, v))}" r="3" fill="#1d4ed8"><title>${fmtDay(history[i].date)}: ${Math.round(v * 100)}%</title></circle>`; if (i % 4 === 0) t += `<text x="${xs(i)}" y="${th - 6}" font-size="10" text-anchor="middle" fill="#6b7a90">${fmtDay(history[i].date).split(", ")[1]}</text>`; });
+    $("#trend").innerHTML = `${t}</svg>`;
+    // Sections today
+    $("#secbars").innerHTML = SECTIONS.map((sec) => {
+      const list = students.filter((s) => s.sec === sec.id && s.active);
+      const ev = (s) => today.events.find((e) => e.sid === s.id && (e.type === "in" || e.type === "absent"));
+      const on = list.filter((s) => ev(s)?.status === "ontime").length; const late = list.filter((s) => ev(s)?.status === "late").length;
+      const abs = list.filter((s) => ev(s)?.type === "absent").length; const wait = list.length - on - late - abs;
+      const w = (n) => `${(n / list.length) * 100}%`;
+      return `<div class="secbar"><header>${esc(sec.name)}<span>${on + late}/${list.length} in</span></header><div class="stackbar"><i style="width:${w(on)};background:#22c55e"></i><i style="width:${w(late)};background:#f59e0b"></i><i style="width:${w(abs)};background:#ef4444"></i><i style="width:${w(wait)};background:#e2e8f0"></i></div></div>`;
+    }).join("");
+    // Alerts from the last 10 days
+    const recent = history.slice(-10);
+    const absentCount = (s) => recent.filter((d) => d.events.some((e) => e.sid === s.id && e.type === "absent")).length;
+    const lateCount = (s) => recent.filter((d) => d.events.some((e) => e.sid === s.id && e.status === "late")).length;
+    const chronic = students.filter((s) => absentCount(s) >= 3).sort((a, b) => absentCount(b) - absentCount(a));
+    const tardy = students.filter((s) => lateCount(s) >= 3).sort((a, b) => lateCount(b) - lateCount(a));
+    const lost = students.filter((s) => !s.active);
+    $("#alerts").innerHTML = [
+      ...chronic.slice(0, 3).map((s) => `<div class="alert bad"><div><b>${esc(s.name)} · ${absentCount(s)} absences</b><span>${esc(sectionName(s.sec))} · consider a home visit or a call to the guardian</span></div></div>`),
+      ...tardy.slice(0, 3).map((s) => `<div class="alert"><div><b>${esc(s.name)} · late ${lateCount(s)} times</b><span>${esc(sectionName(s.sec))} · flag for the adviser</span></div></div>`),
+      ...lost.map((s) => `<div class="alert info"><div><b>Lost card · ${esc(s.name)}</b><span>The old card is blocked. Issue a replacement from Students.</span></div></div>`),
+    ].join("") || '<p class="empty">Nothing needs attention.</p>';
+  }
+
+  // ---- Students ----
+  $("#s-sec").innerHTML = `<option value="">All sections</option>${SECTIONS.map((s) => `<option value="${s.id}">${s.name}</option>`).join("")}`;
+  const rate20 = (s) => studentStats(s).rate;
+  const rateCell = (s) => { const v = rate20(s); return v == null ? '<span class="pill none">New this week</span>' : `<div class="rate"><span><i style="width:${Math.round(v * 100)}%"></i></span>${Math.round(v * 100)}%</div>`; };
+  function todayPill(s) {
+    const i = todayIn(s); const o = todayOut(s); const a = today.events.find((e) => e.sid === s.id && e.type === "absent");
+    if (!s.active) return '<span class="pill absent">Card blocked</span>';
+    if (o) return `<span class="pill out">Out ${fmtTime(o.min)}</span>`;
+    if (i) return `<span class="pill ${i.status}">${i.status === "late" ? "Late" : "In"} ${fmtTime(i.min)}</span>`;
+    if (a) return '<span class="pill absent">Absent</span>';
+    return '<span class="pill none">Not yet in</span>';
+  }
+  function renderStudents() {
+    const q = $("#s-q").value.trim().toLowerCase(); const sec = $("#s-sec").value;
+    const list = students.filter((s) => (!sec || s.sec === sec) && (!q || `${s.name} ${s.lrn} ${s.uid}`.toLowerCase().includes(q)));
+    $("#s-rows").innerHTML = list.map((s) => `<tr class="click" data-sid="${s.id}"><td><div class="who"><span class="av" style="background:${s.color}">${initials(s.name)}</span><div><b>${esc(s.name)}</b><small>${esc(sectionName(s.sec))}</small></div></div></td><td class="mono">${s.lrn}</td><td class="mono">${s.uid}</td><td class="mono">${s.guardian}</td><td>${todayPill(s)}</td><td>${rateCell(s)}</td></tr>`).join("") || '<tr><td colspan="6" class="empty">No students match.</td></tr>';
+    $$("#s-rows tr[data-sid]").forEach((tr) => tr.addEventListener("click", () => openStudent(studentById(tr.dataset.sid))));
+  }
+  $("#s-q").addEventListener("input", renderStudents);
+  $("#s-sec").addEventListener("change", renderStudents);
+
+  const dlg = $("#dlg");
+  let capture = null;
+  dlg.addEventListener("close", () => { capture = null; });
+  function openStudent(s) {
+    const days = history.map((d) => { const e = d.events.find((x) => x.sid === s.id && (x.type === "in" || x.type === "absent")); return { d: d.date, k: !e ? "n" : e.type === "absent" ? "a" : e.status === "late" ? "l" : "p" }; });
+    const rate = rate20(s);
+    $("#dlg-body").innerHTML = `<div class="dlg-head"><span class="av" style="background:${s.color}">${initials(s.name)}</span><div><h3 id="dlg-title">${esc(s.name)}</h3><p>${esc(sectionName(s.sec))} · Adviser ${esc(SECTIONS.find((x) => x.id === s.sec).adviser)}</p></div><button class="x" type="button" data-close aria-label="Close">×</button></div>
+      <dl class="facts"><div><dt>LRN</dt><dd class="mono">${s.lrn}</dd></div><div><dt>RFID card</dt><dd class="mono">${s.uid}${s.active ? "" : " (blocked)"}</dd></div><div><dt>Guardian mobile</dt><dd class="mono">${s.guardian}</dd></div><div><dt>Today</dt><dd>${todayPill(s)}</dd></div></dl>
+      <b style="font-size:13px">Last 20 school days · ${rate == null ? "newly enrolled" : `${Math.round(rate * 100)}% attendance`}</b>
+      <div class="strip">${days.map((x) => `<i title="${fmtDay(x.d)}: ${{ p: "on time", l: "late", a: "absent", n: "not enrolled yet" }[x.k]}" style="background:${{ p: "#22c55e", l: "#f59e0b", a: "#ef4444", n: "#e2e8f0" }[x.k]}"></i>`).join("")}</div>
+      <div class="strip-legend"><span><i style="background:#22c55e"></i>On time</span><span><i style="background:#f59e0b"></i>Late</span><span><i style="background:#ef4444"></i>Absent</span></div>
+      <div class="dlg-acts"><button class="btn pri sm" type="button" id="d-replace">Replace a lost card</button>${s.active ? '<button class="btn sm danger" type="button" id="d-block">Report card lost</button>' : ""}<button class="btn sm" type="button" id="d-sms">Send a test text</button></div>
+      <div id="d-capture"></div>`;
+    dlg.showModal();
+    $("[data-close]").addEventListener("click", () => dlg.close());
+    $("#d-block")?.addEventListener("click", () => { s.active = false; log(`Card ${s.uid} of ${s.name} reported lost and blocked`); toast("Card blocked. It will be refused at the gate.", "warn"); openStudent(s); refreshAll(); });
+    $("#d-sms").addEventListener("click", () => { sms(s, `SSC Attendance: this is a test message for ${s.name}'s guardian.`); log(`Test SMS sent to ${s.guardian}`); toast(`Test text sent to ${s.guardian}`, "ok"); });
+    $("#d-replace").addEventListener("click", () => {
+      const box = $("#d-capture");
+      box.innerHTML = `<div class="capture" style="margin-top:14px"><span>Tap the new card on the reader now…</span><button class="btn sm" type="button" id="d-sim">Simulate a new card</button></div>`;
+      capture = (uid) => {
+        const clean = uid.replace(/:/g, "");
+        if (students.some((x) => x !== s && x.uid.replace(/:/g, "") === clean)) { toast("That card already belongs to another student", "err"); return; }
+        const old = s.uid; s.uid = uid.includes(":") ? uid : clean.replace(/(..)(?=.)/g, "$1:"); s.active = true; usedUid.add(s.uid); capture = null;
+        log(`Card for ${s.name} replaced: ${old} → ${s.uid}`); toast(`New card ${s.uid} linked to ${s.name}`, "ok"); openStudent(s); refreshAll(); renderCards();
+      };
+      $("#d-sim").addEventListener("click", () => capture && capture(newUid()));
+    });
+  }
+  function openEnroll(prefUid) {
+    $("#dlg-body").innerHTML = `<div class="dlg-head"><span class="av" style="background:#1d3f72">+</span><div><h3 id="dlg-title">Enroll a student</h3><p>Add the student, then link an RFID card</p></div><button class="x" type="button" data-close aria-label="Close">×</button></div>
+      <div class="form"><label class="wide">Full name<input id="e-name" placeholder="e.g. Andrea Ponce" autocomplete="off"></label><label>Section<select id="e-sec">${SECTIONS.map((s) => `<option value="${s.id}">${s.name}</option>`).join("")}</select></label><label>Guardian mobile<input id="e-phone" placeholder="09XX XXX XXXX" inputmode="tel"></label>
+      <div class="capture ${prefUid ? "got" : ""}" id="e-cap"><span id="e-cap-text">${prefUid ? `Card <b>${esc(prefUid)}</b> ready to link` : "Tap the student's card on the reader…"}</span><button class="btn sm" type="button" id="e-sim">${prefUid ? "Use another card" : "Simulate a card"}</button></div></div>
+      <p class="err" id="e-err"></p><div class="dlg-acts"><button class="btn pri" type="button" id="e-save">Enroll the student</button><button class="btn" type="button" data-close>Cancel</button></div>`;
+    let uid = prefUid || "";
+    dlg.showModal();
+    $$("[data-close]").forEach((b) => b.addEventListener("click", () => dlg.close()));
+    const got = (u) => { uid = u; $("#e-cap").classList.add("got"); $("#e-cap-text").innerHTML = `Card <b>${esc(u)}</b> ready to link`; };
+    capture = (u) => { if (students.some((x) => x.uid.replace(/:/g, "") === u.replace(/:/g, ""))) { toast("That card already belongs to a student", "err"); return; } got(u); };
+    $("#e-sim").addEventListener("click", () => got(newUid()));
+    $("#e-save").addEventListener("click", () => {
+      const name = $("#e-name").value.trim().replace(/\s+/g, " "); const phone = $("#e-phone").value.replace(/\D/g, "");
+      if (name.split(" ").length < 2) { $("#e-err").textContent = "Enter the student's first and last name."; return; }
+      if (!/^09\d{9}$/.test(phone)) { $("#e-err").textContent = "Enter an 11-digit mobile number starting with 09."; return; }
+      if (!uid) { $("#e-err").textContent = "Tap or simulate a card to link it."; return; }
+      const sec = $("#e-sec").value;
+      const s = { id: `N${Date.now()}`, name, sec, lrn: `1${between(10000, 99999)}${between(100000, 999999)}`, uid: uid.replace(/:/g, "").replace(/(..)(?=.)/g, "$1:"), guardian: `${phone.slice(0, 4)} ••• ${phone.slice(-4)}`, color: pick(COLORS), pPresent: 0.97, pLate: 0.06, active: true };
+      usedUid.add(s.uid); students.push(s); capture = null; dlg.close();
+      log(`${name} enrolled in ${sectionName(sec)} with card ${s.uid}`); toast(`${name} enrolled. Tap their card at the reader to try it.`, "ok", 3200);
+      refreshAll(); renderCards();
+    });
+  }
+  $("#add-student").addEventListener("click", () => openEnroll(""));
+
+  // ---- Records ----
+  const allDays = () => [...history, today];
+  function renderRecords() {
+    const days = allDays();
+    if (!$("#r-day").options.length) {
+      $("#r-day").innerHTML = days.map((d, i) => `<option value="${i}">${d === today ? `Today · ${fmtDay(d.date)}` : fmtDay(d.date)}</option>`).reverse().join("");
+      $("#r-sec").innerHTML = `<option value="">All sections</option>${SECTIONS.map((s) => `<option value="${s.id}">${s.name}</option>`).join("")}`;
+    }
+    const day = days[Number($("#r-day").value)];
+    const sec = $("#r-sec").value; const st = $("#r-status").value; const q = $("#r-q").value.trim().toLowerCase();
+    const list = day.events.map((e) => ({ e, s: studentById(e.sid) })).filter(({ e, s }) => s && (!sec || s.sec === sec) && (!q || s.name.toLowerCase().includes(q)) && (!st || (st === "manual" ? e.src === "Manual" : st === "absent" ? e.type === "absent" : e.status === st))).sort((a, b) => b.e.min - a.e.min);
+    $("#r-rows").innerHTML = list.slice(0, 200).map(({ e, s }) => `<tr><td class="mono">${e.type === "absent" ? "—" : fmtTime(e.min)}</td><td><div class="who"><span class="av" style="background:${s.color}">${initials(s.name)}</span><div><b>${esc(s.name)}</b></div></div></td><td>${esc(sectionName(s.sec))}</td><td>${e.type === "in" ? "Time in" : e.type === "out" ? "Time out" : "Absence"}</td><td><span class="pill ${e.type === "absent" ? "absent" : e.status}">${e.type === "absent" ? "Absent" : e.status === "late" ? "Late" : e.status === "out" ? "Out" : "On time"}</span></td><td>${e.src === "Manual" ? `<span class="pill manual">Manual${e.reason ? ` · ${esc(e.reason)}` : ""}</span>` : esc(e.src)}</td></tr>`).join("") || `<tr><td colspan="6" class="empty">${day === today ? "No records yet today. Tap a card or run the morning rush." : "No records match."}</td></tr>`;
+    $("#r-count").textContent = `${list.length} record${list.length === 1 ? "" : "s"} · ${day === today ? "today" : fmtDay(day.date)}`;
+  }
+  ["#r-day", "#r-sec", "#r-status"].forEach((s) => $(s).addEventListener("change", renderRecords));
+  $("#r-q").addEventListener("input", renderRecords);
+  $("#r-csv").addEventListener("click", () => {
+    const day = allDays()[Number($("#r-day").value)];
+    download(`attendance-${day.date.toISOString().slice(0, 10)}-sample.csv`, csv([["date", "time", "student", "section", "event", "status", "source"], ...day.events.map((e) => { const s = studentById(e.sid); return [day.date.toISOString().slice(0, 10), e.type === "absent" ? "" : fmtTime(e.min), s?.name, sectionName(s?.sec), e.type, e.type === "absent" ? "absent" : e.status, e.src]; })]), "text/csv");
+  });
+  $("#r-print").addEventListener("click", () => window.print());
+  $("#manual").addEventListener("click", () => {
+    $("#dlg-body").innerHTML = `<div class="dlg-head"><span class="av" style="background:#6d28d9">✎</span><div><h3 id="dlg-title">Manual entry</h3><p>For a forgotten or broken card. The entry is marked Manual in every report.</p></div><button class="x" type="button" data-close aria-label="Close">×</button></div>
+      <div class="form"><label class="wide">Student<select id="m-s">${students.filter((s) => !todayIn(s)).map((s) => `<option value="${s.id}">${esc(s.name)} · ${esc(sectionName(s.sec))}</option>`).join("")}</select></label><label>Time in<input id="m-t" type="time" value="${String(Math.floor(now / 60)).padStart(2, "0")}:${String(Math.floor(now % 60)).padStart(2, "0")}"></label><label>Reason<select id="m-r"><option>Forgot ID card</option><option>Card damaged</option><option>Reader offline</option><option>Late pass from the office</option></select></label></div>
+      <div class="dlg-acts"><button class="btn pri" type="button" id="m-save">Save the record</button><button class="btn" type="button" data-close>Cancel</button></div>`;
+    dlg.showModal();
+    $$("[data-close]").forEach((b) => b.addEventListener("click", () => dlg.close()));
+    $("#m-save").addEventListener("click", () => {
+      const s = studentById($("#m-s").value); if (!s) return;
+      const min = toMin($("#m-t").value || "07:00"); const late = min > toMin(settings.late);
+      const abs = today.events.find((e) => e.sid === s.id && e.type === "absent"); if (abs) today.events.splice(today.events.indexOf(abs), 1);
+      today.events.push({ sid: s.id, type: "in", status: late ? "late" : "ontime", min, src: "Manual", reason: $("#m-r").value });
+      log(`Manual time-in for ${s.name} at ${fmtTime(min)} (${$("#m-r").value}) by Admin`); dlg.close(); toast(`Manual record saved for ${s.name}`, "ok"); $("#r-day").value = String(allDays().length - 1); refreshAll();
+    });
+  });
+
+  // ---- Reports ----
+  $("#rep-sec-f").innerHTML = `<option value="">All sections</option>${SECTIONS.map((s) => `<option value="${s.id}">${s.name}</option>`).join("")}`;
+  function studentStats(s) { let p = 0; let l = 0; let a = 0; let days = 0; for (const d of history) { const e = d.events.find((x) => x.sid === s.id && (x.type === "in" || x.type === "absent")); if (!e) continue; days += 1; if (e.type === "absent") a += 1; else { p += 1; if (e.status === "late") l += 1; } } return { p, l, a, days, rate: days ? p / days : null }; }
+  function renderReports() {
+    const rows = SECTIONS.map((sec) => { const list = students.filter((s) => s.sec === sec.id); const ss = list.map(studentStats).filter((x) => x.days); const present = ss.reduce((t, x) => t + x.p, 0); const days = ss.reduce((t, x) => t + x.days, 0); const late = ss.reduce((t, x) => t + x.l, 0); return { sec, n: list.length, avg: days ? present / days : 0, late, abs: ss.reduce((t, x) => t + x.a, 0), punct: present ? 1 - late / present : 0 }; });
+    const bestP = Math.max(...rows.map((x) => x.punct));
+    $("#rep-sec").innerHTML = rows.map((x) => `<tr><td><b>${esc(x.sec.name)}</b></td><td>${esc(x.sec.adviser)}</td><td>${x.n}</td><td><div class="rate"><span><i style="width:${Math.round(x.avg * 100)}%"></i></span>${(x.avg * 100).toFixed(1)}%</div></td><td>${x.late}</td><td>${x.abs}</td><td>${(x.punct * 100).toFixed(1)}%${x.punct === bestP ? ' <span class="pill ontime">Most punctual</span>' : ""}</td></tr>`).join("");
+    const sec = $("#rep-sec-f").value;
+    const list = students.filter((s) => !sec || s.sec === sec).map((s) => ({ s, ...studentStats(s) })).sort((a, b) => b.a - a.a || b.l - a.l);
+    $("#rep-stu").innerHTML = list.slice(0, 80).map((x) => `<tr class="click" data-sid="${x.s.id}"><td><div class="who"><span class="av" style="background:${x.s.color}">${initials(x.s.name)}</span><b>${esc(x.s.name)}</b></div></td><td>${esc(sectionName(x.s.sec))}</td><td>${x.p}</td><td>${x.l ? `<span class="pill late">${x.l}</span>` : 0}</td><td>${x.a ? `<span class="pill absent">${x.a}</span>` : 0}</td><td>${x.rate == null ? '<span class="pill none">New</span>' : `${Math.round(x.rate * 100)}%`}</td></tr>`).join("");
+    $$("#rep-stu tr[data-sid]").forEach((tr) => tr.addEventListener("click", () => openStudent(studentById(tr.dataset.sid))));
+  }
+  $("#rep-sec-f").addEventListener("change", renderReports);
+  $("#rep-print").addEventListener("click", () => window.print());
+  $("#rep-csv").addEventListener("click", () => download("attendance-summary-20-days-sample.csv", csv([["student", "section", "present", "late", "absent", "rate"], ...students.map((s) => { const x = studentStats(s); return [s.name, sectionName(s.sec), x.p, x.l, x.a, x.rate == null ? "new" : `${Math.round(x.rate * 100)}%`]; })]), "text/csv"));
+
+  // ---- Settings ----
+  function renderSettings() {
+    $("#sms").innerHTML = smsLog.slice(0, 6).map((m) => `<div class="bubble">${esc(m.text)}<small>To ${esc(m.to)} · ${fmtTime(m.min)}</small></div>`).join("") || '<p class="empty">No messages yet. They appear as students tap in.</p>';
+    $("#audit").innerHTML = audit.slice(0, 60).map((a) => `<div><time>${fmtTime(a.min)}</time><span>${esc(a.text)}</span></div>`).join("") || '<p class="empty">No activity yet.</p>';
+  }
+  $("#set-late").addEventListener("change", (e) => { settings.late = e.target.value || "07:30"; log(`Late cutoff changed to ${fmtTime(toMin(settings.late))}`); setClock(now); });
+  $("#set-out").addEventListener("change", (e) => { settings.out = e.target.value || "16:00"; log(`Time-out opens changed to ${fmtTime(toMin(settings.out))}`); });
+  $("#set-absent").addEventListener("change", (e) => { settings.absent = e.target.value || "09:00"; log(`Absence marking changed to ${fmtTime(toMin(settings.absent))}`); });
+  $("#set-cool").addEventListener("change", (e) => { settings.cool = Math.max(10, Number(e.target.value) || 60); log(`Repeat-tap cooldown set to ${settings.cool} seconds`); });
+  $("#set-sms").addEventListener("click", (e) => { settings.sms = !settings.sms; e.currentTarget.setAttribute("aria-checked", String(settings.sms)); log(`Guardian texts turned ${settings.sms ? "on" : "off"}`); });
+  $("#reset").addEventListener("click", () => { start(); toast("Demo reset", "info"); });
+
+  // ---- Start ----
+  function start() {
+    play(false); rushQueue = []; rushTimer = 0; $("#rush").disabled = false;
+    today.events = []; audit = []; smsLog = []; lastTap = new Map(); absentMarked = false;
+    usedUid.clear(); buildSchool(); setClock(412);
+    $("#feed").innerHTML = '<p class="empty">No taps yet today.</p>';
+    $("#result").innerHTML = ""; $("#prompt").innerHTML = "Tap your ID card<small>Hold it near the reader until you hear the beep</small>";
+    $("#r-day").innerHTML = "";
+    log("Reader 1 connected · main gate"); log("School day started");
+    renderCards(); refreshAll();
+  }
+  start();
+  if (Kit.shot) {
+    const waiting = students.slice(0, 41);
+    waiting.forEach((s, i) => { const late = i % 9 === 4; tap(s.uid, "Reader 1", late ? 452 + (i % 5) : 418 + (i * 0.6), true); });
+    setClock(441);
+    show({ kind: "ok", s: students[3], title: students[3].name, status: "On time", cls: "ontime", label: "Time in", at: 440 });
+    renderCards();
+  }
+})();
+</script>
+</body>
+</html>

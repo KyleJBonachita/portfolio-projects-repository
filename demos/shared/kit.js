@@ -190,8 +190,8 @@
     pop.id = "kit-pop";
     pop.hidden = true;
     pop.innerHTML = `<strong>${esc(app)} — portfolio demo</strong>
-      <p>A recreation of a tool Kyle built on his own initiative at HCLTech Philippines to support NVIDIA GR00T robotics production. It runs entirely in your browser.</p>
-      <p>All names, IDs, devices and numbers are fictional sample data. Nothing is sent or saved, and reloading the page resets it.</p>`;
+      <p>${esc(body.dataset.about || "A recreation of a tool Kyle built on his own initiative at HCLTech Philippines to support NVIDIA GR00T robotics production. It runs entirely in your browser.")}</p>
+      <p>${esc(body.dataset.sample || "All names, IDs, devices and numbers are fictional sample data. Nothing is sent or saved, and reloading the page resets it.")}</p>`;
     body.append(pill, pop);
     const info = pill.querySelector(".kit-info");
     info.addEventListener("click", () => { pop.hidden = !pop.hidden; info.setAttribute("aria-expanded", String(!pop.hidden)); });

@@ -531,3 +531,122 @@ window.PROJECTS = [
     stack: ["Google Apps Script", "HTML/CSS/JS"],
   },
 ];
+
+/*
+  Personal and school projects. They are not NVIDIA or HCLTech tools, so they live in their own list
+  and their own section of the directory.
+*/
+const VA = "https://github.com/KyleJBonachita/kylebonachita-va-portfolio";
+const VA_SITE = "https://kylejbonachita.github.io/kylebonachita-va-portfolio";
+
+window.MORE_PROJECTS = [
+  {
+    id: "credit-card-anomaly",
+    title: "Credit Card Anomaly Detection",
+    thesisTitle: "Optimized OC-SVM Using Grid Search for Enhanced Credit Card Anomaly Detection",
+    area: "Machine learning",
+    badge: "THESIS",
+    type: "Undergraduate thesis · NORSU · 2024",
+    summary: "My undergraduate thesis: a One-Class SVM tuned with grid search to flag unusual credit card transactions for human review, rebuilt as a live simulation that trains in the browser.",
+    issue: "Fraud is rare and hides among thousands of normal transactions. An anomaly detector left on default settings either misses fraud or buries analysts in false alarms.",
+    why: "I wanted to show that tuning the One-Class SVM's two settings with grid search, instead of guessing them, gives analysts a shorter and more accurate list.",
+    impact: "In the live simulation, tuning cuts false alarms from 303 to 6 and raises F1 from 0.09 to 0.69. These are simulation numbers, not the thesis results.",
+    built: [
+      "A ν-One-Class SVM with an RBF kernel, solved with SMO in plain JavaScript, that really trains in the browser",
+      "A 36-setting grid search over ν and γ, scored by F1 on labeled validation data",
+      "A decision-boundary map, a confusion matrix and an alert-sensitivity slider",
+      "An analyst review queue and a tool that scores any transaction you enter",
+    ],
+    impactsTitle: "What the demo shows",
+    impacts: [
+      "Why default settings flood analysts with false alarms",
+      "How grid search picks the settings with evidence",
+      "Every alert is a lead for a person, not a verdict",
+    ],
+    users: "Fraud analysts · Risk teams · Data scientists",
+    where: "Undergraduate thesis at Negros Oriental State University (2024)",
+    stack: ["Python", "scikit-learn", "One-Class SVM", "Grid Search", "JavaScript"],
+    links: [{ label: "Case study", href: `${VA_SITE}/work/ocsvm-anomaly.html` }],
+  },
+  {
+    id: "rfid-attendance",
+    title: "RFID Attendance Management System",
+    area: "School system",
+    badge: "THESIS",
+    type: "High school thesis · Siquijor State College · rebuilt",
+    summary: "My high school thesis at Siquijor State College: students tap RFID ID cards at the gate and every time-in and time-out is recorded centrally. The original files are lost, so I rebuilt it as a full demo.",
+    issue: "Attendance was written by hand, which was slow to collect and hard to total. A reliable record needs both the student's card and the exact time it was read.",
+    why: "I wanted every tap at the reader to become a timestamped record that advisers and the school office can pull up at any time.",
+    impact: "The original prototype, an RFID reader and an Arduino feeding a central database, was demonstrated live. This rebuild adds a gate kiosk, dashboards, guardian texts and reports.",
+    built: [
+      "A gate kiosk: drag, click or type a card number, or plug in a USB reader that types the card number",
+      "On-time and late rules, repeat-tap protection, automatic absences and time-outs",
+      "A live dashboard, student profiles with 20-day history, enrollment and lost-card replacement",
+      "Records with manual entries, CSV export and print-ready reports, plus simulated guardian texts and an audit log",
+    ],
+    impactsTitle: "What it delivers",
+    impacts: [
+      "Every arrival and departure is timestamped automatically",
+      "Advisers see who is late or absent without counting by hand",
+      "Guardians hear about arrivals and absences right away",
+    ],
+    users: "Students · Advisers · School office · Guardians",
+    where: "High school thesis at Siquijor State College, rebuilt as a browser demo",
+    stack: ["RFID", "Arduino", "Database", "JavaScript"],
+    links: [{ label: "Case study", href: `${VA_SITE}/work/rfid-attendance.html` }],
+  },
+  {
+    id: "hotel-booking-review",
+    title: "Hotel Booking Record Review",
+    area: "Data quality",
+    badge: "DATASET",
+    type: "Python data check + review console",
+    summary: "A data-quality check of 36,275 public hotel bookings that confirms every arrival date is real and every stay has at least one night, then turns the 115 exceptions into an explained review queue.",
+    issue: "A reservations export is too big to review by hand. Some bookings had arrival dates that don't exist, such as February 29, 2018, and others showed a stay of zero nights.",
+    why: "I wanted a repeatable check that leaves the source untouched and gives the people fixing records a short list, each row with the reason it was flagged.",
+    impact: "36,160 bookings passed both checks and 115 were set aside with a reason: 37 impossible arrival dates and 78 zero-night stays, with no overlap.",
+    built: [
+      "A Python script that streams the CSV, checks the required columns and applies both rules",
+      "Counts-only JSON output, plus an optional private review list kept out of the repository",
+      "An interactive console: the check, the results, a review queue with fixes and a client-ready summary",
+      "A rule tester that explains exactly why a booking passes or gets flagged",
+    ],
+    impactsTitle: "What it delivers",
+    impacts: [
+      "Staff look at 115 bookings instead of 36,275",
+      "Nothing is deleted: every flagged row keeps its reason until a person decides",
+      "The same check reruns on the next export in seconds",
+    ],
+    users: "Reservations staff · Data assistants · Hotel managers",
+    where: "Independent project on a public hotel reservations dataset",
+    stack: ["Python", "CSV", "Data QA", "JavaScript"],
+    links: [{ label: "Source", href: `${VA}/blob/main/scripts/hotel_qa.py` }],
+  },
+  {
+    id: "sales-inventory-review",
+    title: "Sales & Inventory Record Review",
+    area: "Data quality",
+    badge: "DATASET",
+    type: "Python reconciliation + review workbench",
+    summary: "A reconciliation of 128,975 e-commerce order lines against a 9,271-row inventory list that isolates the rows needing attention without deleting a single valid sale.",
+    issue: "The sales export had blank amounts, zero quantities and repeated Order IDs, and its SKUs had to be checked against a separate inventory list with no snapshot date.",
+    why: "Removing every repeated Order ID would have deleted 8,597 real order lines. I wanted a review that understands what each row means before anything is removed.",
+    impact: "Narrowed the follow-ups to 229 non-canceled lines with no amount, 106 with zero quantity and 6 truly identical rows, and matched 6,617 of 7,195 sales SKUs to the inventory list.",
+    built: [
+      "Status-aware checks: canceled orders with no amount are expected, so only the other lines are flagged",
+      "Duplicate logic that tells multi-item orders apart from rows that are truly identical",
+      "A whitespace-trimmed SKU match between the sales report and the inventory list",
+      "An interactive workbench: fill missing values, merge true duplicates and map unknown SKUs to their closest match",
+    ],
+    impactsTitle: "What it delivers",
+    impacts: [
+      "Not one valid order line is deleted by mistake",
+      "Follow-ups are grouped by type, each with a clear next step",
+      "Counts-only output keeps customer and address data private",
+    ],
+    users: "Online sellers · Inventory and operations staff · Data assistants",
+    where: "Independent project on a public e-commerce sales dataset",
+    stack: ["Python", "CSV", "Data QA", "JavaScript"],
+    links: [{ label: "Source", href: `${VA}/blob/main/scripts/ecommerce_qa.py` }],
+  },
+];

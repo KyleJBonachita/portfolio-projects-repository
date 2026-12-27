@@ -6,6 +6,8 @@ Tools I built on my own initiative at HCLTech Philippines to support NVIDIA's GR
 
 The directory is also featured in my portfolio's *Project Showcase* at https://kylejbonachita.github.io/#projects.
 
+A second section, **School & data projects**, holds my own work outside the job: my undergraduate and high school theses and two data-quality reviews of public datasets, each rebuilt as an interactive demo.
+
 ## Projects
 
 | Project | Area | Type | What it does | Source |
@@ -31,10 +33,29 @@ The directory is also featured in my portfolio's *Project Showcase* at https://k
 | [Morning Tech Team Reminder](https://kylejbonachita.github.io/portfolio-projects-repository/demos/teams-reminder/) | Support & ticketing | Power Automate flow | A scheduled Power Automate flow that posts an Adaptive Card in Teams every weekday morning so the Tech Team logs its daily work. | Private |
 | [Performance Appraisal Maker](https://kylejbonachita.github.io/portfolio-projects-repository/demos/appraisal-maker/) | Dashboards & reporting | Apps Script web app | A small tool that turns appraisal scores into consistent, ready-to-paste AI prompts for performance and behaviour write-ups. | Private |
 
+## School & data projects
+
+These are my own projects, not NVIDIA or HCLTech tools.
+
+| Project | What it is | What the demo shows | Source |
+| --- | --- | --- | --- |
+| [Credit Card Anomaly Detection](https://kylejbonachita.github.io/portfolio-projects-repository/demos/credit-card-anomaly/) | My undergraduate thesis at Negros Oriental State University (2024): *Optimized OC-SVM Using Grid Search for Enhanced Credit Card Anomaly Detection* | A One-Class SVM that really trains in the browser on simulated transactions, a 36-setting grid search you can watch, the decision boundary, and an analyst review queue | Private |
+| [RFID Attendance Management System](https://kylejbonachita.github.io/portfolio-projects-repository/demos/rfid-attendance/) | My high school thesis at Siquijor State College, rebuilt after the original files were lost | A gate kiosk where cards are tapped, dragged or typed (USB readers work too), a simulated morning rush, late and absence rules, guardian texts, dashboards, records and reports | Private |
+| [Hotel Booking Record Review](https://kylejbonachita.github.io/portfolio-projects-repository/demos/hotel-booking-review/) | A Python check of 36,275 public hotel bookings | Every row checked, 115 set aside with a reason (37 impossible arrival dates, 78 zero-night stays), and a review queue you can work | [Public](https://github.com/KyleJBonachita/kylebonachita-va-portfolio/blob/main/scripts/hotel_qa.py) |
+| [Sales & Inventory Record Review](https://kylejbonachita.github.io/portfolio-projects-repository/demos/sales-inventory-review/) | A Python reconciliation of 128,975 order lines against a 9,271-row inventory list | Status-aware checks, why deleting repeated Order IDs would remove 8,597 real lines, SKU coverage, and a workbench for the follow-ups | [Public](https://github.com/KyleJBonachita/kylebonachita-va-portfolio/blob/main/scripts/ecommerce_qa.py) |
+
+<p>
+  <a href="https://kylejbonachita.github.io/portfolio-projects-repository/demos/credit-card-anomaly/"><img src="assets/shots/credit-card-anomaly.webp" alt="Credit Card Anomaly Detection demo: decision boundary and tuned model metrics" width="49%"></a>
+  <a href="https://kylejbonachita.github.io/portfolio-projects-repository/demos/rfid-attendance/"><img src="assets/shots/rfid-attendance.webp" alt="RFID Attendance demo: gate kiosk with a student timing in" width="49%"></a>
+  <a href="https://kylejbonachita.github.io/portfolio-projects-repository/demos/hotel-booking-review/"><img src="assets/shots/hotel-booking-review.webp" alt="Hotel Booking Record Review demo: the finished check" width="49%"></a>
+  <a href="https://kylejbonachita.github.io/portfolio-projects-repository/demos/sales-inventory-review/"><img src="assets/shots/sales-inventory-review.webp" alt="Sales and Inventory Record Review demo: the two files being reconciled" width="49%"></a>
+</p>
+
 ## About the demos
 
 - Each demo is a **recreation** of the original tool's interface and main workflow. They were written from scratch for this portfolio.
 - All names, emails, IDs, serial numbers, devices, floor layouts and numbers are **fictional sample data**. No NVIDIA or HCLTech source code, internal data, credentials or internal links are included.
+- In the two data-quality demos, the totals are the real results from my scripts on public datasets; the rows you review are invented examples. The thesis demo uses simulated transactions, so its numbers aren't the thesis results. The RFID demo's students, card numbers and phone numbers are all fictional, and it isn't an official Siquijor State College system.
 - Nothing is sent or saved. Reloading a demo resets it.
 - "Source" links go only to my own public repositories. The other tools live in private repositories.
 - NVIDIA, GR00T and HCLTech are trademarks of their owners. They are named only to describe where this work was done.
@@ -53,27 +74,6 @@ demos/<id>/index.html    One self-contained demo per project
 demos/shared/kit.*       Shared demo helpers: back-to-projects pill, toasts, CSV download, small SVG charts
 scripts/                 Screenshot generator (Playwright Chromium)
 ```
-
-### Run locally
-
-Open `index.html` in a browser, or serve the folder:
-
-```
-npx.cmd http-server . -p 8080
-```
-
-### Add or update a project
-
-1. Add an entry to `data/projects.js`.
-2. Create `demos/<id>/index.html`. Copy a similar demo and include `../shared/kit.css` and `../shared/kit.js`.
-3. Regenerate the screenshots with Playwright's Chromium:
-
-   ```
-   npm.cmd install
-   npm.cmd run shots -- <id>
-   ```
-
-4. If the project should also appear in the portfolio pop-up, add it to `nvidiaProjects` in the main portfolio's `src/data.js`, and copy `assets/thumbs/<id>.webp` to its `public/assets/nvidia-projects/` folder.
 
 ## License
 

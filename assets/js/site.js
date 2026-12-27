@@ -1,5 +1,6 @@
 (function () {
   const projects = window.PROJECTS || [];
+  const more = window.MORE_PROJECTS || [];
   const categories = window.CATEGORIES || [];
   const catLabel = Object.fromEntries(categories.map((c) => [c.id, c.label]));
   const SITE = "kylejbonachita.github.io/portfolio-projects-repository";
@@ -27,7 +28,7 @@
     const demo = `demos/${p.id}/`;
     const source = (p.links || []).find((l) => l.label === "Source");
     return `<article class="card" id="${p.id}" style="animation-delay:${Math.min(i, 8) * 45}ms">
-      <div class="card-head"><span class="tag"><i aria-hidden="true"></i>${esc(catLabel[p.category])}</span><span class="badge ${p.badge}">${p.badge}</span></div>
+      <div class="card-head"><span class="tag"><i aria-hidden="true"></i>${esc(catLabel[p.category] || p.area)}</span><span class="badge ${p.badge}">${p.badge}</span></div>
       <a class="mockup" href="${demo}" aria-label="Try the ${esc(p.title)} demo">
         <span class="bar" aria-hidden="true"><i></i><i></i><i></i><span>${SITE}/demos/${p.id}/</span></span>
         <span class="shot"><img src="assets/shots/${p.id}.webp" alt="Screenshot of the ${esc(p.title)} demo" loading="lazy" decoding="async" width="1280" height="800"><span class="over" aria-hidden="true"><span>Try demo ↗</span></span></span>
@@ -53,24 +54,32 @@
     const list = projects.filter((p) => (active === "all" || p.category === active) && (!q || [p.title, p.appName, p.summary, p.issue, p.why, p.impact, p.type, p.users, ...p.stack, ...p.built].join(" ").toLowerCase().includes(q)));
     $("#grid").innerHTML = list.map(card).join("") || `<p class="empty">No projects match “${esc(q)}”. Try another word or clear the filter.</p>`;
     $("#count").textContent = `Showing ${list.length} of ${projects.length} projects${active !== "all" ? ` in ${catLabel[active]}` : ""}${q ? ` matching “${q}”` : ""}.`;
-    document.querySelectorAll("[data-details]").forEach((b) => b.addEventListener("click", () => openDetails(b.dataset.details)));
+    $("#grid").querySelectorAll("[data-details]").forEach((b) => b.addEventListener("click", () => openDetails(b.dataset.details)));
+  }
+
+  function renderMore() {
+    const grid = $("#more-grid");
+    if (!grid) return;
+    grid.innerHTML = more.map(card).join("");
+    grid.querySelectorAll("[data-details]").forEach((b) => b.addEventListener("click", () => openDetails(b.dataset.details)));
   }
 
   const dialog = $("#details");
   function openDetails(id) {
-    const p = projects.find((x) => x.id === id);
+    const p = [...projects, ...more].find((x) => x.id === id);
     if (!p) return;
     const links = [{ label: "Try demo", href: `demos/${p.id}/`, pri: true }, ...(p.links || []).map((l) => ({ ...l, label: l.label === "Source" ? "Source code ↗" : l.label === "Video" ? "Watch video ↗" : `${l.label} ↗`, ext: true }))];
     dialog.innerHTML = `<div class="d-wrap">
       <button class="d-close" type="button" aria-label="Close details">✕</button>
-      <div class="d-head"><span class="tag"><i aria-hidden="true"></i>${esc(catLabel[p.category])}</span> <span class="badge ${p.badge}">${p.badge}</span><h2 id="d-title">${esc(p.title)}</h2><p>${esc(p.summary)}</p></div>
+      <div class="d-head"><span class="tag"><i aria-hidden="true"></i>${esc(catLabel[p.category] || p.area)}</span> <span class="badge ${p.badge}">${p.badge}</span><h2 id="d-title">${esc(p.title)}</h2><p>${esc(p.summary)}</p></div>
       <div class="d-grid">
         <div>
           <a class="d-shot" href="demos/${p.id}/" aria-label="Open the ${esc(p.title)} demo" style="display:block"><img src="assets/shots/${p.id}.webp" alt="Screenshot of the ${esc(p.title)} demo" width="1280" height="800"></a>
           <div class="d-meta">
             <span><b>Type:</b> ${esc(p.type)}${p.appName ? ` · originally “${esc(p.appName)}”` : ""}</span>
+            ${p.thesisTitle ? `<span><b>Thesis title:</b> ${esc(p.thesisTitle)}</span>` : ""}
             <span><b>Built for:</b> ${esc(p.users)}</span>
-            <span><b>Where:</b> Built on my own initiative at HCLTech Philippines to support NVIDIA GR00T robotics production</span>
+            <span><b>Where:</b> ${esc(p.where || "Built on my own initiative at HCLTech Philippines to support NVIDIA GR00T robotics production")}</span>
             ${p.credit ? `<span><b>Team:</b> ${esc(p.credit)}</span>` : ""}
             ${p.note ? `<span><b>History:</b> ${esc(p.note)}</span>` : ""}
           </div>
@@ -80,7 +89,7 @@
           <div class="d-sec"><h3>The issue</h3><p>${esc(p.issue)}</p></div>
           <div class="d-sec"><h3>Why I built it</h3><p>${esc(p.why)}</p></div>
           <div class="d-sec"><h3>What I built</h3><ul>${p.built.map((b) => `<li>${esc(b)}</li>`).join("")}</ul></div>
-          <div class="d-sec"><h3>How it supported production</h3><ul>${p.impacts.map((b) => `<li>${esc(b)}</li>`).join("")}</ul></div>
+          <div class="d-sec"><h3>${esc(p.impactsTitle || "How it supported production")}</h3><ul>${p.impacts.map((b) => `<li>${esc(b)}</li>`).join("")}</ul></div>
         </div>
       </div>
       <div class="d-links">${links.map((l) => `<a class="btn${l.pri ? " pri" : ""}" href="${l.href}"${l.ext ? ' target="_blank" rel="noreferrer"' : ""}>${esc(l.label)}</a>`).join("")}</div>
@@ -95,6 +104,7 @@
   $("#search").addEventListener("input", render);
   chips();
   render();
+  renderMore();
 
   // Deep links: #<id> scrolls to the card (used by the demo "All projects" button); #details-<id> opens the details.
   const hash = decodeURIComponent(location.hash.slice(1));
