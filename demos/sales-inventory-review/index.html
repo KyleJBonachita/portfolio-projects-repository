@@ -3,525 +3,362 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sales &amp; Inventory Record Review — Interactive demo · Kyle Bonachita</title>
-<meta name="description" content="A reconciliation console for a public e-commerce sales dataset: 128,975 order lines checked against a 9,271-row inventory list, with status-aware checks, a duplicate trap explained and a hands-on review workbench. Real totals, invented example rows.">
+<title>Validation results · sales_report.csv — Interactive demo · Kyle Bonachita</title>
+<meta name="description" content="A data-validation report for an e-commerce sales export and its inventory list: 15 checks over 128,975 order lines with observed counts, example rows to resolve, follow-ups and a run log.">
 <link rel="icon" href="../../assets/favicon.svg">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../shared/kit.css">
 <style>
   :root {
-    --bg: #f5f5fb; --panel: #fff; --ink: #111827; --ink2: #374151; --muted: #6b7280; --line: #e5e7eb; --soft: #f9fafb;
-    --indigo: #4f46e5; --indigo2: #6366f1; --deep: #1e1b4b; --teal: #0d9488; --teal2: #14b8a6; --orange: #ea580c; --amber: #d97706;
-    --ok: #15803d; --okbg: #dcfce7; --warnbg: #ffedd5; --bad: #b91c1c; --badbg: #fee2e2; --sky: #0369a1; --skybg: #e0f2fe;
-    --r: 16px; --shadow: 0 1px 2px rgba(17, 24, 39, .05), 0 12px 32px rgba(30, 27, 75, .07);
-    --mono: "JetBrains Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
+    --ink: #212529; --ink2: #495057; --muted: #6c757d; --line: #dee2e6; --line2: #e9ecef; --bg: #f8f9fa; --white: #fff;
+    --blue: #0d6efd; --blue2: #0a58ca; --nav: #1f2933; --red: #dc3545; --redbg: #f8d7da; --green: #198754; --greenbg: #d1e7dd; --amber: #b8860b; --amberbg: #fff3cd; --info: #0aa2c0; --infobg: #cff4fc;
+    --mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; }
   [hidden] { display: none !important; }
-  body { min-height: 100vh; font: 15px/1.55 "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); -webkit-font-smoothing: antialiased; }
-  button, input, select { font: inherit; color: inherit; }
+  body { font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; color: var(--ink); background: var(--white); }
+  button, input, select, textarea { font: inherit; color: inherit; }
   button { cursor: pointer; }
-  .wrap { width: min(1180px, calc(100% - 40px)); margin: 0 auto; }
-  .top { position: sticky; top: 0; z-index: 30; background: rgba(30, 27, 75, .94); backdrop-filter: blur(12px); }
-  .top .wrap { display: flex; align-items: center; gap: 16px; min-height: 64px; }
-  .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; color: #fff; }
-  .logo i { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, var(--teal2), var(--indigo2)); box-shadow: 0 6px 18px rgba(99, 102, 241, .4); }
-  .logo i svg { width: 19px; height: 19px; color: #fff; }
-  .logo small { display: block; font-size: 11.5px; font-weight: 600; color: #a5b4fc; }
-  .tabs-top { display: flex; gap: 4px; margin-left: auto; padding: 4px; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .1); border-radius: 999px; }
-  .tabs-top a { display: inline-flex; align-items: center; min-height: 34px; padding: 0 14px; font-size: 13px; font-weight: 600; color: #c7d2fe; text-decoration: none; border-radius: 999px; }
-  .tabs-top a:hover, .tabs-top a.on { color: #fff; background: rgba(255, 255, 255, .12); }
+  a, .link { color: var(--blue); text-decoration: none; background: none; border: 0; padding: 0; cursor: pointer; }
+  a:hover, .link:hover { text-decoration: underline; color: var(--blue2); }
+  code, .mono { font-family: var(--mono); font-size: 12.5px; }
 
-  .hero { position: relative; overflow: hidden; color: #fff; background: radial-gradient(900px 420px at 90% 0%, rgba(99, 102, 241, .55), transparent 60%), radial-gradient(700px 400px at 0% 100%, rgba(20, 184, 166, .32), transparent 60%), var(--deep); }
-  .hero::after { content: ""; position: absolute; inset: 0; background-image: radial-gradient(rgba(255, 255, 255, .08) 1px, transparent 1px); background-size: 22px 22px; mask-image: linear-gradient(180deg, #000, transparent 90%); pointer-events: none; }
-  .hero .wrap { position: relative; z-index: 1; padding: 54px 0 60px; }
-  .eyebrow { display: inline-flex; padding: 6px 12px; font-size: 12.5px; font-weight: 700; color: #99f6e4; letter-spacing: .04em; text-transform: uppercase; background: rgba(20, 184, 166, .14); border: 1px solid rgba(20, 184, 166, .4); border-radius: 999px; }
-  .hero h1 { max-width: 820px; margin: 16px 0 0; font-size: clamp(30px, 4.2vw, 48px); line-height: 1.1; letter-spacing: -.03em; }
-  .hero h1 span { background: linear-gradient(90deg, #5eead4, #a5b4fc); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  .hero p.lead { max-width: 640px; margin: 16px 0 26px; font-size: 17px; color: #c7d2fe; }
-  .files { display: grid; grid-template-columns: minmax(0, 1fr) 120px minmax(0, 1fr); align-items: center; gap: 0; margin-top: 30px; }
-  .file { padding: 18px 20px; background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .15); border-radius: 18px; backdrop-filter: blur(8px); }
-  .file b { display: flex; align-items: center; gap: 10px; font-family: var(--mono); font-size: 14px; }
-  .file b i { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: rgba(255, 255, 255, .1); }
-  .file b svg { width: 17px; height: 17px; }
-  .file ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 14px 0 0; padding: 0; list-style: none; }
-  .file li { padding: 10px 12px; background: rgba(0, 0, 0, .18); border-radius: 12px; }
-  .file li small { display: block; font-size: 11px; font-weight: 600; color: #a5b4fc; text-transform: uppercase; letter-spacing: .05em; }
-  .file li strong { font-size: 18px; }
-  .file .note { margin: 10px 0 0; font-size: 12.5px; color: #fdba74; }
-  .link { position: relative; height: 2px; margin: 0 10px; background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .5) 0 8px, transparent 8px 16px); }
-  .link span { position: absolute; left: 50%; top: 50%; display: grid; place-items: center; width: 42px; height: 42px; font-size: 18px; transform: translate(-50%, -50%); background: var(--deep); border: 2px solid rgba(255, 255, 255, .3); border-radius: 50%; }
-  .link::after { content: ""; position: absolute; top: -4px; left: 0; width: 10px; height: 10px; background: #5eead4; border-radius: 50%; box-shadow: 0 0 12px #5eead4; animation: travel 2.4s ease-in-out infinite; }
-  @keyframes travel { 0% { left: 0; opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { left: calc(100% - 10px); opacity: 0; } }
-  .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
-  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 44px; padding: 0 20px; font-size: 14px; font-weight: 700; line-height: 1.2; white-space: nowrap; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 12px; transition: transform .15s, box-shadow .2s, background .2s; }
-  .btn svg { flex: none; width: 17px; height: 17px; }
-  .btn:hover { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(17, 24, 39, .12); }
-  .btn.pri { color: #fff; background: linear-gradient(135deg, var(--indigo), var(--indigo2)); border-color: transparent; box-shadow: 0 8px 22px rgba(79, 70, 229, .35); }
-  .btn.teal { color: #042f2e; background: linear-gradient(135deg, #5eead4, var(--teal2)); border-color: transparent; box-shadow: 0 8px 22px rgba(20, 184, 166, .35); }
-  .btn.ghost { color: #e0e7ff; background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .2); }
-  .btn.sm { min-height: 36px; padding: 0 14px; font-size: 13px; border-radius: 10px; }
-  .btn.danger { color: var(--bad); border-color: #fecaca; }
+  .topnav { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 14px; height: 48px; padding: 0 16px; color: #e9ecef; background: var(--nav); }
+  .topnav b { font-weight: 600; letter-spacing: .01em; }
+  .topnav .sep { color: #6c7a89; }
+  .topnav .path { color: #adb5bd; font-size: 13px; }
+  .topnav .right { margin-left: auto; display: flex; align-items: center; gap: 12px; font-size: 13px; color: #adb5bd; }
+  .layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); min-height: calc(100vh - 48px); }
+  .side { position: sticky; top: 48px; height: calc(100vh - 48px); overflow: auto; padding: 16px 0; background: var(--bg); border-right: 1px solid var(--line); }
+  .side h6 { margin: 0 0 6px; padding: 0 16px; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  .side nav { display: grid; margin-bottom: 18px; }
+  .side nav button { display: flex; align-items: center; gap: 8px; padding: 7px 16px; text-align: left; color: var(--ink2); background: none; border: 0; border-left: 3px solid transparent; }
+  .side nav button:hover { background: #eef0f2; }
+  .side nav button[aria-current="page"] { font-weight: 600; color: var(--ink); background: #e7f1ff; border-left-color: var(--blue); }
+  .side nav button .n { margin-left: auto; font-size: 12px; font-weight: 600; }
+  .side nav button .n.fail { color: var(--red); } .side nav button .n.ok { color: var(--green); }
+  .side .run-box { margin: 0 16px; padding: 12px; font-size: 12.5px; color: var(--ink2); background: #fff; border: 1px solid var(--line); border-radius: 6px; }
+  .side .run-box b { display: block; color: var(--ink); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 31px; padding: 0 12px; font-size: 13px; line-height: 1; white-space: nowrap; color: var(--ink); background: #fff; border: 1px solid #ced4da; border-radius: 5px; }
+  .btn:hover { background: #f1f3f5; }
+  .btn:disabled { opacity: .6; cursor: default; }
+  .btn.primary { color: #fff; background: var(--blue); border-color: var(--blue); }
+  .btn.primary:hover { background: var(--blue2); }
+  .btn.sm { height: 26px; padding: 0 9px; font-size: 12px; }
+  .btn.full { width: 100%; margin-top: 10px; }
 
-  main { padding: 34px 0 90px; }
-  .panel { margin-top: 26px; padding: 28px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow); }
-  .panel-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; margin-bottom: 22px; }
-  .panel-head h2 { margin: 0; font-size: 22px; letter-spacing: -.02em; }
-  .panel-head p { margin: 4px 0 0; max-width: 660px; color: var(--muted); }
-  .kicker { display: block; margin-bottom: 6px; font-size: 12px; font-weight: 800; color: var(--indigo); letter-spacing: .08em; text-transform: uppercase; }
+  main { min-width: 0; padding: 22px 28px 80px; }
+  .crumbs { margin-bottom: 4px; font-size: 13px; color: var(--muted); }
+  h1 { margin: 0 0 14px; font-size: 24px; font-weight: 600; }
+  h2 { margin: 28px 0 10px; font-size: 18px; font-weight: 600; }
+  .lead { max-width: 820px; margin: -6px 0 18px; color: var(--ink2); }
+  .facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0 0 6px; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .facts div { padding: 10px 14px; border-right: 1px solid var(--line); }
+  .facts div:last-child { border-right: 0; }
+  .facts dt { font-size: 12px; color: var(--muted); }
+  .facts dd { margin: 2px 0 0; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .status-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 14px 0 0; }
+  .badge { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; font-size: 12px; font-weight: 600; border-radius: 4px; }
+  .badge.fail { color: #842029; background: var(--redbg); } .badge.ok { color: #0f5132; background: var(--greenbg); } .badge.info { color: #055160; background: var(--infobg); } .badge.warn { color: #664d03; background: var(--amberbg); }
 
-  /* Pipeline */
-  .pipeline { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; counter-reset: step; }
-  .stage { position: relative; padding: 16px; background: var(--soft); border: 1px solid var(--line); border-radius: 14px; transition: border-color .3s, background .3s, box-shadow .3s; }
-  .stage::before { counter-increment: step; content: counter(step); display: grid; place-items: center; width: 28px; height: 28px; margin-bottom: 10px; font-size: 13px; font-weight: 800; color: var(--muted); background: #fff; border: 1px solid var(--line); border-radius: 9px; }
-  .stage b { display: block; font-size: 14px; }
-  .stage p { margin: 4px 0 0; font-size: 12.5px; color: var(--muted); }
-  .stage .out { margin-top: 10px; font-family: var(--mono); font-size: 12.5px; font-weight: 600; color: var(--ink2); min-height: 20px; }
-  .stage.run { border-color: var(--indigo2); background: #eef2ff; box-shadow: 0 0 0 4px rgba(99, 102, 241, .15); }
-  .stage.run::before { content: ""; border: 3px solid #c7d2fe; border-top-color: var(--indigo); animation: spin .8s linear infinite; }
-  .stage.ok { border-color: #86efac; background: #f0fdf4; }
-  .stage.ok::before { content: "✓"; color: #fff; background: #22c55e; border-color: #22c55e; }
+  table.t { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .t th { padding: 8px 10px; font-size: 12px; font-weight: 600; color: var(--ink2); text-align: left; background: var(--bg); border-top: 1px solid var(--line); border-bottom: 2px solid var(--line); }
+  .t td { padding: 9px 10px; vertical-align: top; border-bottom: 1px solid var(--line2); }
+  .t td.num, .t th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .t tr.exp > td { cursor: pointer; }
+  .t tr.exp:hover > td { background: #f8fbff; }
+  .t tr.open > td { background: #f4f8ff; }
+  .ico { display: inline-grid; place-items: center; width: 18px; height: 18px; font-size: 11px; font-weight: 700; color: #fff; border-radius: 50%; }
+  .ico.ok { background: var(--green); } .ico.fail { background: var(--red); } .ico.info { background: var(--info); } .ico.run { background: transparent; border: 2px solid #9ec5fe; border-top-color: var(--blue); animation: spin .8s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
-  .run-meter { height: 10px; margin-top: 16px; overflow: hidden; background: #e0e7ff; border-radius: 999px; }
-  .run-meter span { display: block; width: 0; height: 100%; background: linear-gradient(90deg, var(--indigo), var(--teal2)); border-radius: inherit; transition: width .2s linear; }
+  .exp-name code { color: #6f42c1; overflow-wrap: anywhere; }
+  table.checks-t { table-layout: fixed; }
+  .exp-name small { display: block; margin-top: 2px; color: var(--muted); font-size: 12.5px; }
+  .observed b { font-variant-numeric: tabular-nums; }
+  .observed small { display: block; color: var(--muted); font-size: 12px; }
+  .chev { color: var(--muted); font-size: 12px; transition: transform .15s; display: inline-block; }
+  tr.open .chev { transform: rotate(90deg); }
+  .detail td { padding: 0 10px 14px 38px; background: #f4f8ff; border-bottom: 1px solid var(--line); }
+  .detail p { margin: 0 0 10px; max-width: 860px; color: var(--ink2); }
+  .sample { border: 1px solid var(--line); border-radius: 6px; overflow: auto; background: #fff; }
+  .sample table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .sample th { padding: 6px 8px; font-weight: 600; text-align: left; white-space: nowrap; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .sample td { padding: 6px 8px; white-space: nowrap; border-bottom: 1px solid var(--line2); }
+  .sample tr:last-child td { border-bottom: 0; }
+  .sample td.miss { color: var(--red); font-weight: 600; background: #fff5f5; }
+  .sample td.done { color: var(--green); font-weight: 600; }
+  .sample .acts { display: flex; gap: 6px; }
+  .sample input { width: 90px; height: 26px; padding: 0 8px; border: 1px solid #ced4da; border-radius: 4px; }
+  .sample caption { padding: 6px 8px; font-size: 12px; color: var(--muted); text-align: left; caption-side: bottom; border-top: 1px solid var(--line2); }
+  .sugg { display: flex; flex-wrap: wrap; gap: 4px; }
+  .sugg button { height: 24px; padding: 0 7px; font: 11.5px var(--mono); color: var(--blue); background: #fff; border: 1px solid #b6d4fe; border-radius: 4px; }
+  .sugg button:hover { background: #e7f1ff; }
+  .sugg em { font-style: normal; font-family: system-ui, sans-serif; color: var(--muted); }
+  .orderdemo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+  .orderdemo .box { padding: 10px 12px; font-size: 13px; background: #fff; border: 1px solid var(--line); border-radius: 6px; }
+  .orderdemo .box b { display: block; margin-bottom: 4px; }
+  .orderdemo .bad { border-color: #f1aeb5; background: #fff5f5; } .orderdemo .good { border-color: #a3cfbb; background: #f3faf6; }
+  .strike td { color: #adb5bd; text-decoration: line-through; }
+  .msg { width: 100%; height: 250px; padding: 12px; font: 13px/1.6 var(--mono); border: 1px solid #ced4da; border-radius: 6px; resize: vertical; }
+  .log { margin: 0; padding: 14px 16px; overflow: auto; font: 12.5px/1.65 var(--mono); color: #24292f; background: #f6f8fa; border: 1px solid var(--line); border-radius: 6px; white-space: pre-wrap; min-height: 320px; }
+  .log .c { color: #6a737d; } .log .w { color: #9a6700; } .log .e { color: #cf222e; } .log .g { color: #1a7f37; }
+  .row-acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
+  .note { padding: 10px 12px; font-size: 13px; color: #664d03; background: var(--amberbg); border: 1px solid #ffe69c; border-radius: 6px; }
 
-  /* Findings */
-  .locked { position: relative; min-height: 220px; }
-  .locked > .lock { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; text-align: center; background: rgba(245, 245, 251, .85); backdrop-filter: blur(3px); border-radius: var(--r); }
-  .lock b { display: block; font-size: 16px; } .lock p { margin: 6px 0 14px; font-size: 13.5px; color: var(--muted); }
-  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
-  .card { padding: 22px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
-  .card h3 { margin: 0; font-size: 16px; }
-  .card > p { margin: 4px 0 16px; font-size: 13px; color: var(--muted); }
-  .sieve { display: grid; gap: 10px; }
-  .sieve .lvl { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; }
-  .sieve .bar { height: 34px; display: flex; align-items: center; min-width: 0; padding: 0 12px; font-size: 12.5px; font-weight: 700; color: #fff; border-radius: 10px; width: 0; transition: width 1.1s cubic-bezier(.2, .8, .2, 1), min-width 1.1s; white-space: nowrap; overflow: hidden; }
-  .sieve .bar.grown { min-width: 108px; }
-  .sieve .num { min-width: 70px; font-size: 18px; font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; }
-  .sieve .b1 { background: linear-gradient(90deg, #6366f1, #4f46e5); } .sieve .b2 { background: linear-gradient(90deg, #9ca3af, #6b7280); } .sieve .b3 { background: linear-gradient(90deg, #fb923c, #ea580c); }
-  .sieve .arrow { margin-left: 12px; font-size: 12px; color: var(--muted); }
-  .callout { margin-top: 14px; padding: 12px 14px; font-size: 13px; color: #7c2d12; background: var(--warnbg); border: 1px solid #fed7aa; border-radius: 12px; }
-  .trap { margin-top: 18px; }
-  .switch { display: inline-flex; padding: 4px; background: var(--soft); border: 1px solid var(--line); border-radius: 12px; }
-  .switch button { min-height: 38px; padding: 0 16px; font-size: 13.5px; font-weight: 700; color: var(--muted); background: transparent; border: 0; border-radius: 9px; }
-  .switch button[aria-pressed="true"] { color: #fff; background: var(--deep); }
-  .trap-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; margin-top: 16px; align-items: start; }
-  .order { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
-  .order header { display: flex; justify-content: space-between; padding: 10px 14px; font-size: 12.5px; font-weight: 700; color: var(--muted); background: var(--soft); border-bottom: 1px solid var(--line); }
-  .order .line { display: grid; grid-template-columns: 1.2fr 1.4fr .5fr .8fr auto; gap: 10px; align-items: center; padding: 10px 14px; font-size: 13px; border-bottom: 1px solid var(--line); transition: background .3s, opacity .3s; }
-  .order .line:last-child { border-bottom: 0; }
-  .order .line .mono { font-family: var(--mono); font-size: 12px; }
-  .order .line.gone { opacity: .45; text-decoration: line-through; background: var(--badbg); }
-  .order .line.dupe { background: var(--warnbg); }
-  .tag { display: inline-flex; padding: 2px 9px; font-size: 11.5px; font-weight: 700; border-radius: 999px; }
-  .tag.keep { color: var(--ok); background: var(--okbg); } .tag.del { color: var(--bad); background: var(--badbg); } .tag.chk { color: var(--orange); background: var(--warnbg); }
-  .verdict { padding: 18px 20px; border-radius: 14px; border: 1px solid var(--line); }
-  .verdict.bad { background: #fef2f2; border-color: #fecaca; } .verdict.good { background: #f0fdf4; border-color: #bbf7d0; }
-  .verdict b { display: block; font-size: 34px; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
-  .verdict.bad b { color: var(--bad); } .verdict.good b { color: var(--ok); }
-  .verdict p { margin: 4px 0 0; font-size: 13.5px; color: var(--ink2); }
-  .verdict ul { margin: 12px 0 0; padding-left: 18px; font-size: 13px; color: var(--ink2); }
-  .coverage { display: flex; align-items: center; gap: 22px; }
-  .legend { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; font-size: 13.5px; }
-  .legend li { display: flex; align-items: center; gap: 10px; } .legend i { width: 12px; height: 12px; border-radius: 4px; } .legend b { margin-left: auto; padding-left: 12px; font-variant-numeric: tabular-nums; }
-  .stack { display: flex; height: 28px; margin: 14px 0 8px; overflow: hidden; border-radius: 8px; }
-  .stack span { display: grid; place-items: center; font-size: 11.5px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; }
-  .mini { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
-  .mini div { padding: 12px; text-align: center; background: var(--soft); border: 1px solid var(--line); border-radius: 12px; }
-  .mini b { display: block; font-size: 20px; font-weight: 800; } .mini small { font-size: 12px; color: var(--muted); }
-  .clean { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
-  .clean span { display: inline-flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 14px; font-size: 13px; font-weight: 600; color: var(--ok); background: var(--okbg); border-radius: 999px; }
-
-  /* Workbench */
-  .wtabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
-  .wtab { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 14px; font-size: 13px; font-weight: 700; color: var(--ink2); background: var(--soft); border: 1px solid var(--line); border-radius: 999px; }
-  .wtab small { padding: 1px 8px; font-size: 11.5px; color: var(--muted); background: #fff; border-radius: 999px; }
-  .wtab[aria-selected="true"] { color: #fff; background: var(--indigo); border-color: var(--indigo); }
-  .wtab[aria-selected="true"] small { color: var(--indigo); }
-  .wtab.done small { color: #fff; background: #22c55e; }
-  .progress { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; font-size: 13px; color: var(--muted); }
-  .progress .run-meter { flex: 1; margin: 0; height: 8px; }
-  .progress .run-meter span { background: linear-gradient(90deg, #22c55e, #15803d); }
-  .items { display: grid; gap: 10px; }
-  .item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 14px 16px; background: var(--soft); border: 1px solid var(--line); border-radius: 14px; transition: background .3s, border-color .3s; }
-  .item.resolved { background: #f0fdf4; border-color: #bbf7d0; }
-  .item h4 { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; }
-  .item h4 .mono { font-family: var(--mono); font-size: 12.5px; }
-  .item .meta { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 6px; font-size: 12.5px; color: var(--muted); }
-  .item .meta b { color: var(--ink2); }
-  .item .empty-val { color: var(--bad); font-weight: 700; }
-  .item .acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
-  .item .acts input { width: 110px; min-height: 36px; padding: 0 10px; background: #fff; border: 1px solid var(--line); border-radius: 10px; }
-  .sugs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-  .sug { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 10px; font-family: var(--mono); font-size: 12px; color: var(--ink2); background: #fff; border: 1px solid var(--line); border-radius: 9px; }
-  .sug:hover { border-color: var(--indigo2); color: var(--indigo); }
-  .sug em { font-style: normal; font-family: "Inter", sans-serif; font-size: 11px; font-weight: 700; color: var(--teal); }
-  .diff { margin-top: 8px; display: grid; gap: 4px; font-family: var(--mono); font-size: 12px; }
-  .diff span { padding: 4px 8px; background: #fff; border-radius: 6px; }
-  .resolution { font-size: 13px; font-weight: 700; color: var(--ok); }
-
-  /* Hand-off */
-  .handoff { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr); gap: 18px; }
-  .message { padding: 20px 22px; font-size: 14.5px; line-height: 1.7; color: var(--ink2); background: var(--soft); border: 1px solid var(--line); border-radius: 14px; white-space: pre-line; }
-  .message::before { content: "Message to the client"; display: block; margin-bottom: 8px; font-size: 11.5px; font-weight: 800; color: var(--indigo); letter-spacing: .08em; text-transform: uppercase; }
-  .exports { display: grid; gap: 10px; align-content: start; }
-  .exports .btn { justify-content: flex-start; width: 100%; }
-  .foot { margin-top: 26px; font-size: 12.5px; color: var(--muted); text-align: center; }
-
-  @media (max-width: 1000px) {
-    .pipeline { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .grid2, .trap-body, .handoff { grid-template-columns: 1fr; }
-    .files { grid-template-columns: 1fr; gap: 14px; }
-    .link { height: 40px; width: 2px; margin: 0 auto; background: repeating-linear-gradient(180deg, rgba(255, 255, 255, .5) 0 8px, transparent 8px 16px); }
-    .link::after { display: none; }
-    .tabs-top { display: none; }
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    .side { position: static; height: auto; padding: 10px 0; border-right: 0; border-bottom: 1px solid var(--line); }
+    .side nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .side .run-box { display: flex; align-items: center; gap: 10px; }
+    .side .run-box .btn.full { width: auto; margin: 0 0 0 auto; }
+    main { padding: 18px 14px 80px; }
+    .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .facts div:nth-child(2) { border-right: 0; }
+    .facts div:nth-child(-n + 2) { border-bottom: 1px solid var(--line); }
+    .orderdemo { grid-template-columns: 1fr; }
+    .topnav .path { display: none; }
+    .t .hide-sm { display: none; }
+    .detail td { padding-left: 10px; }
+    .checks-t col:nth-child(2) { width: 54%; }
+    .t td, .t th { padding-left: 6px; padding-right: 6px; }
   }
-  @media (max-width: 600px) {
-    .wrap { width: calc(100% - 28px); }
-    .panel { padding: 20px 16px; }
-    .pipeline, .mini { grid-template-columns: 1fr; }
-    .file ul { grid-template-columns: 1fr 1fr; }
-    .item { grid-template-columns: 1fr; }
-    .item .acts { justify-content: flex-start; }
-    .order .line { grid-template-columns: 1fr 1fr; }
-    .coverage { flex-direction: column; align-items: stretch; }
-  }
-  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
-<body data-demo="sales-inventory-review" data-app="Sales & Inventory Record Review"
-  data-about="A reconciliation I ran on a public e-commerce sales dataset: 128,975 order lines and a separate 9,271-row inventory list. The totals on this page are the real results from my Python script; the rows in the workbench are invented examples."
-  data-sample="No customer, address or price data is used. Nothing is sent or saved, and reloading the page resets it.">
+<body data-demo="sales-inventory-review" data-app="Order data checks"
+  data-about="A validation report for the public e-commerce sales export and inventory list I checked with Python. Every observed count is a real result from my script (128,975 order lines, 9,271 inventory rows)."
+  data-sample="The example rows under each check are invented. No customer, address or price data is used, and nothing is sent or saved.">
 
-<header class="top"><div class="wrap">
-  <div class="logo"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h2l2.4 12.4a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 7H6"/><circle cx="9" cy="21" r="1"/><circle cx="18" cy="21" r="1"/></svg></i><div>Order Line QA<small>Sales &amp; Inventory Record Review</small></div></div>
-  <nav class="tabs-top" aria-label="Sections"><a href="#run">Run</a><a href="#findings">Findings</a><a href="#workbench">Workbench</a><a href="#handoff">Hand off</a></nav>
-</div></header>
+<header class="topnav">
+  <b>Order data checks</b><span class="sep">/</span><span class="path">ecommerce-sales · validation results</span>
+  <span class="right"><span id="top-status">Last run: Feb 16, 2026 10:42</span></span>
+</header>
 
-<section class="hero"><div class="wrap">
-  <span class="eyebrow">Reconciliation · public e-commerce dataset</span>
-  <h1>128,975 order lines checked. <span>Not one valid sale deleted.</span></h1>
-  <p class="lead">"Just remove the duplicates and blanks" sounds simple. Done carelessly, it would have deleted 8,597 real order lines. This review finds only the rows that truly need attention, and explains why.</p>
-  <div class="files">
-    <div class="file"><b><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg></i>sales_report.csv</b>
-      <ul><li><small>Order lines</small><strong>128,975</strong></li><li><small>Orders</small><strong>120,378</strong></li><li><small>Distinct SKUs</small><strong>7,195</strong></li></ul></div>
-    <div class="link" aria-hidden="true"><span>⇄</span></div>
-    <div class="file"><b><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg></i>inventory_list.csv</b>
-      <ul><li><small>Rows</small><strong>9,271</strong></li><li><small>Unique SKUs</small><strong>9,170</strong></li><li><small>Snapshot date</small><strong>None</strong></li></ul>
-      <p class="note">⚠ No date: it shows catalog coverage, not stock on the day of the order.</p></div>
-  </div>
-  <div class="actions">
-    <button class="btn teal" id="run-btn" type="button"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14Z"/></svg>Run the reconciliation</button>
-    <button class="btn ghost" id="skip" type="button">Skip to the findings</button>
-  </div>
-</div></section>
+<div class="layout">
+  <aside class="side">
+    <h6>Validation results</h6>
+    <nav aria-label="Pages">
+      <button type="button" data-page="overview" aria-current="page">Overview</button>
+      <button type="button" data-page="sales">sales_report.csv <span class="n fail" id="nav-sales">6 failed</span></button>
+      <button type="button" data-page="inventory">inventory_list.csv <span class="n fail" id="nav-inv">2 failed</span></button>
+      <button type="button" data-page="log">Run log</button>
+    </nav>
+    <div class="run-box"><div><b>Run #14</b><span id="run-meta">Feb 16, 2026 10:42 · python ecommerce_qa.py</span></div><button class="btn full" type="button" id="rerun">Run again</button></div>
+  </aside>
 
-<main class="wrap">
-  <section class="panel" id="run" aria-labelledby="run-title">
-    <div class="panel-head"><div><span class="kicker">Pipeline</span><h2 id="run-title">Five checks, in the order that keeps data safe</h2><p>Each stage reads both files as they are. Nothing is changed or deleted at this point: the output is a list of rows for a person to look at.</p></div></div>
-    <div class="pipeline" id="pipeline">
-      <div class="stage" data-stage="0"><b>Check the columns</b><p>Order ID, Status, SKU, Qty, Amount and shipping fields are all present.</p><div class="out"></div></div>
-      <div class="stage" data-stage="1"><b>Read every line</b><p>Stream 128,975 order lines and 9,271 inventory rows.</p><div class="out"></div></div>
-      <div class="stage" data-stage="2"><b>Status-aware gaps</b><p>Blank amounts and zero quantities, split by canceled vs. other.</p><div class="out"></div></div>
-      <div class="stage" data-stage="3"><b>Real duplicates only</b><p>Separate repeated Order IDs from rows that are truly identical.</p><div class="out"></div></div>
-      <div class="stage" data-stage="4"><b>Match SKUs</b><p>Trim spaces, then compare sales SKUs with the inventory list.</p><div class="out"></div></div>
-    </div>
-    <div class="run-meter" aria-hidden="true"><span id="run-bar"></span></div>
-  </section>
-
-  <section class="panel locked" id="findings" aria-labelledby="findings-title">
-    <div class="lock" id="lock-f"><div><b>Run the reconciliation first</b><p>The findings appear when all five checks finish.</p><button class="btn pri sm" type="button" data-run>Run it</button></div></div>
-    <div class="panel-head"><div><span class="kicker">Findings · real totals</span><h2 id="findings-title">What actually needs a person</h2><p>Every number below comes from the full dataset.</p></div></div>
-    <div class="grid2">
-      <div class="card">
-        <h3>Blank amounts: status matters</h3><p>Canceled orders have no amount, and that's expected. Only the others need a look.</p>
-        <div class="sieve">
-          <div class="lvl"><div class="bar b1" data-w="100">All lines with no amount</div><span class="num" data-count="7795">0</span></div>
-          <div class="lvl"><div class="bar b2" data-w="97.1">Canceled (expected)</div><span class="num" data-count="7566">0</span></div>
-          <div class="lvl"><div class="bar b3" data-w="9">Review</div><span class="num" data-count="229">0</span></div>
-        </div>
-      </div>
-      <div class="card">
-        <h3>Zero quantities: same story</h3><p>Most zero-quantity lines are canceled orders. 106 others need checking.</p>
-        <div class="sieve">
-          <div class="lvl"><div class="bar b1" data-w="100">All lines with zero Qty</div><span class="num" data-count="12807">0</span></div>
-          <div class="lvl"><div class="bar b2" data-w="99.2">Canceled (expected)</div><span class="num" data-count="12701">0</span></div>
-          <div class="lvl"><div class="bar b3" data-w="7">Review</div><span class="num" data-count="106">0</span></div>
-        </div>
-      </div>
-    </div>
-    <p class="callout"><b>Careful:</b> the 229 and 106 lines can overlap, so they aren't added together as a count of distinct orders.</p>
-
-    <div class="card trap">
-      <h3>The duplicate trap</h3><p>8,597 lines share an Order ID with an earlier line. Are they duplicates? Switch between the two cleanups.</p>
-      <div class="switch" role="group" aria-label="Cleanup approach"><button type="button" aria-pressed="false" data-mode="naive">Delete repeated Order IDs</button><button type="button" aria-pressed="true" data-mode="safe">Review true duplicates</button></div>
-      <div class="trap-body">
-        <div class="order" id="order"></div>
-        <div id="trap-verdict"></div>
-      </div>
-    </div>
-
-    <div class="grid2" style="margin-top:18px">
-      <div class="card">
-        <h3>SKU coverage</h3><p>Distinct sales SKUs found in the inventory list after trimming spaces.</p>
-        <div class="coverage"><div id="cov-donut"></div>
-          <ul class="legend"><li><i style="background:#14b8a6"></i>Found in the inventory<b>6,617</b></li><li><i style="background:#ea580c"></i>Not in the list<b>578</b></li><li><i style="background:#e5e7eb"></i>Distinct sales SKUs<b>7,195</b></li></ul></div>
-        <p class="callout" style="margin-top:16px">With no snapshot date, a missing SKU might be discontinued, renamed or simply listed later. It's a follow-up, not proof of a stockout.</p>
-      </div>
-      <div class="card">
-        <h3>Inventory list health</h3><p>9,271 rows, broken down.</p>
-        <div class="stack"><span style="flex:9170;background:#4f46e5">9,170 unique SKUs</span><span style="flex:83;background:#ea580c" title="Blank SKU rows"></span><span style="flex:18;background:#d97706" title="Repeated SKU rows"></span></div>
-        <div class="mini"><div><b>9,170</b><small>Unique SKUs</small></div><div><b style="color:#ea580c">83</b><small>Rows with a blank SKU</small></div><div><b style="color:#d97706">18</b><small>Repeated SKU rows</small></div></div>
-        <div class="mini"><div><b>33</b><small>Lines missing a shipping field</small></div><div><b>7</b><small>Repeat the same Order ID + SKU</small></div><div><b>18,332</b><small>Canceled lines in total</small></div></div>
-      </div>
-    </div>
-    <div class="clean"><span>✓ 0 blank Order IDs</span><span>✓ 0 invalid amounts</span><span>✓ 0 invalid or blank quantities</span><span>✓ Required columns present in both files</span></div>
-  </section>
-
-  <section class="panel locked" id="workbench" aria-labelledby="wb-title">
-    <div class="lock" id="lock-w"><div><b>The workbench opens after the run</b><p>Run the reconciliation to load the review list.</p><button class="btn pri sm" type="button" data-run>Run it</button></div></div>
-    <div class="panel-head"><div><span class="kicker">Review workbench</span><h2 id="wb-title">Resolve the follow-ups</h2><p>Try it with invented example rows: enter a missing value, merge a true duplicate, or map an unknown SKU to its closest inventory match.</p></div></div>
-    <div class="wtabs" id="wtabs" role="tablist"></div>
-    <div class="progress"><span id="w-prog">0 of 0 resolved</span><div class="run-meter"><span id="w-bar"></span></div></div>
-    <div class="items" id="items"></div>
-  </section>
-
-  <section class="panel" id="handoff" aria-labelledby="ho-title">
-    <div class="panel-head"><div><span class="kicker">Hand off</span><h2 id="ho-title">A summary the client can act on</h2><p>It updates as you resolve rows. Exports contain the sample rows only.</p></div></div>
-    <div class="handoff">
-      <div class="message" id="message"></div>
-      <div class="exports">
-        <button class="btn" type="button" id="copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Copy the message</button>
-        <button class="btn" type="button" id="csv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>Download the decisions (CSV)</button>
-        <button class="btn" type="button" id="json"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>Download the counts (JSON)</button>
-      </div>
-    </div>
-  </section>
-  <p class="foot">Totals: real results from my Python check of a public e-commerce sales dataset and its inventory list. Workbench rows are invented examples; no customer, address or price data is shown.</p>
-</main>
+  <main id="main"></main>
+</div>
 
 <script src="../shared/kit.js"></script>
 <script>
 (() => {
   const { $, $$, esc, rng, toast, download, csv, copy, sleep } = Kit;
-  const REAL = { sales_lines: 128975, unique_orders: 120378, unique_sales_skus: 7195, cancelled_lines: 18332, missing_amount_lines: 7795, cancelled_missing_amount_lines: 7566, noncancelled_missing_amount_lines: 229, zero_quantity_lines: 12807, cancelled_zero_quantity_lines: 12701, noncancelled_zero_quantity_lines: 106, repeated_order_id_lines: 8597, repeated_order_sku_lines: 7, duplicate_business_rows_excluding_index: 6, missing_any_shipping_field_lines: 33, inventory_rows: 9271, unique_inventory_skus: 9170, blank_inventory_sku_rows: 83, repeated_inventory_sku_rows: 18, sales_skus_in_inventory: 6617, sales_skus_absent_from_inventory: 578, blank_order_id_lines: 0, invalid_nonblank_amount_lines: 0, invalid_or_blank_quantity_lines: 0 };
   const fmt = (n) => n.toLocaleString("en-US");
+  const pct = (a, b) => `${((a / b) * 100).toFixed(2)}%`;
+  const REAL = { sales_lines: 128975, unique_orders: 120378, unique_sales_skus: 7195, cancelled_lines: 18332, missing_amount_lines: 7795, cancelled_missing_amount_lines: 7566, noncancelled_missing_amount_lines: 229, zero_quantity_lines: 12807, cancelled_zero_quantity_lines: 12701, noncancelled_zero_quantity_lines: 106, repeated_order_id_lines: 8597, repeated_order_sku_lines: 7, duplicate_business_rows_excluding_index: 6, missing_any_shipping_field_lines: 33, inventory_rows: 9271, unique_inventory_skus: 9170, blank_inventory_sku_rows: 83, repeated_inventory_sku_rows: 18, sales_skus_in_inventory: 6617, sales_skus_absent_from_inventory: 578, blank_order_id_lines: 0, invalid_nonblank_amount_lines: 0, invalid_or_blank_quantity_lines: 0 };
+
+  // ---- Invented example rows (shaped like the export; not real orders) ----
   const r = rng(128975);
-  const between = (a, b) => a + Math.floor(r() * (b - a + 1));
-  const pick = (list) => list[Math.floor(r() * list.length)];
-
-  // ---- Invented inventory and review rows ----
-  const STYLES = ["KUR", "SET", "JNE", "TOP", "DRS", "LEG", "BLZ", "SKT"];
-  const COLORS = ["RD", "BL", "GR", "BK", "WT", "PK", "YL", "NV"];
-  const SIZES = ["S", "M", "L", "XL", "XXL"];
-  const inventory = new Set();
-  while (inventory.size < 90) inventory.add(`${pick(STYLES)}${between(100, 999)}-${pick(COLORS)}-${pick(SIZES)}`);
-  const invList = [...inventory];
-  const oid = () => `${between(171, 408)}-${between(1000000, 9999999)}-${between(1000000, 9999999)}`;
-  const day = () => `2022-${String(between(4, 6)).padStart(2, "0")}-${String(between(1, 28)).padStart(2, "0")}`;
-  const STATUSES = ["Shipped", "Shipped - Delivered to Buyer", "Pending", "Shipped - Out for Delivery"];
-  const mutate = (sku) => {
-    const kind = between(0, 3);
-    if (kind === 0) return sku.replace(/-(S|M|L|XL|XXL)$/, "");
-    if (kind === 1) return sku.replace(/0/, "O");
-    if (kind === 2) { const [s, c, z] = sku.split("-"); return `${s}-${z}-${c}`; }
-    return sku.replace(/(\d)(\d)/, "$2$1");
+  const int = (a, b) => a + Math.floor(r() * (b - a + 1));
+  const pick = (l) => l[Math.floor(r() * l.length)];
+  const STYLES = ["JNE", "SET", "J0", "BL", "MEN"]; const SIZES = ["S", "M", "L", "XL", "XXL", "3XL"];
+  const skuOf = () => `${pick(STYLES)}${int(1000, 3999)}-${pick(["KR", "TP", "DR", "SET"])}-${pick(SIZES)}`;
+  const inventory = Array.from({ length: 120 }, skuOf);
+  const orderId = () => `${int(171, 408)}-${int(1000000, 9999999)}-${int(1000000, 9999999)}`;
+  const day = () => `${String(int(4, 6)).padStart(2, "0")}-${String(int(1, 28)).padStart(2, "0")}-22`;
+  const STAT = ["Shipped", "Shipped - Delivered to Buyer", "Pending", "Shipped - Out for Delivery", "Shipped - Returned to Seller"];
+  const line = (extra = {}) => ({ id: orderId(), date: day(), status: pick(STAT), fulfil: pick(["Amazon", "Merchant"]), sku: pick(inventory), qty: int(1, 2), amount: int(299, 1499), done: "", ...extra });
+  const lev = (a, b) => { const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]); for (let j = 1; j <= b.length; j += 1) d[0][j] = j; for (let i = 1; i <= a.length; i += 1) for (let j = 1; j <= b.length; j += 1) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; };
+  const nearest = (sku) => inventory.map((c) => ({ c, s: 1 - lev(sku, c) / Math.max(sku.length, c.length) })).sort((a, b) => b.s - a.s).slice(0, 3);
+  const typo = (s) => { const k = int(0, 2); if (k === 0) return s.replace(/-(S|M|L|XL|XXL|3XL)$/, ""); if (k === 1) return s.toLowerCase(); return `${s} `.replace(/-/, "_").trim(); };
+  const SAMPLES = {
+    amount: Array.from({ length: 6 }, () => line({ amount: "" })),
+    qty: Array.from({ length: 5 }, () => line({ qty: 0 })),
+    dupes: Array.from({ length: 3 }, () => { const l = line({ qty: 1 }); return { ...l, idx: [int(1000, 60000), int(60001, 128000)] }; }),
+    ordersku: Array.from({ length: 2 }, () => { const l = line(); return { ...l, qty2: int(1, 2) }; }),
+    ship: Array.from({ length: 4 }, () => line({ missing: pick(["ship-postal-code", "ship-city", "ship-state"]) })),
+    sku: Array.from({ length: 5 }, () => { const truth = pick(inventory); return line({ sku: typo(truth), truth }); }),
+    invblank: Array.from({ length: 3 }, () => ({ idx: int(1, 9271), design: `${pick(STYLES)}${int(1000, 3999)}`, stock: int(0, 40), done: "" })),
+    invdupe: Array.from({ length: 2 }, () => { const sku = pick(inventory); return { sku, stocks: [int(0, 30), int(0, 30)], done: "" }; }),
   };
-  const items = [];
-  for (let i = 0; i < 6; i += 1) items.push({ kind: "amount", id: oid(), date: day(), status: pick(STATUSES), sku: pick(invList), qty: between(1, 2), amount: "" });
-  for (let i = 0; i < 5; i += 1) items.push({ kind: "qty", id: oid(), date: day(), status: pick(STATUSES), sku: pick(invList), qty: 0, amount: between(299, 1499) });
-  for (let i = 0; i < 3; i += 1) { const base = { id: oid(), date: day(), status: pick(STATUSES), sku: pick(invList), qty: 1, amount: between(399, 1299) }; items.push({ kind: "dupe", ...base, index: [between(1000, 64000), between(64001, 128000)] }); }
-  for (let i = 0; i < 6; i += 1) { const truth = pick(invList); let bad = mutate(truth); if (inventory.has(bad)) bad = truth.replace(/-(\w+)$/, "-X$1"); items.push({ kind: "sku", id: oid(), date: day(), status: pick(STATUSES), sku: bad, truth, qty: between(1, 3), amount: between(299, 1999) }); }
-  for (let i = 0; i < 4; i += 1) items.push({ kind: "ship", id: oid(), date: day(), status: pick(STATUSES), sku: pick(invList), qty: 1, amount: between(299, 999), missing: pick(["ship-postal-code", "ship-city", "ship-state"]) });
-  items.forEach((x, i) => { x.key = `r${i}`; x.done = null; });
 
-  const lev = (a, b) => {
-    const m = a.length; const n = b.length;
-    const d = Array.from({ length: m + 1 }, (_, i) => [i, ...Array(n).fill(0)]);
-    for (let j = 1; j <= n; j += 1) d[0][j] = j;
-    for (let i = 1; i <= m; i += 1) for (let j = 1; j <= n; j += 1) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-    return d[m][n];
-  };
-  const suggestions = (sku) => invList.map((c) => ({ c, score: 1 - lev(sku, c) / Math.max(sku.length, c.length) })).sort((a, b) => b.score - a.score).slice(0, 3);
-
-  // ---- Pipeline run ----
-  let ran = false;
-  let running = false;
-  const outs = [
-    "11 columns ✓",
-    "128,975 + 9,271 rows",
-    "229 + 106 to review",
-    "6 true duplicates",
-    "6,617 / 7,195 matched",
+  // ---- Checks (observed values are the real counts) ----
+  const SALES = [
+    { id: "cols", ok: true, name: "expect_columns_to_exist", args: 'Order ID, Status, SKU, Qty, Amount, ship-city, ship-state, ship-postal-code, ship-country', plain: "Required columns are present", obs: () => "all 9 present", detail: "The script stops before analysis if a required column is missing or renamed, so a changed export can't produce misleading counts." },
+    { id: "orderid", ok: true, name: "expect_column_values_to_not_be_null", args: 'column="Order ID"', plain: "Every line has an Order ID", obs: () => `0 of ${fmt(REAL.sales_lines)} blank` },
+    { id: "amount", ok: false, name: "expect_column_values_to_not_be_null", args: 'column="Amount", unless Status == "Cancelled"', plain: "Amount is filled in unless the order was cancelled", obs: () => `<b>229</b> unexpected <small>7,795 blank in total; 7,566 are on cancelled lines, which is expected</small>`, sample: "amount", count: 229, detail: "Cancelled orders legitimately have no amount, so only the other 229 lines need someone to look them up. Removing every blank amount would have thrown away 7,566 cancellations the report still needs." },
+    { id: "qty", ok: false, name: "expect_column_values_to_be_greater_than", args: 'column="Qty", value=0, unless Status == "Cancelled"', plain: "Quantity is above zero unless cancelled", obs: () => `<b>106</b> unexpected <small>12,807 zero in total; 12,701 on cancelled lines</small>`, sample: "qty", count: 106, detail: "These may overlap with the blank-amount lines, so the two groups shouldn't be added together as a count of orders." },
+    { id: "amountnum", ok: true, name: "expect_column_values_to_be_numeric", args: 'column="Amount", when present', plain: "Amount is a number when it's filled in", obs: () => "0 invalid" },
+    { id: "qtyint", ok: true, name: "expect_column_values_to_be_integers", args: 'column="Qty"', plain: "Quantity is a whole number", obs: () => "0 invalid or blank" },
+    { id: "dupes", ok: false, name: "expect_rows_to_be_unique", args: 'ignore=["index"]', plain: "No two lines are identical apart from the export's row number", obs: () => `<b>6</b> unexpected`, sample: "dupes", count: 6, detail: "These six are true duplicates: every field matches except the generated row number. Each pair needs one copy removed after a person confirms it." },
+    { id: "ordersku", ok: false, name: "expect_compound_columns_to_be_unique", args: '["Order ID", "SKU"]', plain: "The same product appears once per order", obs: () => `<b>7</b> repeats`, sample: "ordersku", count: 7, detail: "The same product listed twice in one order can be a real second line (a different quantity) or an export glitch. Confirm with the order before merging." },
+    { id: "orderrep", ok: null, name: "observe_repeated_values", args: 'column="Order ID"', plain: "Order IDs that appear on more than one line", obs: () => `<b>8,597</b> lines <small>expected: an order can contain several items</small>`, trap: true, detail: "These are not duplicates. An order with three items is exported as three lines with the same Order ID. A cleanup that removed repeated Order IDs would delete 8,597 real sales." },
+    { id: "ship", ok: false, name: "expect_column_values_to_not_be_null", args: 'columns=["ship-city", "ship-state", "ship-postal-code", "ship-country"]', plain: "Shipping location is complete", obs: () => `<b>33</b> lines missing a field`, sample: "ship", count: 33, detail: "The values themselves stay private. These lines need the address confirmed before a courier or report uses them." },
+    { id: "sku", ok: false, name: "expect_column_values_to_be_in_set", args: 'column="SKU", value_set=inventory_list.csv["SKU Code"], strip=True', plain: "Every sold product code exists in the inventory list", obs: () => `<b>578</b> of 7,195 distinct SKUs not found <small>6,617 found (${pct(6617, 7195)})</small>`, sample: "sku", count: 578, detail: "The inventory list has no snapshot date, so a missing SKU could be discontinued, renamed or added later. Treat each one as a follow-up, not as proof of a stockout." },
   ];
-  async function run() {
+  const INV = [
+    { id: "icols", ok: true, name: "expect_columns_to_exist", args: "SKU Code, Stock", plain: "Required columns are present", obs: () => "both present" },
+    { id: "invblank", ok: false, name: "expect_column_values_to_not_be_null", args: 'column="SKU Code"', plain: "Every inventory row has a product code", obs: () => `<b>83</b> rows blank`, sample: "invblank", count: 83, detail: "A row without a SKU can't be matched to any sale. Each needs its code filled in from the design number, or the row removed." },
+    { id: "invdupe", ok: false, name: "expect_column_values_to_be_unique", args: 'column="SKU Code"', plain: "Each product code appears once", obs: () => `<b>18</b> repeated rows <small>9,170 unique codes in 9,271 rows</small>`, sample: "invdupe", count: 18, detail: "When a code repeats with different stock numbers, someone needs to decide which count is current before stock is reported." },
+    { id: "idate", ok: null, name: "observe_snapshot_date", args: "", plain: "The list has no snapshot date", obs: () => "<b>unknown</b> <small>stock can't be tied to the order dates</small>", detail: "Because the file doesn't say when stock was counted, SKU matches describe catalogue coverage only." },
+  ];
+  const ALL = [...SALES, ...INV];
+
+  // ---- Pages ----
+  let current = "overview";
+  let running = false;
+  const opened = new Set(["amount"]);
+  const resolvedCount = (key) => SAMPLES[key].filter((x) => x.done).length;
+  function icon(c) { return running ? '<span class="ico run" aria-label="running"></span>' : c.ok === true ? '<span class="ico ok" aria-label="passed">✓</span>' : c.ok === false ? '<span class="ico fail" aria-label="failed">✕</span>' : '<span class="ico info" aria-label="information">i</span>'; }
+  function checkRows(list) {
+    return list.map((c) => {
+      const exp = c.detail || c.sample || c.trap;
+      const open = opened.has(c.id);
+      const progress = c.sample ? `<small>${resolvedCount(c.sample)} of ${SAMPLES[c.sample].length} example rows resolved</small>` : "";
+      return `<tr class="${exp ? "exp" : ""} ${open ? "open" : ""}" data-c="${c.id}"><td style="width:34px">${icon(c)}</td><td class="exp-name"><code>${esc(c.name)}(${esc(c.args)})</code><small>${esc(c.plain)}</small></td><td class="observed">${running ? '<span style="color:var(--muted)">running…</span>' : c.obs()}${running ? "" : progress}</td><td style="width:24px">${exp ? '<span class="chev">▶</span>' : ""}</td></tr>${open && exp && !running ? `<tr class="detail"><td colspan="4">${detailHtml(c)}</td></tr>` : ""}`;
+    }).join("");
+  }
+  const td = (v, miss) => `<td class="${miss ? "miss" : ""}">${v === "" ? "blank" : esc(v)}</td>`;
+  function detailHtml(c) {
+    let html = c.detail ? `<p>${esc(c.detail)}</p>` : "";
+    if (c.trap) html += trapHtml();
+    if (!c.sample) return html;
+    const s = SAMPLES[c.sample];
+    const done = (x) => x.done ? `<td class="done">✓ ${esc(x.done)} <button class="link" type="button" data-undo="${c.sample}:${s.indexOf(x)}">undo</button></td>` : null;
+    const head = (cols) => `<thead><tr>${cols.map((h) => `<th>${h}</th>`).join("")}</tr></thead>`;
+    const cap = `<caption>Showing ${s.length} invented example rows of ${fmt(c.count)}. In a client job these come from the private source file.</caption>`;
+    let body = "";
+    if (c.sample === "amount") body = head(["Order ID", "Date", "Status", "SKU", "Qty", "Amount", "Action"]) + s.map((x, i) => `<tr><td class="mono">${x.id}</td><td>${x.date}</td><td>${esc(x.status)}</td><td class="mono">${esc(x.sku)}</td><td>${x.qty}</td>${td(x.amount, x.amount === "")}${done(x) || `<td><div class="acts"><input type="number" min="1" placeholder="Amount" aria-label="Amount" data-in="amount:${i}"><button class="btn sm primary" type="button" data-act="amount:${i}:set">Set</button><button class="btn sm" type="button" data-act="amount:${i}:pending">Still pending</button></div></td>`}</tr>`).join("");
+    if (c.sample === "qty") body = head(["Order ID", "Date", "Status", "SKU", "Qty", "Amount", "Action"]) + s.map((x, i) => `<tr><td class="mono">${x.id}</td><td>${x.date}</td><td>${esc(x.status)}</td><td class="mono">${esc(x.sku)}</td>${td(x.qty, x.qty === 0)}<td>₹${fmt(x.amount)}</td>${done(x) || `<td><div class="acts"><input type="number" min="1" value="1" aria-label="Quantity" data-in="qty:${i}"><button class="btn sm primary" type="button" data-act="qty:${i}:set">Set</button><button class="btn sm" type="button" data-act="qty:${i}:ask">Ask the store</button></div></td>`}</tr>`).join("");
+    if (c.sample === "dupes") body = head(["Rows", "Order ID", "SKU", "Qty", "Amount", "Action"]) + s.map((x, i) => `<tr><td class="mono">#${x.idx[0]} = #${x.idx[1]}</td><td class="mono">${x.id}</td><td class="mono">${esc(x.sku)}</td><td>${x.qty}</td><td>₹${fmt(x.amount)}</td>${done(x) || `<td><div class="acts"><button class="btn sm primary" type="button" data-act="dupes:${i}:keep">Keep #${x.idx[0]}, drop copy</button><button class="btn sm" type="button" data-act="dupes:${i}:both">Two real items</button></div></td>`}</tr>`).join("");
+    if (c.sample === "ordersku") body = head(["Order ID", "SKU", "Line 1 qty", "Line 2 qty", "Action"]) + s.map((x, i) => `<tr><td class="mono">${x.id}</td><td class="mono">${esc(x.sku)}</td><td>${x.qty}</td><td>${x.qty2}</td>${done(x) || `<td><div class="acts"><button class="btn sm primary" type="button" data-act="ordersku:${i}:merge">Merge into one line</button><button class="btn sm" type="button" data-act="ordersku:${i}:keep">Keep both</button></div></td>`}</tr>`).join("");
+    if (c.sample === "ship") body = head(["Order ID", "Date", "Status", "Missing field", "Action"]) + s.map((x, i) => `<tr><td class="mono">${x.id}</td><td>${x.date}</td><td>${esc(x.status)}</td><td class="miss">${x.missing}</td>${done(x) || `<td><div class="acts"><button class="btn sm primary" type="button" data-act="ship:${i}:request">Request address</button><button class="btn sm" type="button" data-act="ship:${i}:pickup">Store pickup</button></div></td>`}</tr>`).join("");
+    if (c.sample === "sku") body = head(["Order ID", "SKU as sold", "Closest in inventory", "Action"]) + s.map((x, i) => `<tr><td class="mono">${x.id}</td><td class="mono miss">${esc(x.sku)}</td><td>${x.done ? "" : `<div class="sugg">${nearest(x.sku.toUpperCase().replace("_", "-")).map((n) => `<button type="button" data-map="${i}" data-sku="${n.c}">${n.c} <em>${Math.round(n.s * 100)}%</em></button>`).join("")}</div>`}</td>${done(x) || `<td><div class="acts"><button class="btn sm" type="button" data-act="sku:${i}:new">New product</button><button class="btn sm" type="button" data-act="sku:${i}:disc">Discontinued</button></div></td>`}</tr>`).join("");
+    if (c.sample === "invblank") body = head(["Inventory row", "SKU Code", "Design No.", "Stock", "Action"]) + s.map((x, i) => `<tr><td class="mono">#${x.idx}</td><td class="miss">blank</td><td class="mono">${x.design}</td><td>${x.stock}</td>${done(x) || `<td><div class="acts"><button class="btn sm primary" type="button" data-act="invblank:${i}:fill">Fill from design no.</button><button class="btn sm" type="button" data-act="invblank:${i}:drop">Remove row</button></div></td>`}</tr>`).join("");
+    if (c.sample === "invdupe") body = head(["SKU Code", "Stock (row A)", "Stock (row B)", "Action"]) + s.map((x, i) => `<tr><td class="mono">${x.sku}</td><td>${x.stocks[0]}</td><td>${x.stocks[1]}</td>${done(x) || `<td><div class="acts"><button class="btn sm primary" type="button" data-act="invdupe:${i}:a">Keep A</button><button class="btn sm" type="button" data-act="invdupe:${i}:b">Keep B</button><button class="btn sm" type="button" data-act="invdupe:${i}:ask">Ask for a recount</button></div></td>`}</tr>`).join("");
+    return `${html}<div class="sample"><table>${body}${cap}</table></div>`;
+  }
+  let naive = false;
+  function trapHtml() {
+    const lines = [["KUR417-RD-M", 1, "#18210"], ["SET389-NV-L", 1, "#18211"], ["TOP522-WT-S", 2, "#18212"]];
+    return `<div class="orderdemo"><div class="box"><b>One order, three items</b><div class="sample"><table><thead><tr><th>Row</th><th>Order ID</th><th>SKU</th><th>Qty</th></tr></thead><tbody>${lines.map((l, i) => `<tr class="${naive && i > 0 ? "strike" : ""}"><td class="mono">${l[2]}</td><td class="mono">403-5591178-2210725</td><td class="mono">${l[0]}</td><td>${l[1]}</td></tr>`).join("")}</tbody></table></div>
+      <div class="row-acts"><label><input type="checkbox" id="naive" ${naive ? "checked" : ""}> Show what "remove duplicate Order IDs" would do</label></div></div>
+      <div class="box ${naive ? "bad" : "good"}">${naive ? "<b>2 of these 3 real items would be deleted.</b>Across the file that is 8,597 order lines. Sales totals would come out too low, and nothing would show what was lost." : "<b>All three lines are kept.</b>Only rows that match on every field (6 in this file) or on Order ID and SKU together (7) are sent for review."}</div></div>`;
+  }
+  function filePage(title, file, list, facts) {
+    const failed = list.filter((c) => c.ok === false).length;
+    const passed = list.filter((c) => c.ok === true).length;
+    const info = list.filter((c) => c.ok === null).length;
+    return `<div class="crumbs"><a href="#" data-go="overview">Validation results</a> / ${esc(file)}</div><h1>${esc(file)}</h1>
+      <dl class="facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>
+      <div class="status-line">${running ? '<span class="badge info">Running…</span>' : `<span class="badge fail">${failed} failed</span><span class="badge ok">${passed} passed</span>${info ? `<span class="badge info">${info} informational</span>` : ""}`}<span style="color:var(--muted);font-size:13px">Click a check to see what it found and resolve example rows.</span></div>
+      <h2>Checks</h2><table class="t checks-t"><colgroup><col style="width:34px"><col style="width:56%"><col><col style="width:28px"></colgroup><thead><tr><th></th><th>Check</th><th>Observed</th><th></th></tr></thead><tbody>${checkRows(list)}</tbody></table>`;
+  }
+  function message() {
+    const res = Object.values(SAMPLES).flat().filter((x) => x.done).length;
+    return `Hi,
+
+I checked the sales report (128,975 order lines) against the inventory list (9,271 rows). Nothing has been deleted.
+
+Needs a look:
+- 229 non-cancelled lines with no amount (7,566 cancelled lines with no amount are expected)
+- 106 non-cancelled lines with a quantity of 0 (these can overlap with the above)
+- 6 lines that are true duplicates, and 7 where the same product appears twice in one order
+- 33 lines missing part of the shipping address
+- 578 of 7,195 product codes that aren't in the inventory list
+- In the inventory list: 83 rows without a code and 18 repeated codes
+
+Please don't remove repeated Order IDs: 8,597 lines share an Order ID because orders can contain several items.
+
+The inventory list has no date, so the missing codes are follow-ups rather than proof of stockouts.
+${res ? `\nResolved so far in the follow-up list: ${res}.\n` : ""}
+Kyle`;
+  }
+  function overview() {
+    const fails = ALL.filter((c) => c.ok === false);
+    return `<h1>Validation results</h1><p class="lead">Run #14 checked two files from the same store export. Every observed count below is the real result from the full files.</p>
+      <table class="t"><thead><tr><th>File</th><th class="num">Rows</th><th class="num">Checks</th><th class="num">Passed</th><th class="num">Failed</th><th class="num hide-sm">Info</th></tr></thead><tbody>
+      <tr><td><a href="#" data-go="sales">sales_report.csv</a></td><td class="num">${fmt(REAL.sales_lines)}</td><td class="num">${SALES.length}</td><td class="num">${SALES.filter((c) => c.ok === true).length}</td><td class="num" style="color:var(--red);font-weight:600">${SALES.filter((c) => c.ok === false).length}</td><td class="num hide-sm">${SALES.filter((c) => c.ok === null).length}</td></tr>
+      <tr><td><a href="#" data-go="inventory">inventory_list.csv</a></td><td class="num">${fmt(REAL.inventory_rows)}</td><td class="num">${INV.length}</td><td class="num">${INV.filter((c) => c.ok === true).length}</td><td class="num" style="color:var(--red);font-weight:600">${INV.filter((c) => c.ok === false).length}</td><td class="num hide-sm">${INV.filter((c) => c.ok === null).length}</td></tr></tbody></table>
+      <h2>Follow-ups</h2><table class="t"><thead><tr><th>Check</th><th class="num">Rows</th><th class="hide-sm">Next step</th><th>Examples resolved</th></tr></thead><tbody>${fails.map((c) => `<tr><td><a href="#" data-go="${SALES.includes(c) ? "sales" : "inventory"}" data-open="${c.id}">${esc(c.plain)}</a></td><td class="num">${fmt(c.count)}</td><td class="hide-sm">${esc({ amount: "Look up the amount", qty: "Confirm the quantity", dupes: "Remove the copy", ordersku: "Confirm with the order", ship: "Confirm the address", sku: "Map, add or retire the code", invblank: "Fill in the code", invdupe: "Pick the current count" }[c.sample])}</td><td>${resolvedCount(c.sample)} / ${SAMPLES[c.sample].length}</td></tr>`).join("")}</tbody></table>
+      <p class="note" style="margin-top:12px">Not a failure: 8,597 lines repeat an Order ID because orders contain several items. They stay.</p>
+      <h2>Summary for the client</h2><textarea class="msg" id="msg">${esc(message())}</textarea>
+      <div class="row-acts"><button class="btn primary" type="button" id="copy">Copy summary</button><button class="btn" type="button" id="dl-csv">Download follow-ups (CSV)</button><button class="btn" type="button" id="dl-json">Download counts (JSON)</button></div>`;
+  }
+  const LOG = [
+    ["c", "$ python scripts/ecommerce_qa.py sales_report.csv inventory_list.csv --output ecommerce-summary.json"],
+    ["", "reading sales_report.csv"],
+    ["", "  required columns: 9 / 9 present"],
+    ["", "  128,975 lines · 120,378 orders · 7,195 distinct SKUs"],
+    ["", "  18,332 cancelled lines"],
+    ["w", "  amount blank: 7,795 (cancelled 7,566 · other 229)"],
+    ["w", "  qty zero: 12,807 (cancelled 12,701 · other 106)"],
+    ["", "  repeated Order ID lines: 8,597 (multi-item orders, kept)"],
+    ["w", "  identical rows ignoring index: 6"],
+    ["w", "  repeated Order ID + SKU: 7"],
+    ["w", "  missing a shipping field: 33"],
+    ["", "reading inventory_list.csv"],
+    ["", "  9,271 rows · 9,170 unique SKU codes"],
+    ["w", "  blank SKU Code: 83 · repeated: 18"],
+    ["w", "sku match (whitespace-trimmed): 6,617 / 7,195 found · 578 not in inventory"],
+    ["g", "wrote ecommerce-summary.json (counts only: no order IDs, SKUs, addresses or prices)"],
+  ];
+  let logShown = LOG.length;
+  function logPage() {
+    return `<div class="crumbs"><a href="#" data-go="overview">Validation results</a> / Run log</div><h1>Run log</h1><p class="lead">The script reads both files as streams and writes counts only. Order IDs, SKUs, addresses and prices never leave the machine.</p>
+      <pre class="log" id="log">${LOG.slice(0, logShown).map(([k, t]) => `<span class="${k}">${esc(t)}</span>`).join("\n")}</pre>`;
+  }
+  function render() {
+    $$(".side nav button").forEach((b) => (b.dataset.page === current ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current")));
+    const main = $("#main");
+    if (current === "overview") main.innerHTML = overview();
+    if (current === "sales") main.innerHTML = filePage("Sales", "sales_report.csv", SALES, [["Lines evaluated", fmt(REAL.sales_lines)], ["Orders", fmt(REAL.unique_orders)], ["Distinct SKUs", fmt(REAL.unique_sales_skus)], ["Cancelled lines", fmt(REAL.cancelled_lines)]]);
+    if (current === "inventory") main.innerHTML = filePage("Inventory", "inventory_list.csv", INV, [["Rows evaluated", fmt(REAL.inventory_rows)], ["Unique SKU codes", fmt(REAL.unique_inventory_skus)], ["Matched to sales", fmt(REAL.sales_skus_in_inventory)], ["Snapshot date", "none"]]);
+    if (current === "log") main.innerHTML = logPage();
+    bind();
+  }
+  function go(page, openId) { current = page; if (openId) opened.add(openId); render(); window.scrollTo(0, 0); }
+  function bind() {
+    $$("[data-go]").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); go(a.dataset.go, a.dataset.open); }));
+    $$("tr.exp").forEach((tr) => tr.addEventListener("click", (e) => { if (e.target.closest("button, input, label, a")) return; const id = tr.dataset.c; opened.has(id) ? opened.delete(id) : opened.add(id); render(); }));
+    $("#naive")?.addEventListener("change", (e) => { naive = e.target.checked; render(); });
+    $$("[data-undo]").forEach((b) => b.addEventListener("click", () => { const [k, i] = b.dataset.undo.split(":"); SAMPLES[k][i].done = ""; render(); }));
+    $$("[data-map]").forEach((b) => b.addEventListener("click", () => { const x = SAMPLES.sku[b.dataset.map]; x.done = `mapped to ${b.dataset.sku}${b.dataset.sku === x.truth ? "" : " (check this one)"}`; toast(`${x.id}: SKU mapped to ${b.dataset.sku}`, "ok", 2000); render(); }));
+    $$("[data-act]").forEach((b) => b.addEventListener("click", () => {
+      const [k, i, act] = b.dataset.act.split(":");
+      const x = SAMPLES[k][i];
+      const input = $(`[data-in="${k}:${i}"]`);
+      if (act === "set") { const v = Number(input.value); if (!Number.isFinite(v) || v <= 0) { input.focus(); toast("Enter a number above 0", "warn", 1800); return; } if (k === "amount") { x.amount = v; x.done = `amount set to ₹${fmt(v)}`; } else { x.qty = v; x.done = `qty set to ${v}`; } }
+      else x.done = { pending: "kept: still pending", ask: "sent to the store", keep: k === "dupes" ? `kept #${x.idx?.[0]}, copy removed` : "kept both lines", both: "confirmed as two items", merge: `merged into qty ${x.qty + (x.qty2 || 0)}`, request: `asked for ${x.missing}`, pickup: "store pickup, no address needed", new: "added as a new product", disc: "marked discontinued", fill: "code filled from design no.", drop: "row removed after review", a: `kept stock ${x.stocks?.[0]}`, b: `kept stock ${x.stocks?.[1]}` }[act] || "resolved";
+      render();
+    }));
+    $("#copy")?.addEventListener("click", () => copy($("#msg").value, "Summary copied"));
+    $("#dl-csv")?.addEventListener("click", () => download("follow-ups.csv", csv([["check", "rows", "example", "decision"], ...ALL.filter((c) => c.sample).flatMap((c) => SAMPLES[c.sample].map((x) => [c.plain, c.count, x.id || x.sku || `row ${x.idx}`, x.done || "open"]))]), "text/csv"));
+    $("#dl-json")?.addEventListener("click", () => download("ecommerce-summary.json", JSON.stringify(REAL, null, 2), "application/json"));
+  }
+  $$(".side nav button").forEach((b) => b.addEventListener("click", () => go(b.dataset.page)));
+
+  // ---- Re-run: replays the run log, then restores the results ----
+  $("#rerun").addEventListener("click", async () => {
     if (running) return;
     running = true;
-    document.getElementById("run").scrollIntoView({ behavior: "smooth", block: "start" });
-    $$(".stage").forEach((s) => { s.className = "stage"; s.querySelector(".out").textContent = ""; });
-    const steps = $$(".stage");
-    for (let i = 0; i < steps.length; i += 1) {
-      steps[i].classList.add("run");
-      const dur = Kit.shot ? 0 : [500, 1300, 900, 900, 900][i];
-      const start = performance.now();
-      while (performance.now() - start < dur) {
-        const t = (performance.now() - start) / dur;
-        $("#run-bar").style.width = `${((i + t) / steps.length) * 100}%`;
-        if (i === 1) steps[i].querySelector(".out").textContent = `${fmt(Math.round(t * REAL.sales_lines))} lines…`;
-        await sleep(40);
-      }
-      steps[i].classList.remove("run");
-      steps[i].classList.add("ok");
-      steps[i].querySelector(".out").textContent = outs[i];
-    }
-    $("#run-bar").style.width = "100%";
-    ran = true;
+    $("#rerun").disabled = true;
+    $("#top-status").textContent = "Running…";
+    $("#run-meta").textContent = "Running python ecommerce_qa.py…";
+    const back = current;
+    current = "log"; logShown = 0; render();
+    for (let i = 1; i <= LOG.length; i += 1) { logShown = i; $("#log").innerHTML = LOG.slice(0, i).map(([k, t]) => `<span class="${k}">${esc(t)}</span>`).join("\n"); await sleep(Kit.shot ? 0 : i === 1 ? 500 : 230); }
     running = false;
-    unlock();
-    toast("Reconciliation finished: nothing deleted, follow-ups listed", "ok");
-  }
-  $("#run-btn").addEventListener("click", run);
-  $$("[data-run]").forEach((b) => b.addEventListener("click", run));
-  $("#skip").addEventListener("click", () => {
-    if (!ran) { $$(".stage").forEach((s, i) => { s.className = "stage ok"; s.querySelector(".out").textContent = outs[i]; }); $("#run-bar").style.width = "100%"; ran = true; unlock(); }
-    document.getElementById("findings").scrollIntoView({ behavior: "smooth" });
+    $("#rerun").disabled = false;
+    const stamp = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    $("#top-status").textContent = `Last run: today ${stamp}`;
+    $("#run-meta").textContent = `Today ${stamp} · python ecommerce_qa.py`;
+    $(".run-box b").textContent = "Run #15";
+    toast("Run #15 finished: same counts as run #14", "ok", 2600);
+    current = back === "log" ? "sales" : back; render();
   });
 
-  function countUp(el) {
-    const target = Number(el.dataset.count);
-    const start = performance.now();
-    const dur = Kit.shot ? 0 : 1200;
-    const step = (now) => {
-      const t = dur ? Math.min(1, (now - start) / dur) : 1;
-      el.textContent = fmt(Math.round(target * (1 - Math.pow(1 - t, 3))));
-      if (t < 1) requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
-  }
-  function unlock() {
-    $("#lock-f")?.remove();
-    $("#lock-w")?.remove();
-    $$("#findings, #workbench").forEach((s) => s.classList.remove("locked"));
-    $$("[data-count]").forEach(countUp);
-    requestAnimationFrame(() => $$(".sieve .bar").forEach((b) => { b.style.width = `${b.dataset.w}%`; b.classList.add("grown"); }));
-    coverageDonut();
-    renderTrap();
-    renderWorkbench();
-  }
-
-  // ---- Coverage donut ----
-  function coverageDonut() {
-    const share = REAL.sales_skus_in_inventory / REAL.unique_sales_skus;
-    const radius = 62;
-    const c = 2 * Math.PI * radius;
-    $("#cov-donut").innerHTML = `<svg width="160" height="160" viewBox="0 0 160 160" role="img" aria-label="6,617 of 7,195 SKUs found">
-      <circle cx="80" cy="80" r="${radius}" fill="none" stroke="#fde4d3" stroke-width="20"/>
-      <circle cx="80" cy="80" r="${radius}" fill="none" stroke="#14b8a6" stroke-width="20" stroke-linecap="round" stroke-dasharray="${c * share} ${c}" transform="rotate(-90 80 80)"/>
-      <text x="80" y="78" text-anchor="middle" font-size="26" font-weight="800" fill="#111827">${(share * 100).toFixed(1)}%</text>
-      <text x="80" y="98" text-anchor="middle" font-size="12" fill="#6b7280">matched</text></svg>`;
-  }
-
-  // ---- Duplicate trap ----
-  let mode = "safe";
-  const sample = { id: "403-5591178-2210725", lines: [
-    { sku: "KUR417-RD-M", qty: 1, status: "Shipped", idx: 18210 },
-    { sku: "SET389-NV-L", qty: 1, status: "Shipped", idx: 18211 },
-    { sku: "TOP522-WT-S", qty: 2, status: "Shipped", idx: 18212 },
-    { sku: "SET389-NV-L", qty: 1, status: "Shipped", idx: 18213, copy: true },
-  ] };
-  function renderTrap() {
-    $$(".switch button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
-    const naive = mode === "naive";
-    $("#order").innerHTML = `<header><span>Order ${sample.id} · example</span><span>4 lines</span></header>` + sample.lines.map((l, i) => {
-      const gone = naive && i > 0;
-      const tag = naive ? (i === 0 ? '<span class="tag keep">Kept</span>' : '<span class="tag del">Deleted</span>') : l.copy ? '<span class="tag chk">Review: identical</span>' : '<span class="tag keep">Kept</span>';
-      return `<div class="line ${gone ? "gone" : ""} ${!naive && l.copy ? "dupe" : ""}"><span class="mono">#${l.idx}</span><span class="mono">${l.sku}</span><span>×${l.qty}</span><span>${l.status}</span>${tag}</div>`;
-    }).join("");
-    $("#trap-verdict").innerHTML = naive
-      ? `<div class="verdict bad"><b>${fmt(REAL.repeated_order_id_lines)}</b><p>real order lines would be deleted. Most orders with a repeated ID simply contain more than one item.</p><ul><li>Customers' second and third items vanish from the report</li><li>Sales totals come out too low</li><li>Nothing tells you what was lost</li></ul></div>`
-      : `<div class="verdict good"><b>${REAL.duplicate_business_rows_excluding_index}</b><p>rows are truly identical after ignoring the export's row number, and 7 repeat the same Order ID and SKU. Those are reviewed; every other line is kept.</p><ul><li>Multi-item orders stay whole</li><li>A person confirms each removal</li><li>The decision is recorded</li></ul></div>`;
-  }
-  $$(".switch button").forEach((b) => b.addEventListener("click", () => { mode = b.dataset.mode; renderTrap(); }));
-
-  // ---- Workbench ----
-  const TABS = [
-    ["amount", "Missing amount"], ["qty", "Zero quantity"], ["dupe", "True duplicates"], ["sku", "Unmatched SKUs"], ["ship", "Missing shipping"],
-  ];
-  let tab = "sku";
-  function renderWorkbench() {
-    $("#wtabs").innerHTML = TABS.map(([id, label]) => {
-      const list = items.filter((x) => x.kind === id);
-      const open = list.filter((x) => !x.done).length;
-      return `<button class="wtab ${open ? "" : "done"}" type="button" role="tab" aria-selected="${tab === id}" data-tab="${id}">${label}<small>${open ? `${open} open` : "✓ done"}</small></button>`;
-    }).join("");
-    $$("[data-tab]").forEach((b) => b.addEventListener("click", () => { tab = b.dataset.tab; renderWorkbench(); }));
-    const done = items.filter((x) => x.done).length;
-    $("#w-prog").textContent = `${done} of ${items.length} sample rows resolved`;
-    $("#w-bar").style.width = `${(done / items.length) * 100}%`;
-    $("#items").innerHTML = items.filter((x) => x.kind === tab).map(itemHtml).join("");
-    bindItems();
-    renderMessage();
-  }
-  const meta = (x) => `<div class="meta"><span><b>${x.date}</b></span><span>${esc(x.status)}</span><span>SKU <b class="mono">${esc(x.sku)}</b></span><span>Qty <b class="${x.qty === 0 ? "empty-val" : ""}">${x.qty}</b></span><span>Amount <b class="${x.amount === "" ? "empty-val" : ""}">${x.amount === "" ? "blank" : `₹${fmt(x.amount)}`}</b></span></div>`;
-  function itemHtml(x) {
-    const head = `<h4><span class="mono">${x.id}</span></h4>`;
-    if (x.done) return `<div class="item resolved"><div>${head}${meta(x)}</div><div class="acts"><span class="resolution">✓ ${esc(x.done)}</span><button class="btn sm" type="button" data-undo="${x.key}">Undo</button></div></div>`;
-    if (x.kind === "amount") return `<div class="item"><div>${head}${meta(x)}</div><div class="acts"><input type="number" min="1" placeholder="Amount" aria-label="Amount" data-in="${x.key}"><button class="btn pri sm" type="button" data-act="fill" data-k="${x.key}">Save</button><button class="btn sm" type="button" data-act="expected" data-k="${x.key}">Still pending</button></div></div>`;
-    if (x.kind === "qty") return `<div class="item"><div>${head}${meta(x)}</div><div class="acts"><input type="number" min="1" value="1" aria-label="Quantity" data-in="${x.key}"><button class="btn pri sm" type="button" data-act="fillqty" data-k="${x.key}">Save</button><button class="btn sm" type="button" data-act="escalate" data-k="${x.key}">Ask the store</button></div></div>`;
-    if (x.kind === "dupe") return `<div class="item"><div>${head}${meta(x)}<div class="diff"><span>Row #${x.index[0]} · ${x.id} · ${x.sku} · ×${x.qty} · ₹${fmt(x.amount)}</span><span>Row #${x.index[1]} · ${x.id} · ${x.sku} · ×${x.qty} · ₹${fmt(x.amount)}  ← identical except the row number</span></div></div><div class="acts"><button class="btn pri sm" type="button" data-act="merge" data-k="${x.key}">Keep one</button><button class="btn sm" type="button" data-act="keepboth" data-k="${x.key}">Keep both</button></div></div>`;
-    if (x.kind === "sku") return `<div class="item"><div>${head}${meta(x)}<div class="sugs">${suggestions(x.sku).map((s) => `<button class="sug" type="button" data-map="${x.key}" data-sku="${s.c}">${s.c}<em>${Math.round(s.score * 100)}% match</em></button>`).join("")}</div></div><div class="acts"><button class="btn sm" type="button" data-act="newsku" data-k="${x.key}">Add to the list</button><button class="btn sm danger" type="button" data-act="discontinued" data-k="${x.key}">Discontinued</button></div></div>`;
-    return `<div class="item"><div>${head}${meta(x)}<div class="meta"><span>Missing <b class="empty-val">${x.missing}</b></span></div></div><div class="acts"><button class="btn pri sm" type="button" data-act="request" data-k="${x.key}">Request address</button><button class="btn sm" type="button" data-act="pickup" data-k="${x.key}">Store pickup</button></div></div>`;
-  }
-  function settle(x, text, kind = "ok") { x.done = text; toast(`${x.id}: ${text}`, kind, 2200); renderWorkbench(); }
-  function bindItems() {
-    $$("[data-undo]").forEach((b) => b.addEventListener("click", () => { items.find((x) => x.key === b.dataset.undo).done = null; renderWorkbench(); }));
-    $$("[data-map]").forEach((b) => b.addEventListener("click", () => { const x = items.find((i) => i.key === b.dataset.map); settle(x, `mapped to ${b.dataset.sku}${b.dataset.sku === x.truth ? " (correct match)" : ""}`); }));
-    $$("[data-act]").forEach((b) => b.addEventListener("click", () => {
-      const x = items.find((i) => i.key === b.dataset.k);
-      const input = $(`[data-in="${x.key}"]`);
-      const act = b.dataset.act;
-      if (act === "fill" || act === "fillqty") {
-        const v = Number(input.value);
-        if (!Number.isFinite(v) || v <= 0) { toast("Enter a number above 0", "warn", 2000); input.focus(); return; }
-        if (act === "fill") { x.amount = v; settle(x, `amount set to ₹${fmt(v)}`); } else { x.qty = v; settle(x, `quantity set to ${v}`); }
-      } else if (act === "expected") settle(x, "kept: order still pending", "info");
-      else if (act === "escalate") settle(x, "sent to the store to confirm", "info");
-      else if (act === "merge") settle(x, `kept row #${x.index[0]}, removed the copy`);
-      else if (act === "keepboth") settle(x, "confirmed as two separate items", "info");
-      else if (act === "newsku") { inventory.add(x.sku); settle(x, "added to the inventory list"); }
-      else if (act === "discontinued") settle(x, "marked as a discontinued SKU", "warn");
-      else if (act === "request") settle(x, `asked for the ${x.missing}`, "info");
-      else if (act === "pickup") settle(x, "confirmed as store pickup", "info");
-    }));
-  }
-
-  // ---- Hand-off ----
-  function renderMessage() {
-    const done = items.filter((x) => x.done).length;
-    $("#message").textContent = `Hi! I reviewed the sales report (128,975 order lines) against the inventory list (9,271 rows). Nothing was deleted.
-
-• Blank amounts: 7,795 lines, but 7,566 are canceled orders, which is expected. 229 others need a look.
-• Zero quantities: 12,807 lines, 12,701 canceled. 106 others need checking. (These two groups can overlap.)
-• Duplicates: 8,597 lines repeat an Order ID, but that's normal for orders with several items, so they stay. Only 6 rows are truly identical, and 7 repeat the same Order ID and SKU. I'll confirm those before removing anything.
-• SKUs: 6,617 of 7,195 distinct sales SKUs are in the inventory list. 578 aren't. The list has no date, so I'll treat them as follow-ups, not stockouts.
-• 33 lines are missing a shipping field.
-
-On the sample I've worked so far, ${done} of ${items.length} follow-ups are resolved. The decision log is attached.`;
-  }
-  $("#copy").addEventListener("click", () => copy($("#message").textContent, "Message copied"));
-  $("#csv").addEventListener("click", () => download("follow-up-decisions-sample.csv", csv([["order_id", "date", "check", "sku", "qty", "amount", "decision"], ...items.map((x) => [x.id, x.date, TABS.find((t) => t[0] === x.kind)[1], x.sku, x.qty, x.amount, x.done || "open"])]), "text/csv"));
-  $("#json").addEventListener("click", () => download("ecommerce-qa-summary.json", JSON.stringify(REAL, null, 2), "application/json"));
-  renderMessage();
-
-  const navObserver = new IntersectionObserver((entries) => entries.forEach((entry) => {
-    if (entry.isIntersecting) $$(".tabs-top a").forEach((a) => a.classList.toggle("on", a.getAttribute("href") === `#${entry.target.id}`));
-  }), { rootMargin: "-40% 0px -55% 0px" });
-  ["run", "findings", "workbench", "handoff"].forEach((id) => navObserver.observe(document.getElementById(id)));
-
-  if (Kit.shot) { $$(".stage").forEach((s, i) => { s.className = "stage ok"; s.querySelector(".out").textContent = outs[i]; }); $("#run-bar").style.width = "100%"; ran = true; unlock(); }
+  render();
+  if (Kit.shot) go("sales", "amount");
 })();
 </script>
 </body>

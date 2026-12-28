@@ -3,892 +3,724 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RFID Attendance Management System · Siquijor State College — Interactive demo · Kyle Bonachita</title>
-<meta name="description" content="A rebuilt version of my high school thesis at Siquijor State College: tap an RFID card to record time-in and time-out, watch a morning rush, notify guardians, and manage students, records and reports.">
+<title>RFID Attendance Monitoring System · Siquijor State College — Interactive demo · Kyle Bonachita</title>
+<meta name="description" content="A rebuilt version of my high school thesis at Siquijor State College: the gate display students see when they tap their ID, and the office program that manages students, attendance logs, guardian texts and reports.">
 <link rel="icon" href="../../assets/favicon.svg">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../shared/kit.css">
 <style>
   :root {
-    --navy: #0b2545; --navy2: #13315c; --navy3: #1d3f72; --gold: #f2b705; --gold2: #ffd23f; --bg: #f2f5fa; --panel: #fff; --ink: #0f1c2e; --ink2: #3a4a60; --muted: #6b7a90; --line: #e2e8f0; --soft: #f7f9fc;
-    --ok: #15803d; --okbg: #dcfce7; --late: #b45309; --latebg: #fef3c7; --bad: #b91c1c; --badbg: #fee2e2; --out: #1d4ed8; --outbg: #dbeafe; --violet: #6d28d9; --violetbg: #ede9fe;
-    --r: 16px; --shadow: 0 1px 2px rgba(15, 28, 46, .05), 0 10px 28px rgba(15, 28, 46, .08); --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+    --ui: "Segoe UI", Tahoma, system-ui, sans-serif; --mono: Consolas, "Courier New", monospace;
+    --sw-bg: #f2f2f2; --sw-panel: #fff; --sw-line: #c4c4c4; --sw-line2: #e1e1e1; --sw-ink: #1d1d1d; --sw-muted: #6e6e6e; --sw-sel: #2675bf; --sw-focus: #89b0d4;
+    --gate: #0e4a2f; --gate2: #13603d; --gold: #e2b33c;
   }
   * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; }
+  html, body { margin: 0; }
   [hidden] { display: none !important; }
-  body { font: 14.5px/1.5 "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); -webkit-font-smoothing: antialiased; }
+  body { font: 12.5px/1.4 var(--ui); color: var(--sw-ink); background: #d9dde2; }
   button, input, select { font: inherit; color: inherit; }
   button { cursor: pointer; }
-  .app { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
-  .app > * { min-width: 0; }
 
-  /* Sidebar */
-  .side { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 18px; padding: 20px 16px; color: #dbe4f3; background: linear-gradient(180deg, var(--navy), #081a33); }
-  .brand { display: flex; align-items: center; gap: 12px; padding: 4px 6px 12px; border-bottom: 1px solid rgba(255, 255, 255, .08); }
-  .crest { display: grid; place-items: center; flex: none; width: 44px; height: 50px; font: 800 12px/1 "Inter", sans-serif; letter-spacing: .04em; color: var(--navy); background: linear-gradient(160deg, var(--gold2), var(--gold)); clip-path: polygon(50% 0, 100% 14%, 100% 62%, 50% 100%, 0 62%, 0 14%); }
-  .brand b { display: block; font-size: 14.5px; line-height: 1.2; color: #fff; }
-  .brand small { display: block; margin-top: 2px; font-size: 11.5px; color: #93a6c4; }
-  .nav { display: grid; gap: 4px; }
-  .nav button { display: flex; align-items: center; gap: 12px; min-height: 42px; padding: 0 12px; font-size: 14px; font-weight: 600; color: #b7c5dc; text-align: left; background: transparent; border: 0; border-radius: 11px; transition: background .2s, color .2s; }
-  .nav button svg { flex: none; width: 19px; height: 19px; }
-  .nav button:hover { color: #fff; background: rgba(255, 255, 255, .06); }
-  .nav button[aria-current="page"] { color: var(--navy); background: linear-gradient(135deg, var(--gold2), var(--gold)); box-shadow: 0 8px 20px -6px rgba(242, 183, 5, .55); }
-  .nav button small { margin-left: auto; padding: 1px 8px; font-size: 11px; font-weight: 700; color: var(--navy); background: #fff; border-radius: 999px; }
-  .clockbox { margin-top: auto; padding: 14px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .1); border-radius: 14px; }
-  .clockbox small { display: block; font-size: 11px; font-weight: 700; color: #93a6c4; text-transform: uppercase; letter-spacing: .06em; }
-  .clockbox .time { display: block; margin: 2px 0 0; font: 700 28px/1.1 var(--mono); color: #fff; font-variant-numeric: tabular-nums; }
-  .clockbox .date { font-size: 12px; color: #93a6c4; }
-  .clock-ctl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
-  .clock-ctl button { min-height: 32px; padding: 0 6px; font-size: 12px; font-weight: 700; color: #dbe4f3; background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .1); border-radius: 9px; }
-  .clock-ctl button:hover { background: rgba(255, 255, 255, .14); }
-  .clock-ctl button.on { color: var(--navy); background: var(--gold); border-color: var(--gold); }
-  .speed { margin-top: 8px; font-size: 11.5px; color: #93a6c4; }
+  /* Demo harness (not part of the product) */
+  .harness { position: sticky; top: 0; z-index: 50; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 6px 12px; font-size: 12px; color: #d4d4d4; background: #2b2b2b; border-bottom: 1px solid #111; }
+  .harness b { color: #fff; font-weight: 600; }
+  .seg { display: inline-flex; border: 1px solid #555; border-radius: 4px; overflow: hidden; }
+  .seg button { height: 26px; padding: 0 12px; color: #d4d4d4; background: #3a3a3a; border: 0; border-right: 1px solid #555; }
+  .seg button:last-child { border-right: 0; }
+  .seg button[aria-pressed="true"] { color: #fff; background: #0e639c; }
+  .harness .hb { height: 26px; padding: 0 10px; color: #e0e0e0; background: #3a3a3a; border: 1px solid #555; border-radius: 4px; }
+  .harness .hb:hover { background: #474747; }
+  .harness .hb.on { color: #fff; background: #0e639c; border-color: #0e639c; }
+  .harness .hb:disabled { opacity: .5; cursor: default; }
+  .harness .time { min-width: 84px; font: 600 13px var(--mono); color: #fff; }
+  .harness .grow { flex: 1; }
+  .harness .note { color: #9a9a9a; }
+  .kit-shot .harness { display: none; }
+  .kit-shot .reader { top: 14px; }
 
-  /* Main */
-  .main { min-width: 0; padding: 22px 26px 90px; }
-  .topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin-bottom: 20px; }
-  .topbar h1 { margin: 0; font-size: 24px; letter-spacing: -.02em; }
-  .topbar p { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
-  .topbar .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
-  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 0 16px; font-size: 13.5px; font-weight: 700; line-height: 1.2; white-space: nowrap; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 11px; transition: transform .15s, box-shadow .2s, background .2s; }
-  .btn svg { flex: none; width: 17px; height: 17px; }
-  .btn:hover { transform: translateY(-1px); box-shadow: 0 8px 18px rgba(15, 28, 46, .1); }
-  .btn:disabled { opacity: .55; cursor: not-allowed; transform: none; box-shadow: none; }
-  .btn.pri { color: #fff; background: linear-gradient(135deg, var(--navy2), var(--navy3)); border-color: transparent; }
-  .btn.gold { color: var(--navy); background: linear-gradient(135deg, var(--gold2), var(--gold)); border-color: transparent; box-shadow: 0 8px 20px -6px rgba(242, 183, 5, .6); }
-  .btn.sm { min-height: 34px; padding: 0 12px; font-size: 12.5px; border-radius: 9px; }
-  .btn.ghost { background: transparent; }
-  .btn.danger { color: var(--bad); border-color: #fecaca; }
-  .view { animation: fade .25s ease; }
-  @keyframes fade { from { opacity: 0; transform: translateY(4px); } }
-  .panel { padding: 20px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow); }
-  .panel h2 { margin: 0; font-size: 16px; }
-  .panel .sub { margin: 2px 0 14px; font-size: 12.5px; color: var(--muted); }
-  .grid { display: grid; gap: 18px; }
-  .kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
-  .kpi { padding: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
-  .kpi small { font-size: 12px; font-weight: 600; color: var(--muted); }
-  .kpi b { display: block; margin-top: 4px; font-size: 28px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-  .kpi span { font-size: 12px; color: var(--muted); }
-  .kpi.ok b { color: var(--ok); } .kpi.late b { color: var(--late); } .kpi.bad b { color: var(--bad); } .kpi.out b { color: var(--out); }
-  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; font-size: 11.5px; font-weight: 700; white-space: nowrap; border-radius: 999px; }
-  .pill.ontime { color: var(--ok); background: var(--okbg); } .pill.late { color: var(--late); background: var(--latebg); } .pill.absent { color: var(--bad); background: var(--badbg); }
-  .pill.out { color: var(--out); background: var(--outbg); } .pill.none { color: var(--muted); background: #eef2f7; } .pill.manual { color: var(--violet); background: var(--violetbg); }
-  .av { display: grid; place-items: center; flex: none; width: 38px; height: 38px; font-size: 13px; font-weight: 800; color: #fff; border-radius: 50%; }
+  /* Gate display */
+  .gatewrap { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 14px; padding: 14px; }
+  .gate { display: grid; grid-template-rows: auto 1fr auto auto; min-height: calc(100vh - 66px); overflow: hidden; background: #e8ebee; border: 1px solid #9aa3ad; box-shadow: 0 6px 18px rgba(0, 0, 0, .18); }
+  .g-head { display: flex; align-items: center; gap: 16px; padding: 12px 20px; color: #fff; background: linear-gradient(#13603d, #0e4a2f); border-bottom: 4px solid var(--gold); }
+  .seal { display: grid; place-items: center; flex: none; width: 58px; height: 58px; font: 700 15px Georgia, "Times New Roman", serif; color: var(--gate); background: #fff; border: 3px solid var(--gold); border-radius: 50%; }
+  .g-head h1 { margin: 0; font: 700 25px/1.1 Georgia, "Times New Roman", serif; letter-spacing: .04em; }
+  .g-head p { margin: 3px 0 0; font-size: 13px; color: #cfe3d6; letter-spacing: .02em; }
+  .g-clock { margin-left: auto; text-align: right; }
+  .g-clock b { display: block; font: 700 38px/1 Tahoma, Verdana, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+  .g-clock span { font-size: 13.5px; color: #cfe3d6; }
+  .g-body { display: grid; grid-template-columns: 230px minmax(0, 1fr); align-items: start; gap: 18px; padding: 18px 20px 12px; }
+  .photo { display: grid; grid-template-rows: auto auto; align-content: start; gap: 8px; }
+  .photo .pic { position: relative; width: 100%; aspect-ratio: 3 / 4; background: #cfd6dd; border: 1px solid #8f99a3; box-shadow: inset 0 0 0 4px #fff; }
+  .photo .pic svg { position: absolute; inset: 14% 12% 0; width: 76%; height: 86%; color: #9aa6b1; }
+  .photo .pic span { position: absolute; left: 0; right: 0; bottom: 8px; font-size: 11px; color: #6e7b87; text-align: center; }
+  .photo .plate { padding: 6px 8px; font-size: 12px; color: #445; text-align: center; background: #fff; border: 1px solid #b8c0c8; }
+  .info { display: grid; grid-template-rows: auto auto 1fr; gap: 10px; min-width: 0; }
+  .fields { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #b8c0c8; }
+  .fields th { width: 170px; padding: 9px 14px; font-size: 13px; font-weight: 600; color: #4b5560; text-align: left; text-transform: uppercase; letter-spacing: .04em; background: #f3f5f7; border-bottom: 1px solid #dde2e6; border-right: 1px solid #dde2e6; }
+  .fields td { padding: 9px 14px; font-size: 20px; font-weight: 600; border-bottom: 1px solid #dde2e6; }
+  .fields td.t { font-family: Tahoma, Verdana, sans-serif; font-variant-numeric: tabular-nums; }
+  .fields tr:last-child th, .fields tr:last-child td { border-bottom: 0; }
+  .banner { padding: 12px 16px; font: 700 24px/1.2 Tahoma, Verdana, sans-serif; color: #fff; text-align: center; letter-spacing: .04em; background: #7d8790; border: 1px solid rgba(0, 0, 0, .2); }
+  .banner small { display: block; margin-top: 2px; font: 500 13px var(--ui); letter-spacing: 0; opacity: .92; }
+  .banner.ok { background: #1f7a3d; } .banner.late { background: #c46a07; } .banner.out { background: #1f5f9e; } .banner.err { background: #b3261e; } .banner.dup { background: #6b7580; }
+  .banner.flash { animation: flash .6s ease; }
+  @keyframes flash { 0% { filter: brightness(1.5); } 100% { filter: none; } }
+  .logs { background: #fff; border: 1px solid #b8c0c8; }
+  .logs h2 { margin: 0; padding: 6px 12px; font-size: 12px; font-weight: 700; color: #fff; letter-spacing: .06em; background: #4b5560; }
+  .logs table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .logs td { padding: 5px 12px; border-bottom: 1px solid #e6e9ec; white-space: nowrap; }
+  .logs td.t { width: 110px; font-family: Tahoma, Verdana, sans-serif; font-variant-numeric: tabular-nums; }
+  .logs td.k { width: 120px; font-weight: 700; }
+  .logs .in { color: #1f7a3d; } .logs .late { color: #c46a07; } .logs .outk { color: #1f5f9e; }
+  .g-foot { overflow: hidden; padding: 7px 0; font-size: 14px; color: #fff; white-space: nowrap; background: var(--gate); }
+  .g-foot span { display: inline-block; padding-left: 100%; animation: marquee 26s linear infinite; }
+  @keyframes marquee { to { transform: translateX(-100%); } }
+  .g-stats { display: flex; gap: 0; background: #fff; border-top: 1px solid #b8c0c8; }
+  .g-stats div { flex: 1; padding: 6px 12px; font-size: 12px; color: #4b5560; text-align: center; border-right: 1px solid #dde2e6; }
+  .g-stats div:last-child { border-right: 0; }
+  .g-stats b { display: block; font: 700 20px Tahoma, Verdana, sans-serif; color: #1d1d1d; }
+  .reader { align-self: start; position: sticky; top: 52px; background: #f2f2f2; border: 1px solid #9aa3ad; box-shadow: 0 6px 18px rgba(0, 0, 0, .14); }
+  .reader h3 { margin: 0; padding: 7px 10px; font-size: 12px; font-weight: 600; background: #e3e3e3; border-bottom: 1px solid #c4c4c4; }
+  .reader p { margin: 8px 10px; font-size: 11.5px; color: #555; }
+  .cards { display: grid; gap: 4px; max-height: 48vh; margin: 0 10px; overflow: auto; }
+  .card { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px; padding: 5px 6px 5px 8px; background: #fff; border: 1px solid #d3d3d3; border-left: 4px solid var(--gold); }
+  .card b { display: block; overflow: hidden; font-size: 12px; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
+  .card small { font: 11px var(--mono); color: #666; }
+  .card.unknown { border-left-color: #b3261e; }
+  .swbtn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 26px; padding: 0 12px; font-size: 12.5px; white-space: nowrap; background: #fff; border: 1px solid var(--sw-line); border-radius: 5px; }
+  .swbtn:hover { background: #f7f7f7; border-color: #a8a8a8; }
+  .swbtn:focus-visible { outline: 2px solid var(--sw-focus); outline-offset: 0; }
+  .swbtn.default { font-weight: 600; border-color: var(--sw-sel); box-shadow: inset 0 0 0 1px var(--sw-sel); }
+  .swbtn:disabled { color: #a0a0a0; cursor: default; background: #f7f7f7; }
+  .swbtn svg { width: 15px; height: 15px; }
+  .uid { display: flex; gap: 6px; margin: 10px; }
+  .uid input { flex: 1; min-width: 0; height: 26px; padding: 0 6px; font: 12px var(--mono); background: #fff; border: 1px solid var(--sw-line); border-radius: 4px; }
+  .uid input:focus { outline: 0; border-color: var(--sw-focus); box-shadow: 0 0 0 2px #cfe0f1; }
 
-  /* Scanner */
-  .scan { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr); gap: 18px; }
-  .scan > *, .dash > *, .settings > *, .grid > *, .tray, .stage { min-width: 0; }
-  .kiosk { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr auto; min-height: 560px; padding: 22px; overflow: hidden; color: #e5edf9; background: radial-gradient(700px 400px at 50% 0%, rgba(29, 78, 216, .35), transparent 60%), linear-gradient(180deg, #0b1f3d, #081629); border-radius: 22px; box-shadow: 0 24px 60px -20px rgba(8, 22, 41, .6); }
-  .kiosk-top { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #9fb2d1; }
-  .kiosk-top b { color: #fff; }
-  .live { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; font-size: 12px; font-weight: 700; color: #86efac; background: rgba(34, 197, 94, .12); border: 1px solid rgba(34, 197, 94, .3); border-radius: 999px; }
-  .live i { width: 8px; height: 8px; background: #22c55e; border-radius: 50%; box-shadow: 0 0 10px #22c55e; animation: blink 1.4s infinite; }
-  @keyframes blink { 50% { opacity: .35; } }
-  .stage { display: grid; place-items: center; text-align: center; }
-  .reader { position: relative; display: grid; place-items: center; width: 230px; height: 230px; margin: 10px auto 0; border-radius: 50%; transition: transform .2s; }
-  .reader.drag { transform: scale(1.05); }
-  .reader::before, .reader::after { content: ""; position: absolute; inset: 0; border: 2px solid rgba(96, 165, 250, .5); border-radius: 50%; animation: ripple 2.4s ease-out infinite; }
-  .reader::after { animation-delay: 1.2s; }
-  @keyframes ripple { from { transform: scale(.6); opacity: 1; } to { transform: scale(1.25); opacity: 0; } }
-  .reader .pad { position: relative; z-index: 1; display: grid; place-items: center; width: 160px; height: 160px; background: radial-gradient(circle at 40% 30%, #1e3a8a, #0b1f3d); border: 2px solid rgba(147, 197, 253, .45); border-radius: 36px; box-shadow: 0 0 40px rgba(59, 130, 246, .45), inset 0 0 30px rgba(59, 130, 246, .3); }
-  .reader .pad svg { width: 70px; height: 70px; color: #93c5fd; }
-  .reader.ok .pad { border-color: #4ade80; box-shadow: 0 0 60px rgba(34, 197, 94, .6), inset 0 0 30px rgba(34, 197, 94, .3); }
-  .reader.ok .pad svg { color: #86efac; }
-  .reader.warn .pad { border-color: #fbbf24; box-shadow: 0 0 60px rgba(251, 191, 36, .55), inset 0 0 30px rgba(251, 191, 36, .25); }
-  .reader.err .pad { border-color: #f87171; box-shadow: 0 0 60px rgba(248, 113, 113, .6), inset 0 0 30px rgba(248, 113, 113, .3); animation: shake .35s; }
-  @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
-  .prompt { margin-top: 18px; font-size: 22px; font-weight: 800; color: #fff; letter-spacing: -.01em; }
-  .prompt small { display: block; margin-top: 4px; font-size: 13.5px; font-weight: 500; color: #9fb2d1; }
-  .result { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 16px; width: min(560px, 100%); margin: 18px auto 0; padding: 16px 18px; text-align: left; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .14); border-radius: 18px; animation: rise .35s cubic-bezier(.2, .9, .3, 1.2); }
-  @keyframes rise { from { opacity: 0; transform: translateY(14px) scale(.97); } }
-  .result .av { width: 64px; height: 64px; font-size: 22px; box-shadow: 0 0 0 4px rgba(255, 255, 255, .12); }
-  .result b { display: block; font-size: 20px; color: #fff; }
-  .result small { display: block; font-size: 13px; color: #9fb2d1; }
-  .result .when { text-align: right; }
-  .result .when b { font: 700 22px/1.1 var(--mono); }
-  .result .sms { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; padding-top: 10px; font-size: 12.5px; color: #a7f3d0; border-top: 1px dashed rgba(255, 255, 255, .14); }
-  .tray { margin-top: 18px; }
-  .tray-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 10px; font-size: 12.5px; color: #9fb2d1; }
-  .tray-head b { color: #fff; font-size: 13px; }
-  .cards { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: thin; }
-  .idcard { flex: none; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px; width: 210px; padding: 12px; text-align: left; color: var(--ink); background: linear-gradient(160deg, #ffffff, #eef3fb); border: 0; border-top: 6px solid var(--gold); border-radius: 12px; box-shadow: 0 8px 20px rgba(0, 0, 0, .3); cursor: grab; transition: transform .15s; user-select: none; }
-  .idcard:hover { transform: translateY(-3px) rotate(-1deg); }
-  .idcard:active { cursor: grabbing; }
-  .idcard .av { grid-row: span 2; width: 40px; height: 40px; }
-  .idcard b { display: block; overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
-  .idcard small { display: block; font-size: 11px; color: var(--muted); }
-  .idcard code { grid-column: 1 / -1; font-family: var(--mono); font-size: 10.5px; color: var(--muted); }
-  .idcard.unknown { border-top-color: #f87171; background: linear-gradient(160deg, #fff, #fdecec); }
-  .wedge { display: flex; gap: 8px; margin-top: 12px; }
-  .wedge input { flex: 1; min-width: 0; min-height: 40px; padding: 0 12px; font-family: var(--mono); font-size: 13px; color: #fff; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .18); border-radius: 10px; outline: none; }
-  .wedge input::placeholder { color: #7f93b5; }
-  .wedge input:focus { border-color: #60a5fa; }
-  .wedge .btn { color: #fff; background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .18); }
-  .feed { display: grid; gap: 8px; }
-  .feed-item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 12px; background: var(--soft); border: 1px solid var(--line); border-radius: 12px; animation: rise .3s ease; }
-  .feed-item b { display: block; overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
-  .feed-item small { color: var(--muted); font-size: 12px; }
-  .feed-item .t { font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--ink2); text-align: right; }
-  .counts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
-  .counts div { padding: 12px; background: var(--soft); border: 1px solid var(--line); border-radius: 12px; }
-  .counts small { font-size: 11.5px; font-weight: 600; color: var(--muted); }
-  .counts b { display: block; font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
-  .empty { padding: 24px; font-size: 13px; color: var(--muted); text-align: center; }
+  /* Office app (Swing / FlatLaf light look) */
+  .officewrap { padding: 16px; }
+  .window { max-width: 1240px; margin: 0 auto; background: var(--sw-bg); border: 1px solid #8a8a8a; box-shadow: 0 10px 30px rgba(0, 0, 0, .25); }
+  .titlebar { display: flex; align-items: center; gap: 8px; height: 30px; padding-left: 8px; font-size: 12px; background: #fff; border-bottom: 1px solid #d9d9d9; }
+  .titlebar .ico { display: grid; place-items: center; width: 16px; height: 16px; font: 700 8px var(--ui); color: #fff; background: var(--gate); border-radius: 2px; }
+  .titlebar .ctl { display: flex; margin-left: auto; }
+  .titlebar .ctl span { display: grid; place-items: center; width: 44px; height: 30px; font-size: 13px; color: #444; }
+  .titlebar .ctl span:last-child:hover { color: #fff; background: #e81123; }
+  .menubar { display: flex; height: 24px; padding: 0 2px; background: var(--sw-bg); }
+  .menubar button { height: 24px; padding: 0 9px; background: none; border: 0; }
+  .menubar button:hover, .menubar button.on { background: #dcdcdc; }
+  .popup { position: fixed; z-index: 60; min-width: 230px; padding: 3px 0; background: #fff; border: 1px solid var(--sw-line); box-shadow: 2px 3px 8px rgba(0, 0, 0, .2); }
+  .popup button { display: flex; justify-content: space-between; gap: 30px; width: 100%; height: 24px; padding: 0 14px 0 24px; text-align: left; background: none; border: 0; }
+  .popup button:hover { color: #fff; background: var(--sw-sel); }
+  .popup button:hover kbd { color: #fff; }
+  .popup button:disabled { color: #a8a8a8; background: none; cursor: default; }
+  .popup kbd { font: 11.5px var(--ui); color: var(--sw-muted); }
+  .popup hr { margin: 3px 0; border: 0; border-top: 1px solid var(--sw-line2); }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 2px; padding: 3px 4px; border-top: 1px solid var(--sw-line2); border-bottom: 1px solid var(--sw-line); }
+  .toolbar button { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 9px; background: none; border: 1px solid transparent; border-radius: 4px; }
+  .toolbar button:hover { background: #e4e4e4; border-color: #d0d0d0; }
+  .toolbar svg { width: 16px; height: 16px; color: #3c6e9e; }
+  .toolbar .sep { width: 1px; margin: 4px 4px; background: var(--sw-line); }
+  .tabs { display: flex; gap: 0; padding: 4px 6px 0; overflow-x: auto; border-bottom: 1px solid var(--sw-line); }
+  .tabs button { flex: none; height: 32px; padding: 0 14px; background: none; border: 0; border-bottom: 3px solid transparent; }
+  .tabs button:hover { background: #e6e6e6; }
+  .tabs button[aria-selected="true"] { background: #fff; border-bottom-color: #4a88c7; }
+  .tabpane { padding: 10px; background: #fff; min-height: 560px; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-bottom: 8px; }
+  .row label { display: inline-flex; align-items: center; gap: 6px; }
+  .tf, .cb { height: 26px; padding: 0 6px; background: #fff; border: 1px solid var(--sw-line); border-radius: 4px; }
+  .tf:focus, .cb:focus { outline: 0; border-color: var(--sw-focus); box-shadow: 0 0 0 2px #cfe0f1; }
+  .group { position: relative; min-width: 0; min-inline-size: 0; margin: 8px 0 10px; padding: 14px 10px 10px; border: 1px solid var(--sw-line); border-radius: 3px; }
+  .group > legend, .group > .gtitle { position: absolute; top: -9px; left: 8px; padding: 0 4px; font-size: 12px; color: #2b5b8c; background: #fff; }
+  .counts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+  .counts .group { margin: 8px 0 0; text-align: center; }
+  .counts b { display: block; font: 700 26px Tahoma, Verdana, sans-serif; }
+  .counts small { color: var(--sw-muted); }
+  .split { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 12px; }
+  .jt { width: 100%; overflow: auto; background: #fff; border: 1px solid var(--sw-line); }
+  .jt table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .jt th { position: sticky; top: 0; height: 26px; padding: 0 6px; font-weight: 400; text-align: left; white-space: nowrap; background: #f7f7f7; border-right: 1px solid var(--sw-line2); border-bottom: 1px solid var(--sw-line); }
+  .jt td { height: 24px; padding: 0 6px; white-space: nowrap; border-right: 1px solid #ececec; border-bottom: 1px solid #ececec; }
+  .jt tr.sel td { color: #fff; background: var(--sw-sel); }
+  .jt tbody tr { cursor: default; }
+  .jt td.mono { font: 12px var(--mono); }
+  .jt td.num { text-align: right; }
+  .jt .empty td { color: var(--sw-muted); text-align: center; height: 60px; }
+  .st-ontime { color: #1f7a3d; } .st-late { color: #b35c00; } .st-absent { color: #b3261e; } .st-out { color: #1f5f9e; } .st-manual { color: #6b3fa0; }
+  tr.sel .st-ontime, tr.sel .st-late, tr.sel .st-absent, tr.sel .st-out, tr.sel .st-manual { color: #fff; }
+  .chart { width: 100%; height: auto; background: #fff; }
+  .statusbar { display: flex; flex-wrap: wrap; gap: 0; height: 24px; font-size: 12px; background: var(--sw-bg); border-top: 1px solid var(--sw-line); overflow: hidden; }
+  .statusbar span { padding: 0 10px; line-height: 23px; border-right: 1px solid var(--sw-line2); white-space: nowrap; }
+  .statusbar i { display: inline-block; width: 8px; height: 8px; margin-right: 6px; background: #2e9d4c; border-radius: 50%; }
+  .statusbar .right { margin-left: auto; border-right: 0; border-left: 1px solid var(--sw-line2); }
+  .report-view { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 12px; }
+  .viewer { max-height: 640px; overflow: auto; padding: 16px; background: #8c8c8c; border: 1px solid var(--sw-line); }
+  .page { width: 100%; max-width: 760px; min-height: 520px; margin: 0 auto; padding: 34px 40px; color: #000; background: #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, .4); }
+  .page .ph { display: flex; align-items: center; gap: 14px; padding-bottom: 10px; border-bottom: 2px solid #000; }
+  .page .ph .seal { width: 46px; height: 46px; font-size: 12px; border-width: 2px; }
+  .page .ph b { display: block; font: 700 16px Georgia, "Times New Roman", serif; letter-spacing: .03em; }
+  .page .ph small { font-size: 11px; }
+  .page h4 { margin: 14px 0 2px; font: 700 14px Georgia, serif; text-align: center; text-transform: uppercase; }
+  .page .sub { margin: 0 0 12px; font-size: 11px; text-align: center; }
+  .page table { width: 100%; border-collapse: collapse; font-size: 11px; }
+  .page th, .page td { padding: 3px 6px; text-align: left; border: 1px solid #555; }
+  .page th { background: #e8e8e8; }
+  .page .sign { display: flex; justify-content: space-between; margin-top: 36px; font-size: 11px; }
+  .page .sign div { width: 40%; padding-top: 4px; text-align: center; border-top: 1px solid #000; }
+  .form { display: grid; grid-template-columns: 200px minmax(0, 260px); gap: 8px 12px; align-items: center; max-width: 560px; }
+  .form .hint { grid-column: 2; margin-top: -4px; font-size: 11.5px; color: var(--sw-muted); }
+  .sms td:nth-child(3) { white-space: normal; min-width: 320px; }
 
-  /* Dashboard */
-  .dash { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, .7fr); gap: 18px; }
-  .chart svg { display: block; width: 100%; height: auto; }
-  .secbars { display: grid; gap: 12px; }
-  .secbar header { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; }
-  .secbar header span { color: var(--muted); font-weight: 500; }
-  .stackbar { display: flex; height: 12px; margin-top: 6px; overflow: hidden; background: #eef2f7; border-radius: 999px; }
-  .stackbar i { display: block; height: 100%; transition: width .6s; }
-  .alerts { display: grid; gap: 8px; }
-  .alert { display: flex; gap: 10px; padding: 12px; font-size: 13px; background: var(--soft); border: 1px solid var(--line); border-left: 4px solid var(--late); border-radius: 10px; }
-  .alert.bad { border-left-color: var(--bad); } .alert.info { border-left-color: var(--out); }
-  .alert b { display: block; }
-  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; font-size: 12px; color: var(--muted); }
-  .legend span { display: inline-flex; align-items: center; gap: 6px; } .legend i { width: 10px; height: 10px; border-radius: 3px; }
-
-  /* Tables */
-  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
-  .toolbar input, .toolbar select { min-height: 38px; padding: 0 12px; background: var(--soft); border: 1px solid var(--line); border-radius: 10px; outline: none; }
-  .toolbar input:focus, .toolbar select:focus { border-color: var(--navy3); box-shadow: 0 0 0 3px rgba(29, 63, 114, .15); }
-  .toolbar .grow { flex: 1; min-width: 180px; }
-  .table { overflow: auto; border: 1px solid var(--line); border-radius: 12px; }
-  table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  th, td { padding: 10px 12px; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--line); }
-  th { position: sticky; top: 0; z-index: 1; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; background: var(--soft); }
-  tbody tr:hover { background: #f8fafc; }
-  tbody tr.click { cursor: pointer; }
-  td.mono { font-family: var(--mono); font-size: 12px; }
-  .who { display: flex; align-items: center; gap: 10px; }
-  .who .av { width: 32px; height: 32px; font-size: 11.5px; }
-  .who b { display: block; font-size: 13px; } .who small { color: var(--muted); font-size: 11.5px; }
-  .rate { display: flex; align-items: center; gap: 8px; } .rate span { width: 70px; height: 6px; background: #eef2f7; border-radius: 999px; overflow: hidden; } .rate span i { display: block; height: 100%; background: linear-gradient(90deg, #22c55e, #15803d); }
-  .pager { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 12.5px; color: var(--muted); }
-
-  /* Dialog */
-  dialog { width: min(640px, calc(100vw - 24px)); max-height: 90vh; padding: 0; color: var(--ink); background: #fff; border: 0; border-radius: 18px; box-shadow: 0 30px 80px rgba(8, 22, 41, .45); }
-  dialog::backdrop { background: rgba(8, 22, 41, .55); backdrop-filter: blur(3px); }
-  .dlg { padding: 22px; }
-  .dlg-head { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
-  .dlg-head .av { width: 56px; height: 56px; font-size: 18px; }
-  .dlg-head h3 { margin: 0; font-size: 19px; } .dlg-head p { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
-  .x { margin-left: auto; display: grid; place-items: center; width: 36px; height: 36px; font-size: 18px; background: var(--soft); border: 1px solid var(--line); border-radius: 50%; }
-  .facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 0 16px; }
-  .facts div { padding: 10px 12px; background: var(--soft); border-radius: 10px; }
-  .facts dt { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
-  .facts dd { margin: 2px 0 0; font-weight: 600; } .facts dd.mono { font-family: var(--mono); font-size: 12.5px; }
-  .strip { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 4px; margin: 6px 0 4px; }
-  .strip i { aspect-ratio: 1; border-radius: 4px; }
-  .strip-legend { display: flex; gap: 14px; font-size: 11.5px; color: var(--muted); }
-  .strip-legend i { display: inline-block; width: 10px; height: 10px; margin-right: 5px; vertical-align: -1px; border-radius: 3px; }
-  .dlg-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
-  .form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-  .form label { display: grid; gap: 4px; font-size: 12.5px; font-weight: 600; color: var(--ink2); }
-  .form label.wide { grid-column: 1 / -1; }
-  .form input, .form select { min-height: 42px; padding: 0 12px; background: var(--soft); border: 1px solid var(--line); border-radius: 10px; outline: none; }
-  .form input:focus, .form select:focus { border-color: var(--navy3); box-shadow: 0 0 0 3px rgba(29, 63, 114, .15); }
-  .capture { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; padding: 14px; background: #eff6ff; border: 1px dashed #93c5fd; border-radius: 12px; }
-  .capture b { font-family: var(--mono); }
-  .capture.got { background: var(--okbg); border-color: #86efac; }
-  .err { min-height: 18px; margin-top: 8px; font-size: 12.5px; font-weight: 600; color: var(--bad); }
-
-  /* Settings */
-  .settings { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }
-  .row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--line); }
-  .row:last-child { border-bottom: 0; }
-  .row b { display: block; font-size: 13.5px; } .row small { color: var(--muted); font-size: 12px; }
-  .row input[type="time"], .row input[type="number"], .row select { min-height: 38px; padding: 0 10px; background: var(--soft); border: 1px solid var(--line); border-radius: 10px; }
-  .switch { position: relative; flex: none; width: 46px; height: 26px; background: #cbd5e1; border: 0; border-radius: 999px; transition: background .2s; }
-  .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; background: #fff; border-radius: 50%; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); transition: transform .2s; }
-  .switch[aria-checked="true"] { background: #22c55e; } .switch[aria-checked="true"]::after { transform: translateX(20px); }
-  .arch { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; }
-  .arch span { padding: 8px 12px; font-size: 12.5px; font-weight: 700; background: var(--soft); border: 1px solid var(--line); border-radius: 10px; }
-  .arch em { font-style: normal; color: var(--muted); }
-  .log { display: grid; gap: 6px; max-height: 340px; overflow: auto; font-size: 12.5px; }
-  .log div { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 10px; padding: 8px 10px; background: var(--soft); border-radius: 8px; }
-  .log time { font-family: var(--mono); color: var(--muted); }
-  .sms-list { display: grid; gap: 8px; }
-  .bubble { max-width: 420px; padding: 10px 12px; font-size: 12.5px; color: #052e16; background: #dcfce7; border-radius: 14px 14px 14px 4px; }
-  .bubble small { display: block; margin-top: 4px; color: #166534; }
+  /* Swing dialogs */
+  .modal { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; background: rgba(0, 0, 0, .25); }
+  .dialog { width: min(520px, calc(100vw - 24px)); max-height: 90vh; overflow: auto; background: var(--sw-bg); border: 1px solid #7a7a7a; box-shadow: 0 10px 30px rgba(0, 0, 0, .35); }
+  .dialog .titlebar { height: 28px; }
+  .dialog .titlebar .ctl span { width: 36px; height: 28px; cursor: pointer; }
+  .dialog .content { padding: 14px; }
+  .dialog .buttons { display: flex; justify-content: flex-end; gap: 6px; padding: 10px 14px; border-top: 1px solid var(--sw-line2); }
+  .dialog .err { min-height: 16px; margin-top: 6px; color: #b3261e; }
+  .capture { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: #fff; border: 1px dashed #89b0d4; border-radius: 3px; }
+  .capture.got { border-style: solid; border-color: #7fc28f; background: #f1faf3; }
+  .strip { display: grid; grid-template-columns: repeat(20, 1fr); gap: 2px; margin: 6px 0; }
+  .strip i { height: 18px; border: 1px solid rgba(0, 0, 0, .15); }
+  .kv { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 4px 10px; margin-bottom: 10px; }
+  .kv dt { color: var(--sw-muted); } .kv dd { margin: 0; }
 
   @media print {
-    .side, .topbar .acts, .toolbar, .kit-pill, .pager, .no-print { display: none !important; }
-    .app { display: block; } .main { padding: 0; } .panel { box-shadow: none; border: 0; }
-    th { position: static; }
+    body { background: #fff; }
+    body * { visibility: hidden !important; }
+    .page, .page * { visibility: visible !important; }
+    .page { position: absolute; top: 0; left: 0; width: 100%; max-width: none; box-shadow: none; padding: 0; }
   }
-  @media (max-width: 1150px) {
-    .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .scan, .dash, .settings { grid-template-columns: 1fr; }
+  @media (max-width: 1000px) {
+    .gatewrap { grid-template-columns: 1fr; }
+    .reader { position: static; }
+    .cards { max-height: 260px; }
+    .split, .report-view { grid-template-columns: 1fr; }
+    .counts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
-  @media (max-width: 820px) {
-    .app { grid-template-columns: 1fr; }
-    .side { position: static; height: auto; flex-direction: column; gap: 10px; padding: 12px 14px; }
-    .brand { padding: 0; border: 0; }
-    .nav { display: flex; overflow-x: auto; gap: 4px; padding-bottom: 2px; scrollbar-width: none; }
-    .nav button { flex: none; min-height: 38px; padding: 0 12px; font-size: 13px; }
-    .nav button small { display: none; }
-    .clockbox { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0; padding: 10px 12px; }
-    .clockbox .time { font-size: 20px; }
-    .clock-ctl { flex: 1; margin: 0; min-width: 220px; }
-    .speed { display: none; }
-    .main { padding: 18px 14px 90px; }
-    .topbar .acts { width: 100%; margin-left: 0; }
-    .topbar .acts .btn { flex: 1; }
-    .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .result { grid-template-columns: auto minmax(0, 1fr); }
-    .result .when { grid-column: 1 / -1; text-align: left; }
-    .form, .facts { grid-template-columns: 1fr; }
-    .kiosk { min-height: 0; }
-    .reader { width: 190px; height: 190px; } .reader .pad { width: 130px; height: 130px; }
+  @media (max-width: 640px) {
+    .gatewrap, .officewrap { padding: 8px; }
+    .g-head { flex-wrap: wrap; gap: 10px; padding: 10px 12px; }
+    .g-head h1 { font-size: 18px; }
+    .g-clock { width: 100%; margin: 0; text-align: left; }
+    .g-clock b { font-size: 28px; }
+    .g-body { grid-template-columns: 1fr; padding: 12px; }
+    .photo { grid-template-columns: 110px minmax(0, 1fr); align-items: end; }
+    .fields th { width: 118px; padding: 7px 8px; font-size: 11px; }
+    .fields td { padding: 7px 8px; font-size: 15px; }
+    .banner { font-size: 18px; }
+    .logs td.k { width: auto; }
+    .logs td:nth-child(3) { display: none; }
+    .counts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .form { grid-template-columns: 1fr; }
+    .form .hint { grid-column: 1; }
+    .titlebar .ttl { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .harness .note { display: none; }
   }
-  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
-<body data-demo="rfid-attendance" data-app="RFID Attendance Management System"
-  data-about="My high school thesis at Siquijor State College was an RFID attendance system: students tapped their ID cards and every time-in and time-out was recorded centrally. The original files are lost, so I rebuilt it as this full browser demo."
-  data-sample="Every student, LRN, card number and phone number here is fictional. This isn't an official Siquijor State College system. Nothing is sent or saved, and reloading resets it.">
+<body data-demo="rfid-attendance" data-app="RFID Attendance Monitoring System"
+  data-about="My high school thesis at Siquijor State College was an RFID attendance system: students tapped their ID cards at the gate and every time-in and time-out was recorded centrally. The original files are lost, so I rebuilt it: the gate display and the office program."
+  data-sample="Every student, LRN, card number and phone number here is fictional, and this isn't an official Siquijor State College system. Nothing is sent or saved; reloading resets it.">
 
-<div class="app">
-  <aside class="side">
-    <div class="brand"><span class="crest" aria-hidden="true">SSC</span><div><b>Siquijor State College</b><small>RFID Attendance · High School</small></div></div>
-    <nav class="nav" aria-label="Sections">
-      <button type="button" data-go="scanner" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 8.5a6 6 0 0 1 0 7"/><path d="M9.5 6a10 10 0 0 1 0 12"/><path d="M13 3.5a14 14 0 0 1 0 17"/><circle cx="3" cy="12" r="1.2" fill="currentColor"/></svg>Scanner</button>
-      <button type="button" data-go="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Dashboard</button>
-      <button type="button" data-go="students"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 20a6.5 6.5 0 0 0-3-5.5"/></svg>Students<small id="nav-students">0</small></button>
-      <button type="button" data-go="records"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 4h10a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V9"/><path d="M4 4h3v3H4zM8 12h8M8 16h5"/></svg>Records</button>
-      <button type="button" data-go="reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Reports</button>
-      <button type="button" data-go="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg>Settings</button>
-    </nav>
-    <div class="clockbox" aria-label="Demo clock">
-      <div><small>Demo time</small><span class="time" id="clock">6:52 AM</span><span class="date" id="clock-date"></span></div>
-      <div class="clock-ctl">
-        <button type="button" id="play" aria-pressed="false">▶ Play</button>
-        <button type="button" data-jump="415">7:00</button>
-        <button type="button" data-jump="455">7:40</button>
-        <button type="button" data-jump="545">9:05</button>
-        <button type="button" data-jump="955">3:55 PM</button>
-        <button type="button" data-jump="990">4:30 PM</button>
-      </div>
-      <p class="speed" id="speed">Paused · Play runs 1 minute per second</p>
-    </div>
-  </aside>
-
-  <main class="main">
-    <header class="topbar">
-      <div><h1 id="view-title">Scanner</h1><p id="view-sub">Students tap their ID cards at the gate. Drag a card onto the reader, click it, or type a card number.</p></div>
-      <div class="acts">
-        <button class="btn gold" type="button" id="rush"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>Simulate the morning rush</button>
-        <button class="btn" type="button" id="sound" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg><span>Sound on</span></button>
-      </div>
-    </header>
-
-    <section class="view" data-view="scanner">
-      <div class="scan">
-        <div class="kiosk">
-          <div class="kiosk-top"><span class="live"><i></i>Reader 1 · Main gate</span><span><b id="k-clock">6:52 AM</b> · <span id="k-phase">Time-in open</span></span></div>
-          <div class="stage">
-            <div>
-              <div class="reader" id="reader" aria-label="RFID reader: drop a card here"><div class="pad"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 8.5a6 6 0 0 1 0 7"/><path d="M9.5 6a10 10 0 0 1 0 12"/><path d="M13 3.5a14 14 0 0 1 0 17"/><circle cx="3" cy="12" r="1.2" fill="currentColor"/></svg></div></div>
-              <p class="prompt" id="prompt">Tap your ID card<small>Hold it near the reader until you hear the beep</small></p>
-              <div id="result" aria-live="polite"></div>
-            </div>
-          </div>
-          <div class="tray">
-            <div class="tray-head"><b>Student ID cards</b><span>Drag one onto the reader, or click it</span></div>
-            <div class="cards" id="cards"></div>
-            <div class="wedge"><input id="wedge" placeholder="Or type a card number, e.g. 04:A3:1F:B2, then Enter" aria-label="Card number" autocomplete="off"><button class="btn sm" type="button" id="wedge-go">Read</button></div>
-          </div>
-        </div>
-        <div class="grid" style="align-content:start">
-          <div class="panel"><h2>Today at a glance</h2><p class="sub" id="today-sub">Live from the reader</p>
-            <div class="counts"><div><small>Present</small><b id="c-present">0</b></div><div><small>Late</small><b id="c-late" style="color:var(--late)">0</b></div><div><small>Not yet in</small><b id="c-waiting">0</b></div><div><small>Timed out</small><b id="c-out" style="color:var(--out)">0</b></div></div>
-          </div>
-          <div class="panel"><h2>Live feed</h2><p class="sub">Most recent taps first</p><div class="feed" id="feed"><p class="empty">No taps yet today.</p></div></div>
-        </div>
-      </div>
-    </section>
-
-    <section class="view" data-view="dashboard" hidden>
-      <div class="kpis" id="kpis"></div>
-      <div class="dash">
-        <div class="grid">
-          <div class="panel chart"><h2>Arrivals this morning</h2><p class="sub">Every 5 minutes. The shaded area is after the late cutoff.</p><div id="arrivals"></div><div class="legend"><span><i style="background:#22c55e"></i>On time</span><span><i style="background:#f59e0b"></i>Late</span></div></div>
-          <div class="panel chart"><h2>Attendance rate, last 20 school days</h2><p class="sub">Share of enrolled students who timed in each day</p><div id="trend"></div></div>
-        </div>
-        <div class="grid" style="align-content:start">
-          <div class="panel"><h2>By section, today</h2><p class="sub">Present, late and absent</p><div class="secbars" id="secbars"></div><div class="legend"><span><i style="background:#22c55e"></i>On time</span><span><i style="background:#f59e0b"></i>Late</span><span><i style="background:#ef4444"></i>Absent</span><span><i style="background:#e2e8f0"></i>Not yet in</span></div></div>
-          <div class="panel"><h2>Needs attention</h2><p class="sub">Generated from the last 10 school days</p><div class="alerts" id="alerts"></div></div>
-        </div>
-      </div>
-    </section>
-
-    <section class="view" data-view="students" hidden>
-      <div class="panel">
-        <div class="toolbar"><input class="grow" id="s-q" type="search" placeholder="Search name, LRN or card number…" aria-label="Search students"><select id="s-sec" aria-label="Section"></select><button class="btn pri sm" type="button" id="add-student"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Enroll a student</button></div>
-        <div class="table"><table><thead><tr><th>Student</th><th>LRN</th><th>RFID card</th><th>Guardian</th><th>Today</th><th>Attendance (20 days)</th></tr></thead><tbody id="s-rows"></tbody></table></div>
-      </div>
-    </section>
-
-    <section class="view" data-view="records" hidden>
-      <div class="panel">
-        <div class="toolbar"><select id="r-day" aria-label="Day"></select><select id="r-sec" aria-label="Section"></select><select id="r-status" aria-label="Status"><option value="">All events</option><option value="ontime">On time</option><option value="late">Late</option><option value="out">Time out</option><option value="absent">Absent</option><option value="manual">Manual</option></select><input class="grow" id="r-q" type="search" placeholder="Search a student…" aria-label="Search records"><button class="btn sm" type="button" id="manual"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Manual entry</button><button class="btn sm" type="button" id="r-csv">Export CSV</button><button class="btn sm" type="button" id="r-print">Print</button></div>
-        <div class="table"><table><thead><tr><th>Time</th><th>Student</th><th>Section</th><th>Event</th><th>Status</th><th>Source</th></tr></thead><tbody id="r-rows"></tbody></table></div>
-        <div class="pager"><span id="r-count"></span><span>Showing up to 200 rows</span></div>
-      </div>
-    </section>
-
-    <section class="view" data-view="reports" hidden>
-      <div class="grid">
-        <div class="panel"><h2>Section summary · last 20 school days</h2><p class="sub">Average daily attendance, late arrivals and absences</p><div class="table"><table><thead><tr><th>Section</th><th>Adviser</th><th>Students</th><th>Avg. attendance</th><th>Late arrivals</th><th>Absences</th><th>Punctuality</th></tr></thead><tbody id="rep-sec"></tbody></table></div></div>
-        <div class="panel"><div class="toolbar" style="margin-bottom:8px"><div class="grow"><h2>Student summary</h2><p class="sub" style="margin:2px 0 0">Sorted by absences, then late arrivals</p></div><select id="rep-sec-f" aria-label="Section"></select><button class="btn sm" type="button" id="rep-csv">Export CSV</button><button class="btn sm" type="button" id="rep-print">Print report</button></div><div class="table"><table><thead><tr><th>Student</th><th>Section</th><th>Present</th><th>Late</th><th>Absent</th><th>Rate</th></tr></thead><tbody id="rep-stu"></tbody></table></div></div>
-      </div>
-    </section>
-
-    <section class="view" data-view="settings" hidden>
-      <div class="settings">
-        <div class="panel"><h2>School day rules</h2><p class="sub">The reader applies these to every tap</p>
-          <div class="row"><div><b>Late after</b><small>Time-ins after this are marked late</small></div><input type="time" id="set-late" value="07:30"></div>
-          <div class="row"><div><b>Time-out opens</b><small>A second tap after this records the time-out</small></div><input type="time" id="set-out" value="16:00"></div>
-          <div class="row"><div><b>Mark absent at</b><small>Students not in by then are marked absent</small></div><input type="time" id="set-absent" value="09:00"></div>
-          <div class="row"><div><b>Repeat-tap cooldown</b><small>Ignore a second tap within this many seconds</small></div><input type="number" id="set-cool" value="60" min="10" max="600" style="width:90px"></div>
-          <div class="row"><div><b>Text guardians</b><small>Send an SMS on time-in, time-out and absence</small></div><button class="switch" type="button" role="switch" aria-checked="true" id="set-sms" aria-label="Text guardians"></button></div>
-          <div class="row"><div><b>Reset the demo</b><small>Restore the sample school and clear today's taps</small></div><button class="btn sm danger" type="button" id="reset">Reset</button></div>
-        </div>
-        <div class="grid" style="align-content:start">
-          <div class="panel"><h2>How it works</h2><p class="sub">The same flow as the original thesis system</p>
-            <div class="arch"><span>RFID card</span><em>→</em><span>Reader</span><em>→</em><span>Attendance app</span><em>→</em><span>Central database</span><em>→</em><span>Dashboard &amp; reports</span><em>+</em><span>Guardian SMS</span></div>
-            <p class="sub" style="margin:12px 0 0">USB card readers type the card number like a keyboard and press Enter, so the scanner listens for fast keyboard input too.</p></div>
-          <div class="panel"><h2>Guardian messages</h2><p class="sub">The latest simulated SMS notifications</p><div class="sms-list" id="sms"></div></div>
-          <div class="panel"><h2>Audit log</h2><p class="sub">Every change, newest first</p><div class="log" id="audit"></div></div>
-        </div>
-      </div>
-    </section>
-  </main>
+<div class="harness" role="toolbar" aria-label="Demo controls">
+  <b>Demo</b>
+  <span class="seg"><button type="button" data-view="gate" aria-pressed="true">Gate display</button><button type="button" data-view="office" aria-pressed="false">Office program</button></span>
+  <span>Time</span><span class="time" id="h-time">6:52 AM</span>
+  <button class="hb" type="button" id="play">▶ Play</button>
+  <button class="hb" type="button" data-jump="415">7:00</button><button class="hb" type="button" data-jump="455">7:35</button><button class="hb" type="button" data-jump="545">9:05</button><button class="hb" type="button" data-jump="990">4:30 PM</button>
+  <button class="hb" type="button" id="rush">Simulate morning arrivals</button>
+  <span class="grow"></span>
+  <button class="hb" type="button" id="sound" aria-pressed="true">Sound: on</button>
+  <span class="note">Fictional school data</span>
 </div>
 
-<dialog id="dlg" aria-labelledby="dlg-title"><div class="dlg" id="dlg-body"></div></dialog>
+<!-- ===================== GATE DISPLAY ===================== -->
+<section id="view-gate" class="gatewrap" aria-label="Gate display">
+  <div class="gate">
+    <header class="g-head">
+      <span class="seal" aria-hidden="true">SSC</span>
+      <div><h1>SIQUIJOR STATE COLLEGE</h1><p>High School Department · Student Attendance Monitoring</p></div>
+      <div class="g-clock"><b id="g-time">06:52:00 AM</b><span id="g-date"></span></div>
+    </header>
+    <div class="g-body">
+      <div class="photo">
+        <div class="pic" aria-hidden="true"><svg viewBox="0 0 100 110" fill="currentColor"><circle cx="50" cy="34" r="22"/><path d="M8 110c0-26 19-42 42-42s42 16 42 42z"/></svg><span id="g-pic">No photo on file</span></div>
+        <div class="plate" id="g-plate">Waiting for card…</div>
+      </div>
+      <div class="info">
+        <table class="fields" aria-live="polite">
+          <tr><th>Name</th><td id="f-name">&nbsp;</td></tr>
+          <tr><th>LRN</th><td id="f-lrn" class="t">&nbsp;</td></tr>
+          <tr><th>Grade &amp; Section</th><td id="f-sec">&nbsp;</td></tr>
+          <tr><th>Time In</th><td id="f-in" class="t">&nbsp;</td></tr>
+          <tr><th>Time Out</th><td id="f-out" class="t">&nbsp;</td></tr>
+        </table>
+        <div class="banner" id="banner">PLEASE TAP YOUR ID CARD<small>Hold your ID near the reader until you hear the beep</small></div>
+        <div class="logs"><h2>RECENT LOGS</h2><table><tbody id="g-logs"></tbody></table></div>
+      </div>
+    </div>
+    <div class="g-stats"><div>Present<b id="gs-present">0</b></div><div>Late<b id="gs-late">0</b></div><div>Not yet in<b id="gs-wait">0</b></div><div>Timed out<b id="gs-out">0</b></div></div>
+    <footer class="g-foot"><span>Please tap your ID card on the reader. &nbsp;·&nbsp; Lost or damaged ID? Report it to the Office so your card can be blocked and replaced. &nbsp;·&nbsp; Classes start at 7:30 AM. &nbsp;·&nbsp; Have a great day, Siquijor State College!</span></footer>
+  </div>
+
+  <aside class="reader" aria-label="Reader simulator">
+    <h3>USB RFID reader · simulator</h3>
+    <p>Click <b>Tap</b> to present a card. A real USB reader types the card number and presses Enter, so typing a number works too.</p>
+    <div class="cards" id="cards"></div>
+    <div class="uid"><input id="uid" placeholder="Card number, e.g. 04A31FB2" aria-label="Card number" autocomplete="off"><button class="swbtn" type="button" id="uid-go">Send</button></div>
+  </aside>
+</section>
+
+<!-- ===================== OFFICE PROGRAM ===================== -->
+<section id="view-office" class="officewrap" aria-label="Office program" hidden>
+  <div class="window">
+    <div class="titlebar"><span class="ico">SSC</span><span class="ttl">SSC Attendance Monitoring System 2.0 — Office (admin)</span><span class="ctl" aria-hidden="true"><span>—</span><span>▢</span><span>✕</span></span></div>
+    <nav class="menubar" aria-label="Menu"><button type="button" data-m="file">File</button><button type="button" data-m="students">Students</button><button type="button" data-m="attendance">Attendance</button><button type="button" data-m="reports">Reports</button><button type="button" data-m="tools">Tools</button><button type="button" data-m="help">Help</button></nav>
+    <div class="toolbar" role="toolbar">
+      <button type="button" data-a="register"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10" cy="8" r="4"/><path d="M3 21a7 7 0 0 1 14 0M19 8v6M16 11h6"/></svg>Register Student</button>
+      <button type="button" data-a="manual"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg>Manual Entry</button>
+      <button type="button" data-a="absent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="5" width="16" height="16" rx="1"/><path d="M4 10h16M9 3v4M15 3v4M10 14l4 4M14 14l-4 4"/></svg>Mark Absentees</button>
+      <span class="sep"></span>
+      <button type="button" data-a="export"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>Export CSV</button>
+      <button type="button" data-a="print"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M7 14h10v7H7z"/></svg>Print Report</button>
+    </div>
+    <div class="tabs" role="tablist" id="tabs">
+      <button type="button" role="tab" data-tab="today" aria-selected="true">Today</button><button type="button" role="tab" data-tab="students" aria-selected="false">Students</button><button type="button" role="tab" data-tab="log" aria-selected="false">Attendance Log</button><button type="button" role="tab" data-tab="reports" aria-selected="false">Reports</button><button type="button" role="tab" data-tab="sms" aria-selected="false">SMS Outbox</button><button type="button" role="tab" data-tab="audit" aria-selected="false">Audit Log</button><button type="button" role="tab" data-tab="settings" aria-selected="false">Settings</button>
+    </div>
+    <div class="tabpane" id="pane"></div>
+    <div class="statusbar"><span><i></i>Reader COM3: connected</span><span>Database: connected</span><span id="sb-students">Students: 72</span><span>User: admin</span><span class="right" id="sb-time">Mon 02/16/2026 6:52 AM</span></div>
+  </div>
+</section>
+
+<div class="popup" id="popup" hidden></div>
+<div class="modal" id="modal" hidden><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-title"><div class="titlebar"><span class="ico">SSC</span><span id="dlg-title"></span><span class="ctl"><span data-x>✕</span></span></div><div class="content" id="dlg-body"></div><div class="buttons" id="dlg-buttons"></div></div></div>
 
 <script src="../shared/kit.js"></script>
 <script>
 (() => {
   const { $, $$, esc, rng, toast, download, csv } = Kit;
   const r = rng(2015);
-  const pick = (list) => list[Math.floor(r() * list.length)];
+  const pick = (l) => l[Math.floor(r() * l.length)];
   const between = (a, b) => a + Math.floor(r() * (b - a + 1));
   const gauss = () => { let u = 0; while (u === 0) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r()); };
   const DEMO_DATE = new Date(2026, 1, 16);
-  const fmtTime = (m) => { const h = Math.floor(m / 60) % 24; const mm = Math.floor(m % 60); return `${h % 12 || 12}:${String(mm).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
-  const fmtDay = (d) => d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+  const pad = (n) => String(n).padStart(2, "0");
+  const fmtTime = (m) => { const h = Math.floor(m / 60) % 24; return `${h % 12 || 12}:${pad(Math.floor(m % 60))} ${h < 12 ? "AM" : "PM"}`; };
+  const fmtClock = (m) => { const h = Math.floor(m / 60) % 24; const s = Math.floor((m * 60) % 60); return `${pad(h % 12 || 12)}:${pad(Math.floor(m % 60))}:${pad(s)} ${h < 12 ? "AM" : "PM"}`; };
+  const fmtDay = (d) => d.toLocaleDateString("en-US", { weekday: "short", month: "2-digit", day: "2-digit", year: "numeric" });
   const toMin = (v) => { const [h, m] = v.split(":").map(Number); return h * 60 + m; };
-  const COLORS = ["#2563eb", "#7c3aed", "#db2777", "#ea580c", "#0d9488", "#16a34a", "#0891b2", "#4f46e5", "#be123c", "#b45309"];
-  const initials = (n) => n.split(" ").filter(Boolean).map((p) => p[0]).filter((c) => /[A-Z]/.test(c)).slice(0, 2).join("");
 
-  // ---- Sample school ----
+  // ===== Sample school (fictional) =====
   const SECTIONS = [
-    { id: "7R", name: "Grade 7 · Rizal", adviser: "Mrs. Pagaran" }, { id: "8B", name: "Grade 8 · Bonifacio", adviser: "Mr. Jumawan" },
-    { id: "9M", name: "Grade 9 · Mabini", adviser: "Ms. Calibo" }, { id: "10L", name: "Grade 10 · Luna", adviser: "Mr. Sumalpong" },
-    { id: "11S", name: "Grade 11 · STEM", adviser: "Ms. Labitad" }, { id: "12I", name: "Grade 12 · ICT", adviser: "Mr. Cadungog" },
+    { id: "7R", name: "Grade 7 - Rizal", adviser: "Mrs. L. Pagaran" }, { id: "8B", name: "Grade 8 - Bonifacio", adviser: "Mr. R. Jumawan" },
+    { id: "9M", name: "Grade 9 - Mabini", adviser: "Ms. A. Calibo" }, { id: "10L", name: "Grade 10 - Luna", adviser: "Mr. D. Sumalpong" },
+    { id: "11S", name: "Grade 11 - STEM", adviser: "Ms. J. Labitad" }, { id: "12I", name: "Grade 12 - ICT", adviser: "Mr. P. Cadungog" },
   ];
   const FIRST = ["Juan", "Maria", "Jose", "Ana", "Mark", "Angel", "John Paul", "Kristine", "Jericho", "Princess", "Carlo", "Nicole", "Jerome", "Andrea", "Paolo", "Camille", "Rafael", "Bea", "Miguel", "Sofia", "Gabriel", "Patricia", "Joshua", "Hannah", "Christian", "Jasmine", "Daniel", "Erika", "Kevin", "Shaira", "Bryan", "Mae", "Ian", "Rica", "Vincent", "Joy", "Rey", "Lovely", "Arnel", "Cherry"];
   const LAST = ["Dela Cruz", "Santos", "Reyes", "Garcia", "Mendoza", "Villanueva", "Ramos", "Bautista", "Flores", "Navarro", "Torres", "Lopez", "Cabahug", "Lumapas", "Tumapon", "Ponce", "Jumawan", "Calibo", "Sumalpong", "Labitad", "Pagaran", "Cadungog", "Duhaylungsod", "Ybañez", "Omandam", "Sanchez", "Baguio", "Tagaylo"];
   const hex = () => between(0, 255).toString(16).toUpperCase().padStart(2, "0");
-  const usedUid = new Set();
-  const newUid = () => { let u; do { u = `04:${hex()}:${hex()}:${hex()}`; } while (usedUid.has(u)); usedUid.add(u); return u; };
-  let students = [];
-  let history = [];
+  const used = new Set();
+  const newUid = () => { let u; do { u = `04${hex()}${hex()}${hex()}`; } while (used.has(u)); used.add(u); return u; };
+  const settings = { late: "07:30", out: "16:00", absent: "09:00", cool: 60, sms: true, sound: true };
+  let students = []; let history = [];
+  const today = { date: DEMO_DATE, events: [] };
+  let audit = []; let smsLog = []; let lastTap = new Map(); let absentMarked = false;
   function buildSchool() {
-    students = [];
+    students = []; history = []; used.clear();
     const names = new Set();
-    SECTIONS.forEach((sec, si) => {
-      for (let i = 0; i < 12; i += 1) {
-        let name; do { name = `${pick(FIRST)} ${pick(LAST)}`; } while (names.has(name)); names.add(name);
-        const chronic = r() < 0.06; const tardy = r() < 0.12;
-        students.push({
-          id: `S${si}${String(i).padStart(2, "0")}`, name, sec: sec.id, lrn: `1${between(10000, 99999)}${between(100000, 999999)}`,
-          uid: newUid(), guardian: `09${between(15, 99)} ••• ${between(1000, 9999)}`, color: COLORS[(si * 3 + i) % COLORS.length],
-          pPresent: chronic ? 0.72 + r() * 0.1 : 0.94 + r() * 0.05, pLate: tardy ? 0.28 + r() * 0.12 : 0.04 + r() * 0.08, active: true,
-        });
-      }
-    });
-    history = [];
-    const day = new Date(DEMO_DATE);
-    const days = [];
+    SECTIONS.forEach((sec, si) => { for (let i = 0; i < 12; i += 1) {
+      let first; let last; do { first = pick(FIRST); last = pick(LAST); } while (names.has(first + last)); names.add(first + last);
+      const chronic = r() < 0.06; const tardy = r() < 0.12;
+      students.push({ id: `S${si}${pad(i)}`, first, last, name: `${first} ${last}`, sec: sec.id, lrn: `1${between(10000, 99999)}${between(100000, 999999)}`, uid: newUid(), guardian: `09${between(15, 99)}-${between(100, 999)}-${between(1000, 9999)}`, pPresent: chronic ? 0.72 + r() * 0.1 : 0.94 + r() * 0.05, pLate: tardy ? 0.28 + r() * 0.12 : 0.04 + r() * 0.08, active: true });
+    } });
+    const day = new Date(DEMO_DATE); const days = [];
     while (days.length < 20) { day.setDate(day.getDate() - 1); if (day.getDay() !== 0 && day.getDay() !== 6) days.unshift(new Date(day)); }
     for (const d of days) {
       const rec = { date: d, events: [] };
       for (const s of students) {
         if (r() > s.pPresent) { rec.events.push({ sid: s.id, type: "absent", min: toMin(settings.absent), src: "Auto" }); continue; }
-        const late = r() < s.pLate;
-        const minIn = late ? between(451, 492) : Math.round(Math.min(449, Math.max(375, 432 + gauss() * 11)));
+        const late = r() < s.pLate; const minIn = late ? between(451, 492) : Math.round(Math.min(449, Math.max(375, 432 + gauss() * 11)));
         rec.events.push({ sid: s.id, type: "in", status: late ? "late" : "ontime", min: minIn, src: "Reader 1" });
         if (r() < 0.97) rec.events.push({ sid: s.id, type: "out", status: "out", min: between(962, 1010), src: "Reader 1" });
       }
       history.push(rec);
     }
   }
-  const settings = { late: "07:30", out: "16:00", absent: "09:00", cool: 60, sms: true, sound: true };
-  const today = { date: DEMO_DATE, events: [] };
-  let audit = [];
-  let smsLog = [];
-  let lastTap = new Map();
-  let absentMarked = false;
-  const studentById = (id) => students.find((s) => s.id === id);
-  const sectionName = (id) => SECTIONS.find((s) => s.id === id)?.name || id;
+  const byId = (id) => students.find((s) => s.id === id);
+  const secName = (id) => SECTIONS.find((s) => s.id === id)?.name || id;
+  const todayIn = (s) => today.events.find((e) => e.sid === s.id && e.type === "in");
+  const todayOut = (s) => today.events.find((e) => e.sid === s.id && e.type === "out");
+  const todayAbs = (s) => today.events.find((e) => e.sid === s.id && e.type === "absent");
 
-  // ---- Clock ----
-  let now = 412;
-  let playing = false;
-  let speed = 60;
-  let rushQueue = [];
-  function setClock(min) {
-    const before = now;
-    now = min;
-    $("#clock").textContent = fmtTime(now);
-    $("#k-clock").textContent = fmtTime(now);
-    const phase = now < toMin(settings.late) ? "Time-in open" : now < toMin(settings.out) ? "Late arrivals" : "Time-out open";
-    $("#k-phase").textContent = phase;
-    const label = now >= toMin(settings.out) ? "Simulate dismissal" : "Simulate the morning rush";
-    if ($("#rush").lastChild.textContent !== label) $("#rush").lastChild.textContent = label;
-    if (before < toMin(settings.absent) && now >= toMin(settings.absent) && !absentMarked) markAbsent();
-    while (rushQueue.length && rushQueue[0].min <= now) { const job = rushQueue.shift(); tap(job.uid, "Reader 1", job.min, true); }
-    if (!rushQueue.length && rushTimer && now >= rushEnd) stopRush();
+  // ===== Clock =====
+  let now = 412; let playing = false; let speed = 60; let timer = 0; let queue = []; let rushEnd = 0; let rushing = false;
+  function setClock(m) {
+    const before = now; now = m;
+    $("#h-time").textContent = fmtTime(now);
+    $("#g-time").textContent = fmtClock(now);
+    $("#sb-time").textContent = `Mon 02/16/2026 ${fmtTime(now)}`;
+    $("#rush").textContent = now >= toMin(settings.out) ? "Simulate dismissal" : "Simulate morning arrivals";
+    if (before < toMin(settings.absent) && now >= toMin(settings.absent) && !absentMarked) markAbsent("Auto");
+    while (queue.length && queue[0].min <= now) { const j = queue.shift(); tap(j.uid, "Reader 1", j.min, true); }
+    if (rushing && !queue.length && now >= rushEnd) stopRush();
   }
-  let clockTimer = 0;
   function play(on) {
-    playing = on;
-    $("#play").setAttribute("aria-pressed", String(on));
-    $("#play").textContent = on ? "❚❚ Pause" : "▶ Play";
-    $("#play").classList.toggle("on", on);
-    $("#speed").textContent = on ? `Running · ${speed === 60 ? "1 minute" : `${speed / 60} minutes`} per second` : "Paused · Play runs 1 minute per second";
-    clearInterval(clockTimer);
-    if (on) clockTimer = setInterval(() => setClock(Math.min(1439, now + speed / 10 / 60)), 100);
+    playing = on; clearInterval(timer);
+    $("#play").textContent = on ? "❚❚ Pause" : "▶ Play"; $("#play").classList.toggle("on", on);
+    if (on) timer = setInterval(() => setClock(Math.min(1439, now + speed / 600)), 100);
   }
   $("#play").addEventListener("click", () => { speed = 60; play(!playing); });
-  $$("[data-jump]").forEach((b) => b.addEventListener("click", () => { setClock(Number(b.dataset.jump)); refreshAll(); renderCards(); toast(`Demo time set to ${fmtTime(now)}`, "info", 1500); }));
-  $("#clock-date").textContent = DEMO_DATE.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+  $$("[data-jump]").forEach((b) => b.addEventListener("click", () => { setClock(Number(b.dataset.jump)); refresh(); renderCards(); }));
+  $("#g-date").textContent = DEMO_DATE.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
 
-  // ---- Sound ----
-  let audio;
+  // ===== Sound =====
+  let ac;
   function beep(kind) {
     if (!settings.sound || Kit.shot) return;
     try {
-      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-      const tones = kind === "ok" ? [[1318, 0, 0.11]] : kind === "warn" ? [[880, 0, 0.1], [880, 0.16, 0.1]] : [[220, 0, 0.18], [196, 0.22, 0.24]];
-      for (const [f, t, d] of tones) {
-        const o = audio.createOscillator(); const g = audio.createGain();
-        o.type = kind === "err" ? "square" : "sine"; o.frequency.value = f;
-        g.gain.setValueAtTime(0.0001, audio.currentTime + t); g.gain.exponentialRampToValueAtTime(0.18, audio.currentTime + t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + t + d);
-        o.connect(g).connect(audio.destination); o.start(audio.currentTime + t); o.stop(audio.currentTime + t + d + 0.02);
-      }
-    } catch { /* audio unavailable */ }
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      const tones = kind === "ok" ? [[1318, 0, 0.12]] : kind === "warn" ? [[988, 0, 0.09], [988, 0.15, 0.09]] : [[220, 0, 0.2], [196, 0.24, 0.26]];
+      for (const [f, t, d] of tones) { const o = ac.createOscillator(); const g = ac.createGain(); o.type = kind === "err" ? "square" : "sine"; o.frequency.value = f; g.gain.setValueAtTime(0.0001, ac.currentTime + t); g.gain.exponentialRampToValueAtTime(0.16, ac.currentTime + t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + t + d); o.connect(g).connect(ac.destination); o.start(ac.currentTime + t); o.stop(ac.currentTime + t + d + 0.02); }
+    } catch { /* no audio */ }
   }
-  $("#sound").addEventListener("click", () => { settings.sound = !settings.sound; $("#sound").setAttribute("aria-pressed", String(settings.sound)); $("#sound span").textContent = settings.sound ? "Sound on" : "Sound off"; });
+  $("#sound").addEventListener("click", () => { settings.sound = !settings.sound; $("#sound").textContent = `Sound: ${settings.sound ? "on" : "off"}`; });
 
-  // ---- Taps ----
-  function log(text) { audit.unshift({ min: now, text }); audit = audit.slice(0, 200); if (current === "settings") renderSettings(); }
-  function sms(s, text) { if (!settings.sms) return; smsLog.unshift({ min: now, to: s.guardian, text }); smsLog = smsLog.slice(0, 30); }
-  function todayIn(s) { return today.events.find((e) => e.sid === s.id && e.type === "in"); }
-  function todayOut(s) { return today.events.find((e) => e.sid === s.id && e.type === "out"); }
-  function tap(uidRaw, src = "Reader 1", at = now, quiet = false) {
-    const uid = String(uidRaw).trim().toUpperCase().replace(/[^0-9A-F]/g, "").replace(/(..)(?=.)/g, "$1:");
-    const s = students.find((x) => x.uid.replace(/:/g, "") === uid.replace(/:/g, ""));
-    if (capture && !quiet) { capture(uid); return; }
-    if (!s) { show({ kind: "err", title: "Card not registered", sub: `Card ${uid || "?"} isn't linked to a student.`, uid }); beep("err"); log(`Unknown card ${uid} tapped at ${src}`); return; }
-    if (!s.active) { show({ kind: "err", title: "Card deactivated", sub: `${s.name}'s card was reported lost. Please see the office.`, s }); beep("err"); log(`Deactivated card ${s.uid} (${s.name}) tapped`); return; }
+  // ===== Taps =====
+  const log = (text, user = "system") => { audit.unshift({ min: now, user, text }); audit = audit.slice(0, 300); };
+  const sms = (s, text) => { if (settings.sms) smsLog.unshift({ min: now, to: s.guardian, name: s.name, text }); };
+  let capture = null;
+  function tap(raw, src = "Reader 1", at = now, auto = false) {
+    const uid = String(raw).toUpperCase().replace(/[^0-9A-F]/g, "");
+    if (capture && !auto) { capture(uid); return; }
+    const s = students.find((x) => x.uid === uid);
+    if (!s) { showGate({ kind: "err", title: "CARD NOT REGISTERED", sub: `Card ${uid || "?"} is not in the system. Please proceed to the Office.` }); beep("err"); log(`Unregistered card ${uid} at ${src}`); return; }
+    if (!s.active) { showGate({ kind: "err", s, title: "CARD BLOCKED", sub: "This card was reported lost. Please proceed to the Office." }); beep("err"); log(`Blocked card ${s.uid} (${s.name}) at ${src}`); return; }
     const last = lastTap.get(s.id);
-    if (last != null && (at - last) * 60 < settings.cool) { const secs = Math.max(1, Math.round((at - last) * 60)); show({ kind: "warn", title: "Already recorded", sub: `${s.name} tapped ${secs} second${secs === 1 ? "" : "s"} ago. Repeat taps are ignored.`, s }); beep("warn"); return; }
+    if (last != null && (at - last) * 60 < settings.cool) { const secs = Math.max(1, Math.round((at - last) * 60)); showGate({ kind: "dup", s, title: "ALREADY RECORDED", sub: `Your tap was recorded ${secs} second${secs === 1 ? "" : "s"} ago.` }); beep("warn"); return; }
     lastTap.set(s.id, at);
-    const hasIn = todayIn(s);
-    let event;
-    if (!hasIn) {
-      const absentEv = today.events.find((e) => e.sid === s.id && e.type === "absent");
-      if (absentEv) today.events.splice(today.events.indexOf(absentEv), 1);
-      const late = at > toMin(settings.late);
-      event = { sid: s.id, type: "in", status: late ? "late" : "ontime", min: at, src };
-      today.events.push(event);
-      sms(s, `SSC Attendance: ${s.name} arrived at school at ${fmtTime(at)}${late ? ` (late by ${Math.round(at - toMin(settings.late))} min)` : ""}.`);
-      log(`${s.name} timed in at ${fmtTime(at)} · ${late ? "late" : "on time"} · ${src}`);
-      document.querySelector(`.idcard[data-uid="${s.uid}"]`)?.remove();
-      if (!quiet || current === "scanner") show({ kind: late ? "warn" : "ok", s, title: s.name, status: late ? `Late · ${Math.round(at - toMin(settings.late))} min` : "On time", cls: late ? "late" : "ontime", label: "Time in", at });
+    if (!todayIn(s)) {
+      const abs = todayAbs(s); if (abs) today.events.splice(today.events.indexOf(abs), 1);
+      const late = at > toMin(settings.late); const by = Math.round(at - toMin(settings.late));
+      today.events.push({ sid: s.id, type: "in", status: late ? "late" : "ontime", min: at, src });
+      sms(s, `SSC: ${s.name} entered the campus at ${fmtTime(at)}${late ? ` (late by ${by} min)` : ""}.`);
+      log(`TIME IN ${s.name} (${s.uid}) ${fmtTime(at)}${late ? " LATE" : ""} via ${src}`);
+      showGate({ kind: late ? "late" : "ok", s, title: late ? `TIME IN · LATE (${by} MIN)` : "TIME IN · ON TIME", sub: `Welcome, ${s.first}!` });
       beep(late ? "warn" : "ok");
     } else if (!todayOut(s) && at >= toMin(settings.out)) {
-      event = { sid: s.id, type: "out", status: "out", min: at, src };
-      today.events.push(event);
-      sms(s, `SSC Attendance: ${s.name} left school at ${fmtTime(at)}.`);
-      log(`${s.name} timed out at ${fmtTime(at)} · ${src}`);
-      show({ kind: "ok", s, title: s.name, status: "Time out", cls: "out", label: "Time out", at });
+      today.events.push({ sid: s.id, type: "out", status: "out", min: at, src });
+      sms(s, `SSC: ${s.name} left the campus at ${fmtTime(at)}.`);
+      log(`TIME OUT ${s.name} (${s.uid}) ${fmtTime(at)} via ${src}`);
+      showGate({ kind: "out", s, title: "TIME OUT", sub: `Goodbye, ${s.first}. Take care!` });
       beep("ok");
     } else {
-      show({ kind: "warn", title: todayOut(s) ? "Already timed out" : "Already timed in", sub: todayOut(s) ? `${s.name} left at ${fmtTime(todayOut(s).min)}.` : `${s.name} timed in at ${fmtTime(hasIn.min)}. Time-out opens at ${fmtTime(toMin(settings.out))}.`, s });
-      beep("warn");
-      return;
+      showGate({ kind: "dup", s, title: todayOut(s) ? "ALREADY TIMED OUT" : "ALREADY TIMED IN", sub: todayOut(s) ? `Timed out at ${fmtTime(todayOut(s).min)}.` : `Timed in at ${fmtTime(todayIn(s).min)}. Time out opens at ${fmtTime(toMin(settings.out))}.` });
+      beep("warn"); return;
     }
-    feed(event);
-    refreshCounts();
-    if (current !== "scanner") renderView();
+    document.querySelector(`.card[data-uid="${s.uid}"]`)?.remove();
+    refresh();
   }
-  let resultTimer = 0;
-  function show(o) {
-    const reader = $("#reader");
-    reader.classList.remove("ok", "warn", "err");
-    void reader.offsetWidth;
-    reader.classList.add(o.kind);
-    clearTimeout(resultTimer);
-    resultTimer = setTimeout(() => { reader.classList.remove("ok", "warn", "err"); }, 1400);
+  function showGate(o) {
     const s = o.s;
-    $("#prompt").innerHTML = o.kind === "err" ? "Card not accepted<small>Try again or see the office</small>" : o.kind === "warn" && !o.label ? "Nothing new to record<small>The reader is ready for the next card</small>" : `${o.label === "Time out" ? "Goodbye" : "Welcome"}, ${esc(s.name.split(" ")[0])}!<small>${o.label} recorded</small>`;
-    if (o.label) {
-      $("#result").innerHTML = `<div class="result"><span class="av" style="background:${s.color}">${initials(s.name)}</span><div><b>${esc(s.name)}</b><small>${esc(sectionName(s.sec))} · LRN ••••${s.lrn.slice(-4)}</small><span class="pill ${o.cls}" style="margin-top:6px">${esc(o.status)}</span></div><div class="when"><small>${o.label}</small><b>${fmtTime(o.at)}</b></div>${settings.sms ? `<div class="sms">✓ Text sent to guardian ${esc(s.guardian)}</div>` : ""}</div>`;
-    } else {
-      $("#result").innerHTML = `<div class="result" style="border-color:${o.kind === "err" ? "rgba(248,113,113,.5)" : "rgba(251,191,36,.45)"}">${s ? `<span class="av" style="background:${s.color}">${initials(s.name)}</span>` : '<span class="av" style="background:#ef4444">?</span>'}<div style="grid-column: span 2"><b>${esc(o.title)}</b><small>${esc(o.sub)}</small>${o.kind === "err" && !s ? `<button class="btn sm" type="button" id="assign-unknown" style="margin-top:8px">Enroll with this card</button>` : ""}</div></div>`;
-      $("#assign-unknown")?.addEventListener("click", () => openEnroll(o.uid));
-    }
+    $("#f-name").textContent = s ? `${s.last.toUpperCase()}, ${s.first}` : "—";
+    $("#f-lrn").textContent = s ? s.lrn : "—";
+    $("#f-sec").textContent = s ? secName(s.sec) : "—";
+    $("#f-in").textContent = s && todayIn(s) ? fmtClock(todayIn(s).min) : "—";
+    $("#f-out").textContent = s && todayOut(s) ? fmtClock(todayOut(s).min) : "—";
+    $("#g-plate").textContent = s ? s.name : "Unknown card";
+    $("#g-pic").textContent = s ? "No photo on file" : "";
+    const b = $("#banner");
+    b.className = `banner ${o.kind}`; void b.offsetWidth; b.classList.add("flash");
+    b.innerHTML = `${esc(o.title)}<small>${esc(o.sub)}</small>`;
   }
-  function feed(e) {
-    const s = studentById(e.sid);
-    const el = $("#feed");
-    if (el.querySelector(".empty")) el.innerHTML = "";
-    const item = document.createElement("div");
-    item.className = "feed-item";
-    item.innerHTML = `<span class="av" style="background:${s.color};width:34px;height:34px;font-size:12px">${initials(s.name)}</span><div><b>${esc(s.name)}</b><small>${esc(sectionName(s.sec))} · <span class="pill ${e.status}" style="padding:1px 8px">${e.type === "out" ? "Time out" : e.status === "late" ? "Late" : "On time"}</span></small></div><span class="t">${fmtTime(e.min)}</span>`;
-    el.prepend(item);
-    while (el.children.length > 8) el.lastChild.remove();
-  }
-  function markAbsent() {
-    absentMarked = true;
-    let n = 0;
-    for (const s of students) if (s.active && !todayIn(s) && !today.events.some((e) => e.sid === s.id && e.type === "absent")) { today.events.push({ sid: s.id, type: "absent", min: toMin(settings.absent), src: "Auto" }); sms(s, `SSC Attendance: ${s.name} has not arrived at school as of ${fmtTime(toMin(settings.absent))}. Please contact the adviser if this is unexpected.`); n += 1; }
-    log(`${n} students marked absent at ${fmtTime(toMin(settings.absent))}; guardians notified`);
+  function markAbsent(by) {
+    absentMarked = true; let n = 0;
+    for (const s of students) if (s.active && !todayIn(s) && !todayAbs(s)) { today.events.push({ sid: s.id, type: "absent", min: toMin(settings.absent), src: "Auto" }); sms(s, `SSC: ${s.name} has not entered the campus as of ${fmtTime(toMin(settings.absent))}. Please contact the adviser if this is unexpected.`); n += 1; }
+    log(`Marked ${n} students absent at ${fmtTime(now)}; guardians notified`, by === "Auto" ? "system" : "admin");
     toast(`${n} students marked absent · guardians notified`, "warn");
-    refreshAll();
+    refresh();
   }
 
-  // ---- Card tray and reader ----
+  // ===== Reader simulator =====
   function renderCards() {
     const leaving = now >= toMin(settings.out);
-    const waiting = students.filter((s) => s.active && (leaving ? todayIn(s) && !todayOut(s) : !todayIn(s)));
-    const pool = (waiting.length ? waiting : students).slice();
-    const chosen = [];
-    while (chosen.length < Math.min(7, pool.length)) chosen.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
-    $("#cards").innerHTML = chosen.map((s) => `<button class="idcard" type="button" draggable="true" data-uid="${s.uid}"><span class="av" style="background:${s.color}">${initials(s.name)}</span><b>${esc(s.name)}</b><small>${esc(sectionName(s.sec))}</small><code>${s.uid}</code></button>`).join("") + `<button class="idcard unknown" type="button" draggable="true" data-uid="04:FF:00:13"><span class="av" style="background:#ef4444">?</span><b>Unregistered card</b><small>Try it</small><code>04:FF:00:13</code></button>`;
-    $$(".idcard").forEach((c) => {
-      c.addEventListener("click", () => { tap(c.dataset.uid); if (todayIn(students.find((s) => s.uid === c.dataset.uid) || {})) c.remove(); });
-      c.addEventListener("dragstart", (e) => { e.dataTransfer.setData("text/plain", c.dataset.uid); e.dataTransfer.effectAllowed = "move"; });
-    });
+    const pool = students.filter((s) => s.active && (leaving ? todayIn(s) && !todayOut(s) : !todayIn(s)));
+    const list = (pool.length ? pool : students).slice().sort(() => Math.random() - 0.5).slice(0, 9);
+    $("#cards").innerHTML = list.map((s) => `<div class="card" data-uid="${s.uid}"><div><b>${esc(s.name)}</b><small>${s.uid} · ${esc(secName(s.sec))}</small></div><button class="swbtn" type="button" data-tap="${s.uid}">Tap</button></div>`).join("") + '<div class="card unknown" data-uid="04FF0013"><div><b>Unregistered card</b><small>04FF0013</small></div><button class="swbtn" type="button" data-tap="04FF0013">Tap</button></div>';
+    $$("[data-tap]").forEach((b) => b.addEventListener("click", () => tap(b.dataset.tap)));
   }
-  const reader = $("#reader");
-  reader.addEventListener("dragover", (e) => { e.preventDefault(); reader.classList.add("drag"); });
-  reader.addEventListener("dragleave", () => reader.classList.remove("drag"));
-  reader.addEventListener("drop", (e) => { e.preventDefault(); reader.classList.remove("drag"); const uid = e.dataTransfer.getData("text/plain"); tap(uid); $(`.idcard[data-uid="${uid}"]`)?.remove(); });
-  $("#wedge-go").addEventListener("click", () => { tap($("#wedge").value); $("#wedge").value = ""; });
-  $("#wedge").addEventListener("keydown", (e) => { if (e.key === "Enter") { tap(e.target.value); e.target.value = ""; } });
-  // USB readers type the card number fast and press Enter: catch that anywhere on the scanner page.
+  $("#uid-go").addEventListener("click", () => { tap($("#uid").value); $("#uid").value = ""; });
+  $("#uid").addEventListener("keydown", (e) => { if (e.key === "Enter") { tap(e.target.value); e.target.value = ""; } });
   let burst = ""; let burstAt = 0;
   document.addEventListener("keydown", (e) => {
-    if (current !== "scanner" || e.target.closest("input, select, textarea, dialog")) return;
-    const t = performance.now();
-    if (t - burstAt > 80) burst = "";
-    burstAt = t;
-    if (/^[0-9a-fA-F:]$/.test(e.key)) burst += e.key;
-    else if (e.key === "Enter" && burst.replace(/:/g, "").length >= 8) { tap(burst, "USB reader"); burst = ""; }
+    if (view !== "gate" || e.target.closest("input, select, textarea") || !$("#modal").hidden) return;
+    const t = performance.now(); if (t - burstAt > 80) burst = ""; burstAt = t;
+    if (/^[0-9a-fA-F]$/.test(e.key)) burst += e.key;
+    else if (e.key === "Enter" && burst.length >= 8) { tap(burst, "USB reader"); burst = ""; }
   });
 
-  // ---- Morning rush ----
-  let rushTimer = 0; let rushEnd = 0;
+  // ===== Arrivals / dismissal simulation =====
   function startRush() {
     if (now >= toMin(settings.out)) {
       const leaving = students.filter((s) => s.active && todayIn(s) && !todayOut(s));
-      if (!leaving.length) { toast("Nobody is left to time out", "info"); return; }
-      const begin = now;
-      rushQueue = leaving.filter(() => r() < 0.96).map((s) => ({ uid: s.uid, min: begin + 0.3 + Math.abs(gauss()) * 9 })).sort((a, b) => a.min - b.min);
-      rushEnd = begin + 30;
-      switchView("scanner"); speed = 240; play(true); rushTimer = 1; $("#rush").disabled = true;
-      toast(`Dismissal: ${rushQueue.length} students timing out`, "info", 3000);
-      return;
+      if (!leaving.length) { toast("Nobody left to time out", "info"); return; }
+      queue = leaving.filter(() => r() < 0.96).map((s) => ({ uid: s.uid, min: now + 0.3 + Math.abs(gauss()) * 9 })).sort((a, b) => a.min - b.min);
+      rushEnd = now + 30;
+    } else {
+      const waiting = students.filter((s) => s.active && !todayIn(s));
+      if (!waiting.length) { toast("Everyone has already timed in", "info"); return; }
+      const start = Math.max(now, 413); const cutoff = toMin(settings.late); const end = Math.max(start + 20, cutoff + 16);
+      queue = waiting.filter(() => r() < 0.94).map((s) => {
+        if (start >= cutoff) return { uid: s.uid, min: start + 0.3 + r() * (end - start - 1) };
+        const late = r() < s.pLate + 0.03; const span = cutoff - start;
+        return { uid: s.uid, min: late ? cutoff + 0.5 + r() * (end - cutoff - 1.5) : start + Math.min(span - 0.4, Math.max(0.3, span * (0.62 + 0.2 * gauss()))) };
+      }).sort((a, b) => a.min - b.min);
+      setClock(start); rushEnd = end;
     }
-    const start = Math.max(now, 413);
-    const waiting = students.filter((s) => s.active && !todayIn(s));
-    if (!waiting.length) { toast("Everyone has already timed in", "info"); return; }
-    const cutoff = toMin(settings.late);
-    const end = Math.max(start + 20, cutoff + 16);
-    rushQueue = waiting.filter(() => r() < 0.94).map((s) => {
-      if (start >= cutoff) return { uid: s.uid, min: start + 0.3 + r() * (end - start - 1) };
-      const late = r() < s.pLate + 0.03;
-      const span = cutoff - start;
-      const min = late ? cutoff + 0.5 + r() * (end - cutoff - 1.5) : start + Math.min(span - 0.4, Math.max(0.3, span * (0.62 + 0.2 * gauss())));
-      return { uid: s.uid, min };
-    }).sort((a, b) => a.min - b.min);
-    rushEnd = end;
-    setClock(start);
-    switchView("scanner");
-    speed = 240;
-    play(true);
-    rushTimer = 1;
-    $("#rush").disabled = true;
-    toast(`Morning rush: ${rushQueue.length} students arriving between ${fmtTime(start)} and ${fmtTime(rushEnd)}`, "info", 3000);
+    rushing = true; $("#rush").disabled = true; speed = 240; play(true);
+    toast(`${queue.length} students coming through the gate`, "info", 2400);
   }
-  function stopRush() { rushTimer = 0; play(false); speed = 60; $("#rush").disabled = false; toast("Morning rush finished · see the Dashboard", "ok"); renderCards(); }
+  function stopRush() { rushing = false; play(false); speed = 60; $("#rush").disabled = false; renderCards(); toast("Done. Open the Office program to see the records.", "ok", 2800); }
   $("#rush").addEventListener("click", startRush);
 
-  // ---- Views ----
-  let current = "scanner";
-  const TITLES = {
-    scanner: ["Scanner", "Students tap their ID cards at the gate. Drag a card onto the reader, click it, or type a card number."],
-    dashboard: ["Dashboard", "Live attendance for today, with trends and alerts."],
-    students: ["Students", "Enrollment, RFID cards and each student's attendance."],
-    records: ["Records", "Every time-in, time-out and absence, by day."],
-    reports: ["Reports", "Summaries for advisers and the principal's office."],
-    settings: ["Settings", "Rules, guardian messages and the audit log."],
-  };
-  function switchView(v) {
-    current = v;
-    $$(".nav button").forEach((b) => (b.dataset.go === v ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current")));
-    $$("[data-view]").forEach((s) => { s.hidden = s.dataset.view !== v; });
-    $("#view-title").textContent = TITLES[v][0];
-    $("#view-sub").textContent = TITLES[v][1];
-    renderView();
-  }
-  $$(".nav button").forEach((b) => b.addEventListener("click", () => switchView(b.dataset.go)));
-  function renderView() { ({ scanner: refreshCounts, dashboard: renderDashboard, students: renderStudents, records: renderRecords, reports: renderReports, settings: renderSettings })[current](); }
-  function refreshAll() { refreshCounts(); renderView(); }
-
+  // ===== Stats =====
   function stats() {
     const active = students.filter((s) => s.active);
     const ins = today.events.filter((e) => e.type === "in");
-    const late = ins.filter((e) => e.status === "late").length;
-    const outs = today.events.filter((e) => e.type === "out").length;
-    const absent = today.events.filter((e) => e.type === "absent").length;
-    return { enrolled: active.length, present: ins.length, late, outs, absent, waiting: active.length - ins.length - absent };
+    return { enrolled: active.length, present: ins.length, late: ins.filter((e) => e.status === "late").length, outs: today.events.filter((e) => e.type === "out").length, absent: today.events.filter((e) => e.type === "absent").length, wait: active.length - ins.length - today.events.filter((e) => e.type === "absent").length };
   }
-  function refreshCounts() {
-    const st = stats();
-    $("#c-present").textContent = st.present; $("#c-late").textContent = st.late; $("#c-waiting").textContent = st.waiting; $("#c-out").textContent = st.outs;
-    $("#today-sub").textContent = `${st.enrolled} students enrolled · ${Math.round((st.present / st.enrolled) * 100)}% in so far`;
-    $("#nav-students").textContent = st.enrolled;
-  }
-
-  function renderDashboard() {
-    const st = stats();
-    const onCampus = st.present - st.outs;
-    $("#kpis").innerHTML = [
-      ["Enrolled", st.enrolled, "6 sections", ""], ["Present", st.present, `${Math.round((st.present / st.enrolled) * 100)}% of enrolled`, "ok"],
-      ["Late", st.late, `after ${fmtTime(toMin(settings.late))}`, "late"], [absentMarked ? "Absent" : "Not yet in", absentMarked ? st.absent : st.waiting, absentMarked ? "guardians notified" : `absent at ${fmtTime(toMin(settings.absent))}`, "bad"],
-      ["On campus now", onCampus, `${st.outs} timed out`, "out"],
-    ].map(([l, v, s, c]) => `<div class="kpi ${c}"><small>${l}</small><b>${v}</b><span>${s}</span></div>`).join("");
-    // Arrivals per 5 minutes, 6:15 to 8:15
-    const from = 375; const to = 495; const buckets = (to - from) / 5;
-    const counts = Array.from({ length: buckets }, () => ({ on: 0, late: 0 }));
-    for (const e of today.events) if (e.type === "in" && e.min >= from && e.min < to) counts[Math.floor((e.min - from) / 5)][e.status === "late" ? "late" : "on"] += 1;
-    const max = Math.max(4, ...counts.map((c) => c.on + c.late));
-    const W = 640; const H = 220; const pl = 34; const pb = 26; const bw = (W - pl - 10) / buckets;
-    const lateX = pl + ((toMin(settings.late) - from) / 5) * bw;
-    let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Arrivals per five minutes"><rect x="${lateX}" y="8" width="${W - 10 - lateX}" height="${H - pb - 8}" fill="#fef3c7" opacity=".55"/>`;
-    for (let g = 0; g <= 4; g += 1) { const y = H - pb - (g / 4) * (H - pb - 14); svg += `<line x1="${pl}" x2="${W - 10}" y1="${y}" y2="${y}" stroke="#e2e8f0"/><text x="${pl - 6}" y="${y + 4}" font-size="10" text-anchor="end" fill="#6b7a90">${Math.round((g / 4) * max)}</text>`; }
-    counts.forEach((c, i) => {
-      const x = pl + i * bw + 2; const hOn = (c.on / max) * (H - pb - 14); const hLate = (c.late / max) * (H - pb - 14);
-      svg += `<rect x="${x}" y="${H - pb - hOn}" width="${bw - 4}" height="${hOn}" rx="3" fill="#22c55e"/><rect x="${x}" y="${H - pb - hOn - hLate}" width="${bw - 4}" height="${hLate}" rx="3" fill="#f59e0b"/>`;
-      if (i % 3 === 0) svg += `<text x="${x + bw / 2}" y="${H - 8}" font-size="10" text-anchor="middle" fill="#6b7a90">${fmtTime(from + i * 5).replace(" AM", "")}</text>`;
-    });
-    svg += `<text x="${lateX + 6}" y="22" font-size="10.5" font-weight="700" fill="#b45309">Late after ${fmtTime(toMin(settings.late))}</text></svg>`;
-    $("#arrivals").innerHTML = st.present ? svg : '<p class="empty">No arrivals yet. Click “Simulate the morning rush” or tap a few cards.</p>';
-    // 20-day trend
-    const rates = history.map((d) => d.events.filter((e) => e.type === "in").length / students.length);
-    const tw = 640; const th = 190; const tl = 36;
-    const xs = (i) => tl + (i / (rates.length - 1)) * (tw - tl - 12);
-    const ys = (v) => th - 24 - ((v - 0.8) / 0.2) * (th - 40);
-    const pts = rates.map((v, i) => `${xs(i)},${ys(Math.max(0.8, v))}`).join(" ");
-    let t = `<svg viewBox="0 0 ${tw} ${th}" role="img" aria-label="Attendance rate trend">`;
-    for (const v of [0.8, 0.85, 0.9, 0.95, 1]) t += `<line x1="${tl}" x2="${tw - 12}" y1="${ys(v)}" y2="${ys(v)}" stroke="#e2e8f0"/><text x="${tl - 6}" y="${ys(v) + 4}" font-size="10" text-anchor="end" fill="#6b7a90">${Math.round(v * 100)}%</text>`;
-    t += `<polygon points="${xs(0)},${th - 24} ${pts} ${xs(rates.length - 1)},${th - 24}" fill="rgba(29,78,216,.08)"/><polyline points="${pts}" fill="none" stroke="#1d4ed8" stroke-width="2.5" stroke-linejoin="round"/>`;
-    rates.forEach((v, i) => { t += `<circle cx="${xs(i)}" cy="${ys(Math.max(0.8, v))}" r="3" fill="#1d4ed8"><title>${fmtDay(history[i].date)}: ${Math.round(v * 100)}%</title></circle>`; if (i % 4 === 0) t += `<text x="${xs(i)}" y="${th - 6}" font-size="10" text-anchor="middle" fill="#6b7a90">${fmtDay(history[i].date).split(", ")[1]}</text>`; });
-    $("#trend").innerHTML = `${t}</svg>`;
-    // Sections today
-    $("#secbars").innerHTML = SECTIONS.map((sec) => {
-      const list = students.filter((s) => s.sec === sec.id && s.active);
-      const ev = (s) => today.events.find((e) => e.sid === s.id && (e.type === "in" || e.type === "absent"));
-      const on = list.filter((s) => ev(s)?.status === "ontime").length; const late = list.filter((s) => ev(s)?.status === "late").length;
-      const abs = list.filter((s) => ev(s)?.type === "absent").length; const wait = list.length - on - late - abs;
-      const w = (n) => `${(n / list.length) * 100}%`;
-      return `<div class="secbar"><header>${esc(sec.name)}<span>${on + late}/${list.length} in</span></header><div class="stackbar"><i style="width:${w(on)};background:#22c55e"></i><i style="width:${w(late)};background:#f59e0b"></i><i style="width:${w(abs)};background:#ef4444"></i><i style="width:${w(wait)};background:#e2e8f0"></i></div></div>`;
-    }).join("");
-    // Alerts from the last 10 days
-    const recent = history.slice(-10);
-    const absentCount = (s) => recent.filter((d) => d.events.some((e) => e.sid === s.id && e.type === "absent")).length;
-    const lateCount = (s) => recent.filter((d) => d.events.some((e) => e.sid === s.id && e.status === "late")).length;
-    const chronic = students.filter((s) => absentCount(s) >= 3).sort((a, b) => absentCount(b) - absentCount(a));
-    const tardy = students.filter((s) => lateCount(s) >= 3).sort((a, b) => lateCount(b) - lateCount(a));
-    const lost = students.filter((s) => !s.active);
-    $("#alerts").innerHTML = [
-      ...chronic.slice(0, 3).map((s) => `<div class="alert bad"><div><b>${esc(s.name)} · ${absentCount(s)} absences</b><span>${esc(sectionName(s.sec))} · consider a home visit or a call to the guardian</span></div></div>`),
-      ...tardy.slice(0, 3).map((s) => `<div class="alert"><div><b>${esc(s.name)} · late ${lateCount(s)} times</b><span>${esc(sectionName(s.sec))} · flag for the adviser</span></div></div>`),
-      ...lost.map((s) => `<div class="alert info"><div><b>Lost card · ${esc(s.name)}</b><span>The old card is blocked. Issue a replacement from Students.</span></div></div>`),
-    ].join("") || '<p class="empty">Nothing needs attention.</p>';
-  }
-
-  // ---- Students ----
-  $("#s-sec").innerHTML = `<option value="">All sections</option>${SECTIONS.map((s) => `<option value="${s.id}">${s.name}</option>`).join("")}`;
-  const rate20 = (s) => studentStats(s).rate;
-  const rateCell = (s) => { const v = rate20(s); return v == null ? '<span class="pill none">New this week</span>' : `<div class="rate"><span><i style="width:${Math.round(v * 100)}%"></i></span>${Math.round(v * 100)}%</div>`; };
-  function todayPill(s) {
-    const i = todayIn(s); const o = todayOut(s); const a = today.events.find((e) => e.sid === s.id && e.type === "absent");
-    if (!s.active) return '<span class="pill absent">Card blocked</span>';
-    if (o) return `<span class="pill out">Out ${fmtTime(o.min)}</span>`;
-    if (i) return `<span class="pill ${i.status}">${i.status === "late" ? "Late" : "In"} ${fmtTime(i.min)}</span>`;
-    if (a) return '<span class="pill absent">Absent</span>';
-    return '<span class="pill none">Not yet in</span>';
-  }
-  function renderStudents() {
-    const q = $("#s-q").value.trim().toLowerCase(); const sec = $("#s-sec").value;
-    const list = students.filter((s) => (!sec || s.sec === sec) && (!q || `${s.name} ${s.lrn} ${s.uid}`.toLowerCase().includes(q)));
-    $("#s-rows").innerHTML = list.map((s) => `<tr class="click" data-sid="${s.id}"><td><div class="who"><span class="av" style="background:${s.color}">${initials(s.name)}</span><div><b>${esc(s.name)}</b><small>${esc(sectionName(s.sec))}</small></div></div></td><td class="mono">${s.lrn}</td><td class="mono">${s.uid}</td><td class="mono">${s.guardian}</td><td>${todayPill(s)}</td><td>${rateCell(s)}</td></tr>`).join("") || '<tr><td colspan="6" class="empty">No students match.</td></tr>';
-    $$("#s-rows tr[data-sid]").forEach((tr) => tr.addEventListener("click", () => openStudent(studentById(tr.dataset.sid))));
-  }
-  $("#s-q").addEventListener("input", renderStudents);
-  $("#s-sec").addEventListener("change", renderStudents);
-
-  const dlg = $("#dlg");
-  let capture = null;
-  dlg.addEventListener("close", () => { capture = null; });
-  function openStudent(s) {
-    const days = history.map((d) => { const e = d.events.find((x) => x.sid === s.id && (x.type === "in" || x.type === "absent")); return { d: d.date, k: !e ? "n" : e.type === "absent" ? "a" : e.status === "late" ? "l" : "p" }; });
-    const rate = rate20(s);
-    $("#dlg-body").innerHTML = `<div class="dlg-head"><span class="av" style="background:${s.color}">${initials(s.name)}</span><div><h3 id="dlg-title">${esc(s.name)}</h3><p>${esc(sectionName(s.sec))} · Adviser ${esc(SECTIONS.find((x) => x.id === s.sec).adviser)}</p></div><button class="x" type="button" data-close aria-label="Close">×</button></div>
-      <dl class="facts"><div><dt>LRN</dt><dd class="mono">${s.lrn}</dd></div><div><dt>RFID card</dt><dd class="mono">${s.uid}${s.active ? "" : " (blocked)"}</dd></div><div><dt>Guardian mobile</dt><dd class="mono">${s.guardian}</dd></div><div><dt>Today</dt><dd>${todayPill(s)}</dd></div></dl>
-      <b style="font-size:13px">Last 20 school days · ${rate == null ? "newly enrolled" : `${Math.round(rate * 100)}% attendance`}</b>
-      <div class="strip">${days.map((x) => `<i title="${fmtDay(x.d)}: ${{ p: "on time", l: "late", a: "absent", n: "not enrolled yet" }[x.k]}" style="background:${{ p: "#22c55e", l: "#f59e0b", a: "#ef4444", n: "#e2e8f0" }[x.k]}"></i>`).join("")}</div>
-      <div class="strip-legend"><span><i style="background:#22c55e"></i>On time</span><span><i style="background:#f59e0b"></i>Late</span><span><i style="background:#ef4444"></i>Absent</span></div>
-      <div class="dlg-acts"><button class="btn pri sm" type="button" id="d-replace">Replace a lost card</button>${s.active ? '<button class="btn sm danger" type="button" id="d-block">Report card lost</button>' : ""}<button class="btn sm" type="button" id="d-sms">Send a test text</button></div>
-      <div id="d-capture"></div>`;
-    dlg.showModal();
-    $("[data-close]").addEventListener("click", () => dlg.close());
-    $("#d-block")?.addEventListener("click", () => { s.active = false; log(`Card ${s.uid} of ${s.name} reported lost and blocked`); toast("Card blocked. It will be refused at the gate.", "warn"); openStudent(s); refreshAll(); });
-    $("#d-sms").addEventListener("click", () => { sms(s, `SSC Attendance: this is a test message for ${s.name}'s guardian.`); log(`Test SMS sent to ${s.guardian}`); toast(`Test text sent to ${s.guardian}`, "ok"); });
-    $("#d-replace").addEventListener("click", () => {
-      const box = $("#d-capture");
-      box.innerHTML = `<div class="capture" style="margin-top:14px"><span>Tap the new card on the reader now…</span><button class="btn sm" type="button" id="d-sim">Simulate a new card</button></div>`;
-      capture = (uid) => {
-        const clean = uid.replace(/:/g, "");
-        if (students.some((x) => x !== s && x.uid.replace(/:/g, "") === clean)) { toast("That card already belongs to another student", "err"); return; }
-        const old = s.uid; s.uid = uid.includes(":") ? uid : clean.replace(/(..)(?=.)/g, "$1:"); s.active = true; usedUid.add(s.uid); capture = null;
-        log(`Card for ${s.name} replaced: ${old} → ${s.uid}`); toast(`New card ${s.uid} linked to ${s.name}`, "ok"); openStudent(s); refreshAll(); renderCards();
-      };
-      $("#d-sim").addEventListener("click", () => capture && capture(newUid()));
-    });
-  }
-  function openEnroll(prefUid) {
-    $("#dlg-body").innerHTML = `<div class="dlg-head"><span class="av" style="background:#1d3f72">+</span><div><h3 id="dlg-title">Enroll a student</h3><p>Add the student, then link an RFID card</p></div><button class="x" type="button" data-close aria-label="Close">×</button></div>
-      <div class="form"><label class="wide">Full name<input id="e-name" placeholder="e.g. Andrea Ponce" autocomplete="off"></label><label>Section<select id="e-sec">${SECTIONS.map((s) => `<option value="${s.id}">${s.name}</option>`).join("")}</select></label><label>Guardian mobile<input id="e-phone" placeholder="09XX XXX XXXX" inputmode="tel"></label>
-      <div class="capture ${prefUid ? "got" : ""}" id="e-cap"><span id="e-cap-text">${prefUid ? `Card <b>${esc(prefUid)}</b> ready to link` : "Tap the student's card on the reader…"}</span><button class="btn sm" type="button" id="e-sim">${prefUid ? "Use another card" : "Simulate a card"}</button></div></div>
-      <p class="err" id="e-err"></p><div class="dlg-acts"><button class="btn pri" type="button" id="e-save">Enroll the student</button><button class="btn" type="button" data-close>Cancel</button></div>`;
-    let uid = prefUid || "";
-    dlg.showModal();
-    $$("[data-close]").forEach((b) => b.addEventListener("click", () => dlg.close()));
-    const got = (u) => { uid = u; $("#e-cap").classList.add("got"); $("#e-cap-text").innerHTML = `Card <b>${esc(u)}</b> ready to link`; };
-    capture = (u) => { if (students.some((x) => x.uid.replace(/:/g, "") === u.replace(/:/g, ""))) { toast("That card already belongs to a student", "err"); return; } got(u); };
-    $("#e-sim").addEventListener("click", () => got(newUid()));
-    $("#e-save").addEventListener("click", () => {
-      const name = $("#e-name").value.trim().replace(/\s+/g, " "); const phone = $("#e-phone").value.replace(/\D/g, "");
-      if (name.split(" ").length < 2) { $("#e-err").textContent = "Enter the student's first and last name."; return; }
-      if (!/^09\d{9}$/.test(phone)) { $("#e-err").textContent = "Enter an 11-digit mobile number starting with 09."; return; }
-      if (!uid) { $("#e-err").textContent = "Tap or simulate a card to link it."; return; }
-      const sec = $("#e-sec").value;
-      const s = { id: `N${Date.now()}`, name, sec, lrn: `1${between(10000, 99999)}${between(100000, 999999)}`, uid: uid.replace(/:/g, "").replace(/(..)(?=.)/g, "$1:"), guardian: `${phone.slice(0, 4)} ••• ${phone.slice(-4)}`, color: pick(COLORS), pPresent: 0.97, pLate: 0.06, active: true };
-      usedUid.add(s.uid); students.push(s); capture = null; dlg.close();
-      log(`${name} enrolled in ${sectionName(sec)} with card ${s.uid}`); toast(`${name} enrolled. Tap their card at the reader to try it.`, "ok", 3200);
-      refreshAll(); renderCards();
-    });
-  }
-  $("#add-student").addEventListener("click", () => openEnroll(""));
-
-  // ---- Records ----
-  const allDays = () => [...history, today];
-  function renderRecords() {
-    const days = allDays();
-    if (!$("#r-day").options.length) {
-      $("#r-day").innerHTML = days.map((d, i) => `<option value="${i}">${d === today ? `Today · ${fmtDay(d.date)}` : fmtDay(d.date)}</option>`).reverse().join("");
-      $("#r-sec").innerHTML = `<option value="">All sections</option>${SECTIONS.map((s) => `<option value="${s.id}">${s.name}</option>`).join("")}`;
-    }
-    const day = days[Number($("#r-day").value)];
-    const sec = $("#r-sec").value; const st = $("#r-status").value; const q = $("#r-q").value.trim().toLowerCase();
-    const list = day.events.map((e) => ({ e, s: studentById(e.sid) })).filter(({ e, s }) => s && (!sec || s.sec === sec) && (!q || s.name.toLowerCase().includes(q)) && (!st || (st === "manual" ? e.src === "Manual" : st === "absent" ? e.type === "absent" : e.status === st))).sort((a, b) => b.e.min - a.e.min);
-    $("#r-rows").innerHTML = list.slice(0, 200).map(({ e, s }) => `<tr><td class="mono">${e.type === "absent" ? "—" : fmtTime(e.min)}</td><td><div class="who"><span class="av" style="background:${s.color}">${initials(s.name)}</span><div><b>${esc(s.name)}</b></div></div></td><td>${esc(sectionName(s.sec))}</td><td>${e.type === "in" ? "Time in" : e.type === "out" ? "Time out" : "Absence"}</td><td><span class="pill ${e.type === "absent" ? "absent" : e.status}">${e.type === "absent" ? "Absent" : e.status === "late" ? "Late" : e.status === "out" ? "Out" : "On time"}</span></td><td>${e.src === "Manual" ? `<span class="pill manual">Manual${e.reason ? ` · ${esc(e.reason)}` : ""}</span>` : esc(e.src)}</td></tr>`).join("") || `<tr><td colspan="6" class="empty">${day === today ? "No records yet today. Tap a card or run the morning rush." : "No records match."}</td></tr>`;
-    $("#r-count").textContent = `${list.length} record${list.length === 1 ? "" : "s"} · ${day === today ? "today" : fmtDay(day.date)}`;
-  }
-  ["#r-day", "#r-sec", "#r-status"].forEach((s) => $(s).addEventListener("change", renderRecords));
-  $("#r-q").addEventListener("input", renderRecords);
-  $("#r-csv").addEventListener("click", () => {
-    const day = allDays()[Number($("#r-day").value)];
-    download(`attendance-${day.date.toISOString().slice(0, 10)}-sample.csv`, csv([["date", "time", "student", "section", "event", "status", "source"], ...day.events.map((e) => { const s = studentById(e.sid); return [day.date.toISOString().slice(0, 10), e.type === "absent" ? "" : fmtTime(e.min), s?.name, sectionName(s?.sec), e.type, e.type === "absent" ? "absent" : e.status, e.src]; })]), "text/csv");
-  });
-  $("#r-print").addEventListener("click", () => window.print());
-  $("#manual").addEventListener("click", () => {
-    $("#dlg-body").innerHTML = `<div class="dlg-head"><span class="av" style="background:#6d28d9">✎</span><div><h3 id="dlg-title">Manual entry</h3><p>For a forgotten or broken card. The entry is marked Manual in every report.</p></div><button class="x" type="button" data-close aria-label="Close">×</button></div>
-      <div class="form"><label class="wide">Student<select id="m-s">${students.filter((s) => !todayIn(s)).map((s) => `<option value="${s.id}">${esc(s.name)} · ${esc(sectionName(s.sec))}</option>`).join("")}</select></label><label>Time in<input id="m-t" type="time" value="${String(Math.floor(now / 60)).padStart(2, "0")}:${String(Math.floor(now % 60)).padStart(2, "0")}"></label><label>Reason<select id="m-r"><option>Forgot ID card</option><option>Card damaged</option><option>Reader offline</option><option>Late pass from the office</option></select></label></div>
-      <div class="dlg-acts"><button class="btn pri" type="button" id="m-save">Save the record</button><button class="btn" type="button" data-close>Cancel</button></div>`;
-    dlg.showModal();
-    $$("[data-close]").forEach((b) => b.addEventListener("click", () => dlg.close()));
-    $("#m-save").addEventListener("click", () => {
-      const s = studentById($("#m-s").value); if (!s) return;
-      const min = toMin($("#m-t").value || "07:00"); const late = min > toMin(settings.late);
-      const abs = today.events.find((e) => e.sid === s.id && e.type === "absent"); if (abs) today.events.splice(today.events.indexOf(abs), 1);
-      today.events.push({ sid: s.id, type: "in", status: late ? "late" : "ontime", min, src: "Manual", reason: $("#m-r").value });
-      log(`Manual time-in for ${s.name} at ${fmtTime(min)} (${$("#m-r").value}) by Admin`); dlg.close(); toast(`Manual record saved for ${s.name}`, "ok"); $("#r-day").value = String(allDays().length - 1); refreshAll();
-    });
-  });
-
-  // ---- Reports ----
-  $("#rep-sec-f").innerHTML = `<option value="">All sections</option>${SECTIONS.map((s) => `<option value="${s.id}">${s.name}</option>`).join("")}`;
   function studentStats(s) { let p = 0; let l = 0; let a = 0; let days = 0; for (const d of history) { const e = d.events.find((x) => x.sid === s.id && (x.type === "in" || x.type === "absent")); if (!e) continue; days += 1; if (e.type === "absent") a += 1; else { p += 1; if (e.status === "late") l += 1; } } return { p, l, a, days, rate: days ? p / days : null }; }
-  function renderReports() {
-    const rows = SECTIONS.map((sec) => { const list = students.filter((s) => s.sec === sec.id); const ss = list.map(studentStats).filter((x) => x.days); const present = ss.reduce((t, x) => t + x.p, 0); const days = ss.reduce((t, x) => t + x.days, 0); const late = ss.reduce((t, x) => t + x.l, 0); return { sec, n: list.length, avg: days ? present / days : 0, late, abs: ss.reduce((t, x) => t + x.a, 0), punct: present ? 1 - late / present : 0 }; });
-    const bestP = Math.max(...rows.map((x) => x.punct));
-    $("#rep-sec").innerHTML = rows.map((x) => `<tr><td><b>${esc(x.sec.name)}</b></td><td>${esc(x.sec.adviser)}</td><td>${x.n}</td><td><div class="rate"><span><i style="width:${Math.round(x.avg * 100)}%"></i></span>${(x.avg * 100).toFixed(1)}%</div></td><td>${x.late}</td><td>${x.abs}</td><td>${(x.punct * 100).toFixed(1)}%${x.punct === bestP ? ' <span class="pill ontime">Most punctual</span>' : ""}</td></tr>`).join("");
-    const sec = $("#rep-sec-f").value;
-    const list = students.filter((s) => !sec || s.sec === sec).map((s) => ({ s, ...studentStats(s) })).sort((a, b) => b.a - a.a || b.l - a.l);
-    $("#rep-stu").innerHTML = list.slice(0, 80).map((x) => `<tr class="click" data-sid="${x.s.id}"><td><div class="who"><span class="av" style="background:${x.s.color}">${initials(x.s.name)}</span><b>${esc(x.s.name)}</b></div></td><td>${esc(sectionName(x.s.sec))}</td><td>${x.p}</td><td>${x.l ? `<span class="pill late">${x.l}</span>` : 0}</td><td>${x.a ? `<span class="pill absent">${x.a}</span>` : 0}</td><td>${x.rate == null ? '<span class="pill none">New</span>' : `${Math.round(x.rate * 100)}%`}</td></tr>`).join("");
-    $$("#rep-stu tr[data-sid]").forEach((tr) => tr.addEventListener("click", () => openStudent(studentById(tr.dataset.sid))));
+  function renderGateLogs() {
+    const recent = today.events.filter((e) => e.type !== "absent").slice(-6).reverse();
+    $("#g-logs").innerHTML = recent.map((e) => { const s = byId(e.sid); return `<tr><td class="t">${fmtTime(e.min)}</td><td>${esc(s.last.toUpperCase())}, ${esc(s.first)}</td><td>${esc(secName(s.sec))}</td><td class="k ${e.type === "out" ? "outk" : e.status === "late" ? "late" : "in"}">${e.type === "out" ? "TIME OUT" : e.status === "late" ? "IN · LATE" : "TIME IN"}</td></tr>`; }).join("") || '<tr><td colspan="4" style="color:#7d8790">No logs yet today.</td></tr>';
+    const st = stats();
+    $("#gs-present").textContent = st.present; $("#gs-late").textContent = st.late; $("#gs-wait").textContent = st.wait; $("#gs-out").textContent = st.outs;
   }
-  $("#rep-sec-f").addEventListener("change", renderReports);
-  $("#rep-print").addEventListener("click", () => window.print());
-  $("#rep-csv").addEventListener("click", () => download("attendance-summary-20-days-sample.csv", csv([["student", "section", "present", "late", "absent", "rate"], ...students.map((s) => { const x = studentStats(s); return [s.name, sectionName(s.sec), x.p, x.l, x.a, x.rate == null ? "new" : `${Math.round(x.rate * 100)}%`]; })]), "text/csv"));
+  function refresh() { renderGateLogs(); $("#sb-students").textContent = `Students: ${stats().enrolled}`; if (view === "office") renderTab(); }
 
-  // ---- Settings ----
-  function renderSettings() {
-    $("#sms").innerHTML = smsLog.slice(0, 6).map((m) => `<div class="bubble">${esc(m.text)}<small>To ${esc(m.to)} · ${fmtTime(m.min)}</small></div>`).join("") || '<p class="empty">No messages yet. They appear as students tap in.</p>';
-    $("#audit").innerHTML = audit.slice(0, 60).map((a) => `<div><time>${fmtTime(a.min)}</time><span>${esc(a.text)}</span></div>`).join("") || '<p class="empty">No activity yet.</p>';
+  // ===== Views =====
+  let view = "gate";
+  $$("[data-view]").forEach((b) => b.addEventListener("click", () => {
+    view = b.dataset.view;
+    $$("[data-view]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    $("#view-gate").hidden = view !== "gate"; $("#view-office").hidden = view !== "office";
+    if (view === "office") renderTab();
+  }));
+
+  // ===== Office program =====
+  let tab = "today";
+  let selRow = null;
+  const f = { q: "", sec: "", day: "", lsec: "", ltype: "", report: "daily", rsec: "" };
+  $$("#tabs button").forEach((b) => b.addEventListener("click", () => { tab = b.dataset.tab; selRow = null; $$("#tabs button").forEach((x) => x.setAttribute("aria-selected", String(x === b))); renderTab(); }));
+  const secOptions = (value, all = "All sections") => `<option value="">${all}</option>${SECTIONS.map((s) => `<option value="${s.id}" ${value === s.id ? "selected" : ""}>${s.name}</option>`).join("")}`;
+  const allDays = () => [...history, today];
+  function jtable(cols, rows, opts = {}) {
+    return `<div class="jt" style="max-height:${opts.h || 420}px"><table><thead><tr>${cols.map((c) => `<th>${c}</th>`).join("")}</tr></thead><tbody>${rows.length ? rows.join("") : `<tr class="empty"><td colspan="${cols.length}">${opts.empty || "No records."}</td></tr>`}</tbody></table></div>`;
   }
-  $("#set-late").addEventListener("change", (e) => { settings.late = e.target.value || "07:30"; log(`Late cutoff changed to ${fmtTime(toMin(settings.late))}`); setClock(now); });
-  $("#set-out").addEventListener("change", (e) => { settings.out = e.target.value || "16:00"; log(`Time-out opens changed to ${fmtTime(toMin(settings.out))}`); });
-  $("#set-absent").addEventListener("change", (e) => { settings.absent = e.target.value || "09:00"; log(`Absence marking changed to ${fmtTime(toMin(settings.absent))}`); });
-  $("#set-cool").addEventListener("change", (e) => { settings.cool = Math.max(10, Number(e.target.value) || 60); log(`Repeat-tap cooldown set to ${settings.cool} seconds`); });
-  $("#set-sms").addEventListener("click", (e) => { settings.sms = !settings.sms; e.currentTarget.setAttribute("aria-checked", String(settings.sms)); log(`Guardian texts turned ${settings.sms ? "on" : "off"}`); });
-  $("#reset").addEventListener("click", () => { start(); toast("Demo reset", "info"); });
+  const evStatus = (e) => (e.type === "absent" ? '<span class="st-absent">Absent</span>' : e.type === "out" ? '<span class="st-out">Time out</span>' : e.status === "late" ? '<span class="st-late">Late</span>' : '<span class="st-ontime">On time</span>');
+  function todayStatus(s) {
+    if (!s.active) return '<span class="st-absent">Card blocked</span>';
+    const o = todayOut(s); const i = todayIn(s);
+    if (o) return `<span class="st-out">Out ${fmtTime(o.min)}</span>`;
+    if (i) return `<span class="${i.status === "late" ? "st-late" : "st-ontime"}">${i.status === "late" ? "Late" : "In"} ${fmtTime(i.min)}</span>`;
+    if (todayAbs(s)) return '<span class="st-absent">Absent</span>';
+    return "—";
+  }
+  function arrivalsChart() {
+    const from = 375; const to = 495; const n = (to - from) / 5;
+    const c = Array.from({ length: n }, () => ({ on: 0, late: 0 }));
+    for (const e of today.events) if (e.type === "in" && e.min >= from && e.min < to) c[Math.floor((e.min - from) / 5)][e.status === "late" ? "late" : "on"] += 1;
+    const max = Math.max(4, ...c.map((x) => x.on + x.late)); const W = 560; const H = 230; const L = 40; const B = 44; const bw = (W - L - 12) / n;
+    let svg = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Arrivals per five minutes"><rect x="${L}" y="10" width="${W - L - 12}" height="${H - B - 10}" fill="#fff" stroke="#9a9a9a"/>`;
+    for (let g = 1; g <= 4; g += 1) { const y = H - B - (g / 4) * (H - B - 10); svg += `<line x1="${L}" x2="${W - 12}" y1="${y}" y2="${y}" stroke="#d0d0d0" stroke-dasharray="2 2"/>`; }
+    for (let g = 0; g <= 4; g += 1) { const y = H - B - (g / 4) * (H - B - 10); svg += `<text x="${L - 5}" y="${y + 4}" font-size="10" text-anchor="end" fill="#333">${Math.round((g / 4) * max)}</text>`; }
+    c.forEach((x, i) => { const X = L + i * bw + 2; const h1 = (x.on / max) * (H - B - 10); const h2 = (x.late / max) * (H - B - 10); svg += `<rect x="${X}" y="${H - B - h1}" width="${bw - 4}" height="${h1}" fill="#4f81bd"/><rect x="${X}" y="${H - B - h1 - h2}" width="${bw - 4}" height="${h2}" fill="#c0504d"/>`; if (i % 3 === 0) svg += `<text x="${X + bw / 2 - 2}" y="${H - B + 14}" font-size="10" text-anchor="middle" fill="#333">${fmtTime(from + i * 5).replace(" AM", "")}</text>`; });
+    const cx = L + ((toMin(settings.late) - from) / 5) * bw;
+    svg += `<line x1="${cx}" x2="${cx}" y1="10" y2="${H - B}" stroke="#333" stroke-dasharray="4 3"/><text x="${cx + 4}" y="22" font-size="10" fill="#333">${fmtTime(toMin(settings.late))} cutoff</text>`;
+    svg += `<rect x="${L + 110}" y="${H - 16}" width="9" height="9" fill="#4f81bd"/><text x="${L + 123}" y="${H - 8}" font-size="10.5" fill="#333">On time</text><rect x="${L + 190}" y="${H - 16}" width="9" height="9" fill="#c0504d"/><text x="${L + 203}" y="${H - 8}" font-size="10.5" fill="#333">Late</text></svg>`;
+    return svg;
+  }
+  function renderTab() {
+    const pane = $("#pane"); const st = stats();
+    if (tab === "today") {
+      const latest = today.events.filter((e) => e.type !== "absent").slice(-12).reverse();
+      pane.innerHTML = `<div class="counts">${[["Present", st.present, `${Math.round((st.present / st.enrolled) * 100)}% of ${st.enrolled}`], ["Late", st.late, `after ${fmtTime(toMin(settings.late))}`], [absentMarked ? "Absent" : "Not yet in", absentMarked ? st.absent : st.wait, absentMarked ? "guardians notified" : `marked absent at ${fmtTime(toMin(settings.absent))}`], ["On campus", st.present - st.outs, "timed in, not out"], ["Timed out", st.outs, `from ${fmtTime(toMin(settings.out))}`]].map(([t, v, s]) => `<fieldset class="group"><legend>${t}</legend><b>${v}</b><small>${s}</small></fieldset>`).join("")}</div>
+        <div class="split"><fieldset class="group"><legend>Arrivals per 5 minutes</legend>${arrivalsChart()}</fieldset>
+        <fieldset class="group"><legend>Latest taps</legend>${jtable(["Time", "Name", "Section", "Log"], latest.map((e) => { const s = byId(e.sid); return `<tr><td>${fmtTime(e.min)}</td><td>${esc(s.last)}, ${esc(s.first)}</td><td>${esc(secName(s.sec))}</td><td>${evStatus(e)}</td></tr>`; }), { h: 232, empty: "No taps yet. Switch to the Gate display and tap a card." })}</fieldset></div>
+        <fieldset class="group"><legend>By section</legend>${jtable(["Section", "Adviser", "Enrolled", "Present", "Late", "Absent", "Not yet in"], SECTIONS.map((sec) => { const l = students.filter((s) => s.sec === sec.id && s.active); const ev = (s) => today.events.find((e) => e.sid === s.id && (e.type === "in" || e.type === "absent")); const p = l.filter((s) => ev(s)?.type === "in").length; const la = l.filter((s) => ev(s)?.status === "late").length; const a = l.filter((s) => ev(s)?.type === "absent").length; return `<tr><td>${sec.name}</td><td>${sec.adviser}</td><td class="num">${l.length}</td><td class="num">${p}</td><td class="num">${la}</td><td class="num">${a}</td><td class="num">${l.length - p - a}</td></tr>`; }), { h: 240 })}</fieldset>`;
+    }
+    if (tab === "students") {
+      const q = f.q.trim().toLowerCase();
+      const list = students.filter((s) => (!f.sec || s.sec === f.sec) && (!q || `${s.name} ${s.lrn} ${s.uid}`.toLowerCase().includes(q)));
+      pane.innerHTML = `<div class="row"><label>Search: <input class="tf" id="s-q" value="${esc(f.q)}" placeholder="Name, LRN or card no." style="width:220px"></label><label>Section: <select class="cb" id="s-sec">${secOptions(f.sec)}</select></label><span style="flex:1"></span><button class="swbtn" type="button" data-a="register">Register…</button><button class="swbtn" type="button" id="s-open" ${selRow ? "" : "disabled"}>Open record…</button><button class="swbtn" type="button" id="s-lost" ${selRow ? "" : "disabled"}>Report Lost Card</button><button class="swbtn" type="button" id="s-replace" ${selRow ? "" : "disabled"}>Replace Card…</button></div>
+        ${jtable(["#", "LRN", "Last name", "First name", "Grade & Section", "Card no.", "Guardian mobile", "Today"], list.map((s, i) => `<tr data-row="${s.id}" class="${selRow === s.id ? "sel" : ""}"><td class="num">${i + 1}</td><td class="mono">${s.lrn}</td><td>${esc(s.last)}</td><td>${esc(s.first)}</td><td>${esc(secName(s.sec))}</td><td class="mono">${s.uid}${s.active ? "" : " (blocked)"}</td><td class="mono">${s.guardian}</td><td>${todayStatus(s)}</td></tr>`), { h: 470, empty: "No students match." })}
+        <p style="margin:6px 0 0;color:var(--sw-muted)">${list.length} of ${students.length} students · double-click a row to open the record</p>`;
+      $("#s-q").addEventListener("input", (e) => { f.q = e.target.value; renderTab(); const n = $("#s-q"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); });
+      $("#s-sec").addEventListener("change", (e) => { f.sec = e.target.value; renderTab(); });
+      $("#s-open").addEventListener("click", () => openStudent(byId(selRow)));
+      $("#s-lost").addEventListener("click", () => reportLost(byId(selRow)));
+      $("#s-replace").addEventListener("click", () => replaceCard(byId(selRow)));
+    }
+    if (tab === "log") {
+      const days = allDays(); const idx = f.day === "" ? days.length - 1 : Number(f.day); const day = days[idx];
+      const list = day.events.map((e) => ({ e, s: byId(e.sid) })).filter(({ e, s }) => s && (!f.lsec || s.sec === f.lsec) && (!f.ltype || (f.ltype === "manual" ? e.src === "Manual" : f.ltype === "absent" ? e.type === "absent" : f.ltype === "late" ? e.status === "late" : e.type === f.ltype))).sort((a, b) => b.e.min - a.e.min);
+      pane.innerHTML = `<div class="row"><label>Date: <select class="cb" id="l-day">${days.map((d, i) => `<option value="${i}" ${i === idx ? "selected" : ""}>${fmtDay(d.date)}${d === today ? " (today)" : ""}</option>`).reverse().join("")}</select></label><label>Section: <select class="cb" id="l-sec">${secOptions(f.lsec)}</select></label><label>Log: <select class="cb" id="l-type">${[["", "All"], ["in", "Time in"], ["late", "Late"], ["out", "Time out"], ["absent", "Absent"], ["manual", "Manual"]].map(([v, t]) => `<option value="${v}" ${f.ltype === v ? "selected" : ""}>${t}</option>`).join("")}</select></label><span style="flex:1"></span><button class="swbtn" type="button" data-a="manual">Manual Entry…</button><button class="swbtn" type="button" data-a="export">Export CSV</button></div>
+        ${jtable(["Time", "LRN", "Name", "Grade & Section", "Log", "Status", "Source"], list.slice(0, 300).map(({ e, s }) => `<tr><td>${e.type === "absent" ? "—" : fmtTime(e.min)}</td><td class="mono">${s.lrn}</td><td>${esc(s.last)}, ${esc(s.first)}</td><td>${esc(secName(s.sec))}</td><td>${e.type === "in" ? "IN" : e.type === "out" ? "OUT" : "—"}</td><td>${evStatus(e)}</td><td>${e.src === "Manual" ? `<span class="st-manual">Manual (${esc(e.reason)})</span>` : esc(e.src)}</td></tr>`), { h: 470, empty: day === today ? "No records yet today. Tap cards at the Gate display or use Simulate morning arrivals." : "No records match." })}
+        <p style="margin:6px 0 0;color:var(--sw-muted)">${list.length} record${list.length === 1 ? "" : "s"} · ${fmtDay(day.date)}</p>`;
+      $("#l-day").addEventListener("change", (e) => { f.day = e.target.value; renderTab(); });
+      $("#l-sec").addEventListener("change", (e) => { f.lsec = e.target.value; renderTab(); });
+      $("#l-type").addEventListener("change", (e) => { f.ltype = e.target.value; renderTab(); });
+    }
+    if (tab === "reports") {
+      pane.innerHTML = `<div class="report-view"><div><fieldset class="group"><legend>Report</legend>${[["daily", "Daily attendance report"], ["summary", "20-day summary by section"], ["absences", "Students with 3+ absences"]].map(([v, t]) => `<label style="display:flex;gap:6px;margin:4px 0"><input type="radio" name="rep" value="${v}" ${f.report === v ? "checked" : ""}>${t}</label>`).join("")}</fieldset>
+        <fieldset class="group"><legend>Filter</legend><label>Section:<br><select class="cb" id="r-sec" style="width:100%;margin-top:4px">${secOptions(f.rsec)}</select></label></fieldset>
+        <div class="row"><button class="swbtn default" type="button" id="r-gen">Generate</button><button class="swbtn" type="button" data-a="print">Print…</button></div></div>
+        <div class="viewer">${reportPage()}</div></div>`;
+      $$('input[name="rep"]').forEach((x) => x.addEventListener("change", () => { f.report = x.value; renderTab(); }));
+      $("#r-sec").addEventListener("change", (e) => { f.rsec = e.target.value; renderTab(); });
+      $("#r-gen").addEventListener("click", () => { renderTab(); toast("Report generated", "ok", 1400); });
+    }
+    if (tab === "sms") pane.innerHTML = `<p style="margin:0 0 8px;color:var(--sw-muted)">Messages sent through the SMS gateway (simulated). Texts are queued when a student taps in or out, and when absences are marked.</p>${jtable(["Time", "To", "Message", "Status"], smsLog.slice(0, 200).map((m) => `<tr><td>${fmtTime(m.min)}</td><td class="mono">${m.to}</td><td style="white-space:normal">${esc(m.text)}</td><td class="st-ontime">Sent</td></tr>`), { h: 480, empty: settings.sms ? "No messages yet." : "Guardian texts are turned off in Settings." })}`;
+    if (tab === "audit") pane.innerHTML = jtable(["Time", "User", "Action"], audit.map((a) => `<tr><td>${fmtTime(a.min)}</td><td>${a.user}</td><td>${esc(a.text)}</td></tr>`), { h: 520 });
+    if (tab === "settings") {
+      pane.innerHTML = `<fieldset class="group"><legend>Attendance rules</legend><div class="form">
+        <label for="set-late">Late after</label><input class="tf" id="set-late" type="time" value="${settings.late}"><span class="hint">Time-ins after this are marked late.</span>
+        <label for="set-out">Time-out opens at</label><input class="tf" id="set-out" type="time" value="${settings.out}"><span class="hint">A second tap after this records the time-out.</span>
+        <label for="set-absent">Mark absent at</label><input class="tf" id="set-absent" type="time" value="${settings.absent}"><span class="hint">Students not in by then are marked absent.</span>
+        <label for="set-cool">Repeat-tap cooldown (s)</label><input class="tf" id="set-cool" type="number" min="10" max="600" value="${settings.cool}"><span class="hint">A second tap within this time is ignored.</span>
+        <label for="set-sms">Text guardians</label><label><input type="checkbox" id="set-sms" ${settings.sms ? "checked" : ""}> Send SMS on time-in, time-out and absence</label>
+      </div></fieldset>
+      <fieldset class="group"><legend>Reader</legend><div class="form"><label for="set-port">Serial port</label><select class="cb" id="set-port"><option>COM3 (USB-SERIAL CH340)</option><option>COM4</option></select><label>Status</label><span class="st-ontime">Connected · last read ${audit.find((a) => a.text.startsWith("TIME")) ? fmtTime(audit.find((a) => a.text.startsWith("TIME")).min) : "—"}</span></div></fieldset>
+      <div class="row"><button class="swbtn default" type="button" id="set-save">Save</button><button class="swbtn" type="button" id="set-reset">Reset demo data…</button></div>`;
+      $("#set-save").addEventListener("click", () => {
+        settings.late = $("#set-late").value || "07:30"; settings.out = $("#set-out").value || "16:00"; settings.absent = $("#set-absent").value || "09:00";
+        settings.cool = Math.max(10, Number($("#set-cool").value) || 60); settings.sms = $("#set-sms").checked;
+        log(`Settings saved: late after ${fmtTime(toMin(settings.late))}, time-out ${fmtTime(toMin(settings.out))}, absent at ${fmtTime(toMin(settings.absent))}, SMS ${settings.sms ? "on" : "off"}`, "admin");
+        setClock(now); toast("Settings saved", "ok", 1400);
+      });
+      $("#set-reset").addEventListener("click", () => confirmDlg("Reset demo data", "Restore the sample school and clear today's records?", () => { start(); toast("Demo data reset", "info", 1600); }));
+    }
+    $$("#pane [data-row]").forEach((tr) => {
+      tr.addEventListener("click", () => { selRow = tr.dataset.row; $$("#pane [data-row]").forEach((x) => x.classList.toggle("sel", x === tr)); ["#s-open", "#s-lost", "#s-replace"].forEach((id) => { if ($(id)) $(id).disabled = false; }); });
+      tr.addEventListener("dblclick", () => openStudent(byId(tr.dataset.row)));
+    });
+    $$("#pane [data-a]").forEach((b) => b.addEventListener("click", () => action(b.dataset.a)));
+  }
+  function reportPage() {
+    const head = (title, sub) => `<div class="page"><div class="ph"><span class="seal">SSC</span><div><b>SIQUIJOR STATE COLLEGE</b><small>High School Department · Attendance Monitoring System</small></div></div><h4>${title}</h4><p class="sub">${sub}</p>`;
+    const sec = f.rsec; const secLabel = sec ? secName(sec) : "All sections";
+    if (f.report === "daily") {
+      const list = students.filter((s) => !sec || s.sec === sec).sort((a, b) => a.sec.localeCompare(b.sec) || a.last.localeCompare(b.last));
+      return `${head("Daily Attendance Report", `${DEMO_DATE.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })} · ${secLabel} · printed ${fmtTime(now)}`)}<table><thead><tr><th>#</th><th>Name</th><th>Grade &amp; Section</th><th>Time In</th><th>Time Out</th><th>Remarks</th></tr></thead><tbody>${list.map((s, i) => { const a = todayIn(s); const o = todayOut(s); return `<tr><td>${i + 1}</td><td>${esc(s.last.toUpperCase())}, ${esc(s.first)}</td><td>${esc(secName(s.sec))}</td><td>${a ? fmtTime(a.min) : ""}</td><td>${o ? fmtTime(o.min) : ""}</td><td>${a ? (a.status === "late" ? "Late" : "") + (a.src === "Manual" ? " (manual)" : "") : todayAbs(s) ? "Absent" : "No record yet"}</td></tr>`; }).join("")}</tbody></table><div class="sign"><div>Prepared by</div><div>Noted by: Principal</div></div></div>`;
+    }
+    if (f.report === "summary") {
+      return `${head("Attendance Summary · Last 20 School Days", `${fmtDay(history[0].date)} to ${fmtDay(history[history.length - 1].date)} · ${secLabel}`)}<table><thead><tr><th>Grade &amp; Section</th><th>Adviser</th><th>Enrolled</th><th>Average attendance</th><th>Late arrivals</th><th>Absences</th></tr></thead><tbody>${SECTIONS.filter((x) => !sec || x.id === sec).map((x) => { const ss = students.filter((s) => s.sec === x.id).map(studentStats).filter((y) => y.days); const p = ss.reduce((t, y) => t + y.p, 0); const d = ss.reduce((t, y) => t + y.days, 0); return `<tr><td>${x.name}</td><td>${x.adviser}</td><td>${students.filter((s) => s.sec === x.id).length}</td><td>${d ? ((p / d) * 100).toFixed(1) : "0.0"}%</td><td>${ss.reduce((t, y) => t + y.l, 0)}</td><td>${ss.reduce((t, y) => t + y.a, 0)}</td></tr>`; }).join("")}</tbody></table><div class="sign"><div>Prepared by</div><div>Noted by: Principal</div></div></div>`;
+    }
+    const flagged = students.filter((s) => !sec || s.sec === sec).map((s) => ({ s, ...studentStats(s) })).filter((x) => x.a >= 3).sort((a, b) => b.a - a.a);
+    return `${head("Students with 3 or More Absences", `Last 20 school days · ${secLabel}`)}<table><thead><tr><th>#</th><th>Name</th><th>Grade &amp; Section</th><th>Absences</th><th>Late</th><th>Guardian mobile</th></tr></thead><tbody>${flagged.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.s.last.toUpperCase())}, ${esc(x.s.first)}</td><td>${esc(secName(x.s.sec))}</td><td>${x.a}</td><td>${x.l}</td><td>${x.s.guardian}</td></tr>`).join("") || '<tr><td colspan="6">None.</td></tr>'}</tbody></table><div class="sign"><div>Prepared by: Guidance Office</div><div>Noted by: Principal</div></div></div>`;
+  }
 
-  // ---- Start ----
+  // ===== Dialogs =====
+  function dialog(title, body, buttons) {
+    $("#dlg-title").textContent = title; $("#dlg-body").innerHTML = body;
+    $("#dlg-buttons").innerHTML = buttons.map((b, i) => `<button class="swbtn ${b.def ? "default" : ""}" type="button" data-b="${i}">${esc(b.label)}</button>`).join("");
+    $("#modal").hidden = false;
+    $$("#dlg-buttons [data-b]").forEach((el) => el.addEventListener("click", () => { const b = buttons[Number(el.dataset.b)]; if (b.run && b.run() === false) return; closeDlg(); }));
+    ($("#dlg-body input") || $("#dlg-buttons .default"))?.focus();
+  }
+  function closeDlg() { $("#modal").hidden = true; capture = null; }
+  $("[data-x]").addEventListener("click", closeDlg);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { if (!$("#modal").hidden) closeDlg(); closePopup(); } });
+  const confirmDlg = (title, text, ok) => dialog(title, `<p style="margin:0">${esc(text)}</p>`, [{ label: "Yes", def: true, run: ok }, { label: "No" }]);
+  function openStudent(s) {
+    if (!s) return;
+    const x = studentStats(s);
+    const strip = history.map((d) => { const e = d.events.find((v) => v.sid === s.id && (v.type === "in" || v.type === "absent")); const k = !e ? "#e0e0e0" : e.type === "absent" ? "#d9534f" : e.status === "late" ? "#f0ad4e" : "#5cb85c"; return `<i style="background:${k}" title="${fmtDay(d.date)}: ${!e ? "not enrolled" : e.type === "absent" ? "absent" : e.status === "late" ? "late" : "on time"}"></i>`; }).join("");
+    dialog(`Student Record — ${s.name}`, `<dl class="kv"><dt>Name</dt><dd><b>${esc(s.last.toUpperCase())}, ${esc(s.first)}</b></dd><dt>LRN</dt><dd>${s.lrn}</dd><dt>Grade &amp; Section</dt><dd>${esc(secName(s.sec))}</dd><dt>Adviser</dt><dd>${esc(SECTIONS.find((v) => v.id === s.sec).adviser)}</dd><dt>Card no.</dt><dd>${s.uid}${s.active ? "" : " — blocked"}</dd><dt>Guardian mobile</dt><dd>${s.guardian}</dd><dt>Today</dt><dd>${todayStatus(s)}</dd></dl>
+      <fieldset class="group"><legend>Last 20 school days</legend><div class="strip">${strip}</div><span style="color:var(--sw-muted)">${x.rate == null ? "Newly registered" : `${x.p} present · ${x.l} late · ${x.a} absent · ${Math.round(x.rate * 100)}% attendance`}</span></fieldset>`,
+      [{ label: "Replace Card…", run: () => { replaceCard(s); return false; } }, { label: "Close", def: true }]);
+  }
+  function reportLost(s) {
+    if (!s) return;
+    confirmDlg("Report Lost Card", `Block card ${s.uid} of ${s.name}? The gate will refuse it until a new card is issued.`, () => { s.active = false; log(`Card ${s.uid} of ${s.name} reported lost and blocked`, "admin"); toast("Card blocked", "warn", 1600); renderTab(); });
+  }
+  function captureBox(label, onGot) {
+    capture = (uid) => { if (students.some((x) => x.uid === uid)) { toast("That card is already assigned to a student", "err", 2200); return; } onGot(uid); };
+    return `<div class="capture" id="cap"><span id="cap-t">${label}</span><span style="flex:1"></span><button class="swbtn" type="button" id="cap-sim">Read a new card</button></div>`;
+  }
+  function replaceCard(s) {
+    if (!s) return;
+    let uid = "";
+    dialog("Replace Card", `<p style="margin:0 0 10px">Issue a new RFID card to <b>${esc(s.name)}</b>. The old card ${s.uid} stops working.</p>${captureBox("Waiting for the new card on the reader…", (u) => { uid = u; $("#cap").classList.add("got"); $("#cap-t").innerHTML = `New card <b>${u}</b> read`; })}<p class="err" id="cap-err"></p>`,
+      [{ label: "Assign", def: true, run: () => { if (!uid) { $("#cap-err").textContent = "Present the new card first."; return false; } const old = s.uid; s.uid = uid; s.active = true; used.add(uid); log(`Card replaced for ${s.name}: ${old} → ${uid}`, "admin"); toast(`Card ${uid} assigned to ${s.name}`, "ok", 2000); renderTab(); renderCards(); return true; } }, { label: "Cancel" }]);
+    $("#cap-sim").addEventListener("click", () => capture && capture(newUid()));
+  }
+  function register() {
+    let uid = "";
+    dialog("Register Student", `<div class="form" style="grid-template-columns:120px minmax(0,1fr)"><label for="r-first">First name</label><input class="tf" id="r-first"><label for="r-last">Last name</label><input class="tf" id="r-last"><label for="r-sec2">Grade &amp; Section</label><select class="cb" id="r-sec2">${SECTIONS.map((x) => `<option value="${x.id}">${x.name}</option>`).join("")}</select><label for="r-mob">Guardian mobile</label><input class="tf" id="r-mob" placeholder="09XX-XXX-XXXX"></div><div style="margin-top:10px">${captureBox("Waiting for the student's card on the reader…", (u) => { uid = u; $("#cap").classList.add("got"); $("#cap-t").innerHTML = `Card <b>${u}</b> read`; })}</div><p class="err" id="r-err"></p>`,
+      [{ label: "Save", def: true, run: () => {
+        const first = $("#r-first").value.trim(); const last = $("#r-last").value.trim(); const mob = $("#r-mob").value.replace(/\D/g, "");
+        if (!first || !last) { $("#r-err").textContent = "Enter the first and last name."; return false; }
+        if (!/^09\d{9}$/.test(mob)) { $("#r-err").textContent = "Enter an 11-digit mobile number starting with 09."; return false; }
+        if (!uid) { $("#r-err").textContent = "Present the student's card to the reader."; return false; }
+        const s = { id: `N${Date.now()}`, first, last, name: `${first} ${last}`, sec: $("#r-sec2").value, lrn: `1${between(10000, 99999)}${between(100000, 999999)}`, uid, guardian: `${mob.slice(0, 4)}-${mob.slice(4, 7)}-${mob.slice(7)}`, pPresent: 0.97, pLate: 0.06, active: true };
+        students.push(s); used.add(uid); log(`Registered ${s.name} (${secName(s.sec)}) with card ${uid}`, "admin"); toast(`${s.name} registered. Tap the card at the gate to try it.`, "ok", 3000); refresh(); renderCards(); return true;
+      } }, { label: "Cancel" }]);
+    $("#cap-sim").addEventListener("click", () => capture && capture(newUid()));
+  }
+  function manualEntry() {
+    const list = students.filter((s) => s.active && !todayIn(s)).sort((a, b) => a.last.localeCompare(b.last));
+    if (!list.length) { toast("Every student already has a time-in today", "info", 2000); return; }
+    dialog("Manual Entry", `<div class="form" style="grid-template-columns:110px minmax(0,1fr)"><label for="m-s">Student</label><select class="cb" id="m-s">${list.map((s) => `<option value="${s.id}">${esc(s.last)}, ${esc(s.first)} — ${esc(secName(s.sec))}</option>`).join("")}</select><label for="m-t">Time in</label><input class="tf" id="m-t" type="time" value="${pad(Math.floor(now / 60))}:${pad(Math.floor(now % 60))}"><label for="m-r">Reason</label><select class="cb" id="m-r"><option>Forgot ID card</option><option>Card damaged</option><option>Reader offline</option><option>Late pass from the Office</option></select></div><p style="margin:10px 0 0;color:var(--sw-muted)">Manual entries are marked in every report.</p>`,
+      [{ label: "Save", def: true, run: () => { const s = byId($("#m-s").value); const min = toMin($("#m-t").value || "07:00"); const late = min > toMin(settings.late); const abs = todayAbs(s); if (abs) today.events.splice(today.events.indexOf(abs), 1); today.events.push({ sid: s.id, type: "in", status: late ? "late" : "ontime", min, src: "Manual", reason: $("#m-r").value }); log(`Manual time-in for ${s.name} at ${fmtTime(min)} (${$("#m-r").value})`, "admin"); toast(`Manual record saved for ${s.name}`, "ok", 1800); refresh(); return true; } }, { label: "Cancel" }]);
+  }
+  function exportCsv() {
+    const days = allDays(); const day = days[f.day === "" ? days.length - 1 : Number(f.day)];
+    const iso = `${day.date.getFullYear()}-${pad(day.date.getMonth() + 1)}-${pad(day.date.getDate())}`;
+    download(`attendance-${iso}.csv`, csv([["date", "time", "lrn", "name", "section", "log", "status", "source"], ...day.events.map((e) => { const s = byId(e.sid); return [iso, e.type === "absent" ? "" : fmtTime(e.min), s.lrn, s.name, secName(s.sec), e.type, e.type === "absent" ? "absent" : e.status, e.src]; })]), "text/csv");
+  }
+  function action(a) {
+    if (a === "register") register();
+    if (a === "manual") manualEntry();
+    if (a === "absent") { if (absentMarked) { toast("Absentees were already marked today", "info", 1800); return; } confirmDlg("Mark Absentees", `Mark every student without a time-in as absent and text their guardians now (${fmtTime(now)})?`, () => markAbsent("admin")); }
+    if (a === "export") exportCsv();
+    if (a === "print") { if (tab !== "reports") { tab = "reports"; $$("#tabs button").forEach((x) => x.setAttribute("aria-selected", String(x.dataset.tab === "reports"))); renderTab(); } setTimeout(() => window.print(), 50); }
+  }
+  $$(".toolbar [data-a]").forEach((b) => b.addEventListener("click", () => action(b.dataset.a)));
+  const MENUS = {
+    file: [["Export Attendance (CSV)…", "Ctrl+E", () => action("export")], ["Print Report…", "Ctrl+P", () => action("print")], null, ["Exit", "Alt+F4", null]],
+    students: [["Register Student…", "Ctrl+N", () => action("register")], ["Find Student", "Ctrl+F", () => { tab = "students"; selectTab(); setTimeout(() => $("#s-q")?.focus(), 30); }], null, ["Report Lost Card…", "", () => { tab = "students"; selectTab(); toast("Select a student, then choose Report Lost Card", "info", 2200); }]],
+    attendance: [["Manual Entry…", "Ctrl+M", () => action("manual")], ["Mark Absentees Now", "", () => action("absent")], null, ["Today", "", () => { tab = "today"; selectTab(); }], ["Attendance Log", "", () => { tab = "log"; selectTab(); }]],
+    reports: [["Daily Attendance Report", "", () => { f.report = "daily"; tab = "reports"; selectTab(); }], ["20-Day Summary by Section", "", () => { f.report = "summary"; tab = "reports"; selectTab(); }], ["Students with 3+ Absences", "", () => { f.report = "absences"; tab = "reports"; selectTab(); }]],
+    tools: [["SMS Outbox", "", () => { tab = "sms"; selectTab(); }], ["Audit Log", "", () => { tab = "audit"; selectTab(); }], null, ["Settings…", "", () => { tab = "settings"; selectTab(); }]],
+    help: [["About", "", () => dialog("About", '<p style="margin:0 0 8px"><b>SSC Attendance Monitoring System 2.0</b></p><p style="margin:0 0 8px">A rebuild of my high school thesis at Siquijor State College. The original used an RFID reader and an Arduino feeding a central database; those files were lost, so this version recreates it in the browser.</p><p style="margin:0;color:var(--sw-muted)">All students, LRNs, card numbers and phone numbers are fictional. Not an official Siquijor State College system.</p>', [{ label: "OK", def: true }])]],
+  };
+  function selectTab() { $$("#tabs button").forEach((x) => x.setAttribute("aria-selected", String(x.dataset.tab === tab))); selRow = null; renderTab(); }
+  const popup = $("#popup");
+  function closePopup() { popup.hidden = true; $$(".menubar button").forEach((b) => b.classList.remove("on")); }
+  $$("[data-m]").forEach((b) => b.addEventListener("click", (e) => {
+    e.stopPropagation(); const open = b.classList.contains("on"); closePopup(); if (open) return;
+    b.classList.add("on"); const items = MENUS[b.dataset.m];
+    popup.innerHTML = items.map((it, k) => (it ? `<button type="button" data-k="${k}" ${it[2] ? "" : "disabled"}>${esc(it[0])}<kbd>${esc(it[1])}</kbd></button>` : "<hr>")).join("");
+    const rect = b.getBoundingClientRect(); popup.style.left = `${rect.left}px`; popup.style.top = `${rect.bottom}px`; popup.hidden = false;
+    $$("button[data-k]", popup).forEach((x) => x.addEventListener("click", () => { closePopup(); items[Number(x.dataset.k)][2](); }));
+  }));
+  document.addEventListener("click", closePopup);
+
+  // ===== Start =====
   function start() {
-    play(false); rushQueue = []; rushTimer = 0; $("#rush").disabled = false;
-    today.events = []; audit = []; smsLog = []; lastTap = new Map(); absentMarked = false;
-    usedUid.clear(); buildSchool(); setClock(412);
-    $("#feed").innerHTML = '<p class="empty">No taps yet today.</p>';
-    $("#result").innerHTML = ""; $("#prompt").innerHTML = "Tap your ID card<small>Hold it near the reader until you hear the beep</small>";
-    $("#r-day").innerHTML = "";
-    log("Reader 1 connected · main gate"); log("School day started");
-    renderCards(); refreshAll();
+    play(false); queue = []; rushing = false; $("#rush").disabled = false;
+    today.events = []; audit = []; smsLog = []; lastTap = new Map(); absentMarked = false; selRow = null;
+    buildSchool(); setClock(412);
+    $("#banner").className = "banner"; $("#banner").innerHTML = "PLEASE TAP YOUR ID CARD<small>Hold your ID near the reader until you hear the beep</small>";
+    ["#f-name", "#f-lrn", "#f-sec", "#f-in", "#f-out"].forEach((id) => { $(id).innerHTML = "&nbsp;"; }); $("#g-plate").textContent = "Waiting for card…";
+    log("Reader COM3 connected"); log("Attendance session started for Mon 02/16/2026");
+    renderCards(); refresh();
   }
   start();
   if (Kit.shot) {
-    const waiting = students.slice(0, 41);
-    waiting.forEach((s, i) => { const late = i % 9 === 4; tap(s.uid, "Reader 1", late ? 452 + (i % 5) : 418 + (i * 0.6), true); });
-    setClock(441);
-    show({ kind: "ok", s: students[3], title: students[3].name, status: "On time", cls: "ontime", label: "Time in", at: 440 });
-    renderCards();
+    students.slice(0, 41).forEach((s, i) => tap(s.uid, "Reader 1", i % 9 === 4 ? 452 + (i % 5) : 418 + i * 0.6, true));
+    setClock(441.3);
+    const s = students[41]; tap(s.uid, "Reader 1", 441.2, true);
   }
 })();
 </script>

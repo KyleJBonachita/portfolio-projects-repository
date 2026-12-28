@@ -20,9 +20,9 @@ const PREP = {
   "gery-assistant": [["wait", 1800]],
   "globalprotect-helper": [["eval", 'installMode = "cli"; setStatus("Connected"); setMode(); log("$ globalprotect connect --portal vpn.example.com"); log("Connected.");']],
   "gr00t-ticketing": [["wait", 600]],
-  "hotel-booking-review": [["wait", 1400]],
-  "sales-inventory-review": [["wait", 1400]],
-  "credit-card-anomaly": [["wait", 3000], ["eval", "window.scrollTo(0, document.querySelector('.lab').offsetTop - 70)"], ["wait", 300]],
+  "hotel-booking-review": [["wait", 1500]],
+  "sales-inventory-review": [["wait", 600]],
+  "credit-card-anomaly": [["wait", 2500], ["eval", "document.querySelector('.cell[data-i=\"15\"]').scrollIntoView({ block: 'start' })"], ["wait", 300]],
   "rfid-attendance": [["wait", 900]],
 };
 

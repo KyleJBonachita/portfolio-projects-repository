@@ -552,10 +552,10 @@ window.MORE_PROJECTS = [
     why: "I wanted to show that tuning the One-Class SVM's two settings with grid search, instead of guessing them, gives analysts a shorter and more accurate list.",
     impact: "In the live simulation, tuning cuts false alarms from 303 to 6 and raises F1 from 0.09 to 0.69. These are simulation numbers, not the thesis results.",
     built: [
-      "A ν-One-Class SVM with an RBF kernel, solved with SMO in plain JavaScript, that really trains in the browser",
-      "A 36-setting grid search over ν and γ, scored by F1 on labeled validation data",
-      "A decision-boundary map, a confusion matrix and an alert-sensitivity slider",
-      "An analyst review queue and a tool that scores any transaction you enter",
+      "A re-runnable notebook: each cell shows the scikit-learn code, and the browser runs an equivalent JavaScript version",
+      "A ν-One-Class SVM solved with SMO, trained on normal spending and compared with scikit-learn's defaults",
+      "An editable 36-setting grid search with a live progress bar, an F1 heatmap and the learned frontier",
+      "An alert-threshold slider, a review queue of flagged transactions and a scoring call you can edit",
     ],
     impactsTitle: "What the demo shows",
     impacts: [
@@ -577,12 +577,12 @@ window.MORE_PROJECTS = [
     summary: "My high school thesis at Siquijor State College: students tap RFID ID cards at the gate and every time-in and time-out is recorded centrally. The original files are lost, so I rebuilt it as a full demo.",
     issue: "Attendance was written by hand, which was slow to collect and hard to total. A reliable record needs both the student's card and the exact time it was read.",
     why: "I wanted every tap at the reader to become a timestamped record that advisers and the school office can pull up at any time.",
-    impact: "The original prototype, an RFID reader and an Arduino feeding a central database, was demonstrated live. This rebuild adds a gate kiosk, dashboards, guardian texts and reports.",
+    impact: "The original prototype, an RFID reader and an Arduino feeding a central database, was demonstrated live. This rebuild recreates the gate display and adds an office program with guardian texts and reports.",
     built: [
-      "A gate kiosk: drag, click or type a card number, or plug in a USB reader that types the card number",
-      "On-time and late rules, repeat-tap protection, automatic absences and time-outs",
-      "A live dashboard, student profiles with 20-day history, enrollment and lost-card replacement",
-      "Records with manual entries, CSV export and print-ready reports, plus simulated guardian texts and an audit log",
+      "The gate display students see: name, grade and section, time in and out, an on-time or late banner and recent logs",
+      "A reader simulator: tap a card, type its number, or plug in a USB reader that types the number",
+      "An office program in the style of a Java desktop app: students, attendance logs, manual entries and lost-card replacement",
+      "Guardian texts, print-ready reports and an audit log, plus simulated morning arrivals and dismissal",
     ],
     impactsTitle: "What it delivers",
     impacts: [
@@ -608,8 +608,8 @@ window.MORE_PROJECTS = [
     built: [
       "A Python script that streams the CSV, checks the required columns and applies both rules",
       "Counts-only JSON output, plus an optional private review list kept out of the repository",
-      "An interactive console: the check, the results, a review queue with fixes and a client-ready summary",
-      "A rule tester that explains exactly why a booking passes or gets flagged",
+      "A data-cleaning tool in the style of OpenRefine: facets, a 36,275-row grid of synthetic stand-in rows and inline fixes",
+      "An undo history for every fix, plus exports for the review list and a client summary",
     ],
     impactsTitle: "What it delivers",
     impacts: [
@@ -636,7 +636,7 @@ window.MORE_PROJECTS = [
       "Status-aware checks: canceled orders with no amount are expected, so only the other lines are flagged",
       "Duplicate logic that tells multi-item orders apart from rows that are truly identical",
       "A whitespace-trimmed SKU match between the sales report and the inventory list",
-      "An interactive workbench: fill missing values, merge true duplicates and map unknown SKUs to their closest match",
+      "A validation report with 15 checks, example rows to resolve under each one, follow-ups and the run log",
     ],
     impactsTitle: "What it delivers",
     impacts: [
