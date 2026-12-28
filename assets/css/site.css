@@ -94,6 +94,9 @@ h1 { font-size: clamp(2rem, 4.6vw, 3rem); font-weight: 800; line-height: 1.15; t
 .more-head { max-width: 860px; margin: 0 auto 26px; text-align: center; }
 .more-head h2 { font-size: clamp(1.6rem, 3.4vw, 2.3rem); font-weight: 800; line-height: 1.2; text-wrap: balance; }
 .badge.HCLTECH { color: #bcd6ff; background: rgba(59, 130, 246, 0.12); border: 1px solid rgba(59, 130, 246, 0.4); }
+.badge.N8N { color: #fecdd3; background: rgba(234, 75, 113, 0.14); border: 1px solid rgba(234, 75, 113, 0.45); }
+.badge.MAKE { color: #e9d5ff; background: rgba(147, 51, 234, 0.14); border: 1px solid rgba(147, 51, 234, 0.45); }
+.badge.ZAPIER { color: #fed7aa; background: rgba(255, 79, 0, 0.13); border: 1px solid rgba(255, 79, 0, 0.45); }
 .mockup { position: relative; display: block; margin: 14px 0 16px; overflow: hidden; text-decoration: none; background: var(--surface-deep); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 12px; transition: border-color 0.3s; }
 .card:hover .mockup { border-color: var(--accent); }
 .bar { display: flex; align-items: center; gap: 6px; padding: 8px 12px; background: rgba(20, 24, 21, 0.96); border-bottom: 1px solid rgba(255, 255, 255, 0.08); }

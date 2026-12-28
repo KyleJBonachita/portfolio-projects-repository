@@ -1,6 +1,7 @@
 (function () {
   const projects = window.PROJECTS || [];
   const more = window.MORE_PROJECTS || [];
+  const auto = window.AUTOMATION_PROJECTS || [];
   const categories = window.CATEGORIES || [];
   const catLabel = Object.fromEntries(categories.map((c) => [c.id, c.label]));
   const SITE = "kylejbonachita.github.io/portfolio-projects-repository";
@@ -58,15 +59,17 @@
   }
 
   function renderMore() {
-    const grid = $("#more-grid");
-    if (!grid) return;
-    grid.innerHTML = more.map(card).join("");
-    grid.querySelectorAll("[data-details]").forEach((b) => b.addEventListener("click", () => openDetails(b.dataset.details)));
+    [["#more-grid", more], ["#auto-grid", auto]].forEach(([sel, list]) => {
+      const grid = $(sel);
+      if (!grid) return;
+      grid.innerHTML = list.map(card).join("");
+      grid.querySelectorAll("[data-details]").forEach((b) => b.addEventListener("click", () => openDetails(b.dataset.details)));
+    });
   }
 
   const dialog = $("#details");
   function openDetails(id) {
-    const p = [...projects, ...more].find((x) => x.id === id);
+    const p = [...projects, ...more, ...auto].find((x) => x.id === id);
     if (!p) return;
     const links = [{ label: "Try demo", href: `demos/${p.id}/`, pri: true }, ...(p.links || []).map((l) => ({ ...l, label: l.label === "Source" ? "Source code ↗" : l.label === "Video" ? "Watch video ↗" : `${l.label} ↗`, ext: true }))];
     dialog.innerHTML = `<div class="d-wrap">

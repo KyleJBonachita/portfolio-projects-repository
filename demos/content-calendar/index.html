@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Content Calendar Autopilot · Notion + Make — Interactive demo · Kyle Bonachita</title>
+<meta name="description" content="A content calendar in Notion with three Make scenarios: send posts to the client for approval, record the client's answer, and publish approved posts to Facebook and Instagram on time.">
+<link rel="icon" href="../../assets/favicon.svg">
+<link rel="stylesheet" href="../shared/kit.css">
+<link rel="stylesheet" href="../shared/stack.css">
+<style>
+  .art { position: relative; display: grid; place-items: center; aspect-ratio: 1 / 1; overflow: hidden; color: #fff; text-align: center; background: var(--g); }
+  .art span { font-size: 64px; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .25)); }
+  .art b { position: absolute; left: 10%; right: 10%; bottom: 9%; font: 800 clamp(13px, 2.2vw, 19px)/1.1 "Arial Black", "Segoe UI", sans-serif; letter-spacing: .03em; text-transform: uppercase; text-shadow: 0 2px 8px rgba(0, 0, 0, .35); }
+  /* Facebook Page */
+  .fb { min-height: 100%; font-family: "Segoe UI Historic", "Segoe UI", Helvetica, Arial, sans-serif; color: #050505; background: #f0f2f5; }
+  .fb-cover { height: 120px; background: linear-gradient(120deg, #6d4c41, #a1887f 55%, #2e7d6f); }
+  .fb-head { display: flex; align-items: flex-end; gap: 14px; max-width: 760px; margin: -34px auto 0; padding: 0 16px 14px; }
+  .fb-av { display: grid; flex: none; place-items: center; width: 92px; height: 92px; font-size: 40px; background: #fff3e0; border: 4px solid #fff; border-radius: 50%; }
+  .fb-head h2 { margin: 0; font-size: 24px; font-weight: 700; }
+  .fb-head p { margin: 2px 0 0; font-size: 14px; color: #65676b; }
+  .fb-feed { display: grid; gap: 14px; max-width: 560px; margin: 0 auto; padding: 0 12px 40px; }
+  .fb-post { overflow: hidden; background: #fff; border-radius: 8px; box-shadow: 0 1px 2px rgba(0, 0, 0, .2); }
+  .fb-post .h { display: flex; align-items: center; gap: 9px; padding: 12px 14px 8px; }
+  .fb-post .h i { display: grid; place-items: center; width: 40px; height: 40px; font-size: 20px; font-style: normal; background: #fff3e0; border-radius: 50%; }
+  .fb-post .h b { display: block; font-size: 15px; } .fb-post .h small { font-size: 13px; color: #65676b; }
+  .fb-post .t { padding: 0 14px 10px; font-size: 15px; line-height: 1.4; white-space: pre-wrap; }
+  .fb-post .x { display: flex; justify-content: space-around; padding: 6px 0; font-size: 14.5px; font-weight: 600; color: #65676b; border-top: 1px solid #ced0d4; margin: 8px 14px 0; }
+  .fb-post .r { padding: 8px 14px 0; font-size: 14px; color: #65676b; }
+  .fb-post.flash { animation: st-flash 2.6s ease-out; }
+  /* Instagram */
+  .ig { min-height: 100%; font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #000; background: #fff; }
+  .ig-top { display: flex; align-items: center; gap: 26px; max-width: 760px; margin: 0 auto; padding: 22px 18px 16px; }
+  .ig-av { display: grid; flex: none; place-items: center; width: 86px; height: 86px; font-size: 38px; background: #fff3e0; border-radius: 50%; box-shadow: 0 0 0 3px #fff, 0 0 0 5px #d62976; }
+  .ig-top b { font-size: 19px; font-weight: 400; } .ig-top .n { display: flex; gap: 18px; margin: 8px 0 6px; font-size: 14.5px; } .ig-top .n span b { font-size: 14.5px; font-weight: 600; } .ig-top p { margin: 0; font-size: 14px; }
+  .ig-tabs { display: flex; justify-content: center; gap: 40px; max-width: 760px; margin: 0 auto; padding: 10px 0; font-size: 12px; font-weight: 600; letter-spacing: .1em; border-top: 1px solid #dbdbdb; }
+  .ig-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; max-width: 760px; margin: 0 auto; padding-bottom: 40px; }
+  .ig-grid .art span { font-size: clamp(28px, 6vw, 54px); }
+  .ig-grid .art b { font-size: clamp(9px, 1.4vw, 13px); }
+  .ig-grid .cell { position: relative; cursor: pointer; }
+  .ig-grid .cell.flash::after { content: "New"; position: absolute; top: 8px; right: 8px; padding: 2px 7px; font-size: 11px; font-weight: 700; color: #fff; background: #d62976; border-radius: 10px; }
+  .ig-cap { max-width: 760px; margin: 0 auto 14px; padding: 10px 18px; font-size: 14px; line-height: 1.45; background: #fafafa; border: 1px solid #efefef; border-radius: 8px; white-space: pre-wrap; }
+  /* Approval email */
+  .appr { max-width: 520px; margin: 6px 0 16px; overflow: hidden; border: 1px solid #dadce0; border-radius: 10px; }
+  .appr .art { aspect-ratio: 16 / 10; }
+  .appr .cap { padding: 12px 14px; font-size: 14px; line-height: 1.5; white-space: pre-wrap; }
+  .appr .meta { padding: 0 14px 12px; font-size: 12.5px; color: #5f6368; }
+  .appr .acts { display: flex; flex-wrap: wrap; gap: 10px; padding: 12px 14px; background: #f8fafd; border-top: 1px solid #dadce0; }
+  .appr .acts button { height: 36px; padding: 0 16px; font-size: 14px; font-weight: 600; border-radius: 18px; }
+  .appr .acts .ok { color: #fff; background: #188038; border: 0; } .appr .acts .no { color: #3c4043; background: #fff; border: 1px solid #747775; }
+  .appr .done { padding: 12px 14px; font-size: 13.5px; font-weight: 600; background: #e6f4ea; border-top: 1px solid #dadce0; }
+  .appr .done.chg { background: #fef7e0; }
+  @media (max-width: 640px) { .ig-top { gap: 14px; } .ig-av { width: 64px; height: 64px; font-size: 28px; } }
+</style>
+</head>
+<body class="st" data-demo="content-calendar" data-app="Content Calendar Autopilot"
+  data-about="A content system I built for social media managers: the calendar lives in Notion, the client approves each post from an email, and Make publishes approved posts to Facebook and Instagram on time, then logs the links."
+  data-sample="Kape Isla Café and its posts are fictional, and the Facebook and Instagram pages here are replicas. Nothing is posted anywhere and nothing is sent.">
+<script src="../shared/kit.js"></script>
+<script src="../shared/stack.js"></script>
+<script>
+(() => {
+  const { esc, toast } = Kit;
+  const S = Stack;
+  const base = new Date(); base.setSeconds(0, 0);
+  let shift = 0;
+  const now = () => new Date(+base + shift);
+  const at = (dayOffset, h, m = 0) => { const d = new Date(base); d.setDate(d.getDate() + dayOffset); d.setHours(h, m, 0, 0); return d; };
+  const nice = (d) => d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+  const hm = (d) => d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  const when = (d) => `${nice(d)}, ${hm(d)}`;
+  const rel = (d) => { const mins = Math.round((now() - d) / 60000); if (mins < 1) return "Just now"; if (mins < 60) return `${mins} min`; if (mins < 1440) return `${Math.round(mins / 60)} h`; return nice(d); };
+  const CLIENT = { name: "Kape Isla Café", handle: "kapeisla.cafe", contact: "Rina Dizon", email: "rina@kapeisla.example" };
+  const G = ["linear-gradient(135deg,#6d4c41,#d7a86e)", "linear-gradient(135deg,#00695c,#80cbc4)", "linear-gradient(135deg,#ad1457,#f48fb1)", "linear-gradient(135deg,#283593,#7986cb)", "linear-gradient(135deg,#e65100,#ffcc80)", "linear-gradient(135deg,#4e342e,#a1887f)"];
+
+  const art = (p) => `<div class="art" style="--g:${p.g}"><span>${p.emoji}</span><b>${esc(p.art)}</b></div>`;
+  // ================= Posts =================
+  let nid = 0;
+  const post = (title, pillar, platforms, time, status, emoji, art, caption, extra = {}) => ({ id: `p${(nid += 1)}`, title, pillar, platforms, time, status, emoji, art, g: G[nid % G.length], caption, reach: "", links: {}, ...extra });
+  const posts = [
+    post("Meet the Sea Salt Latte", "Menu", ["Instagram", "Facebook"], at(-5, 8), "Published", "☕", "Sea Salt Latte", "Salty, sweet, and very Siquijor. ☕🌊 Our Sea Salt Latte is here to stay. #KapeIsla #DumagueteCafe", { reach: "2,140" }),
+    post("Behind the bar: 6 AM prep", "Behind the scenes", ["Instagram"], at(-3, 7, 30), "Published", "🫘", "6 AM prep", "Before the doors open: grinding, tasting, and a lot of coffee. 🫘 #BehindTheBar", { reach: "1,385" }),
+    post("Study Night: 10% off after 6 PM", "Promo", ["Facebook"], at(-1, 17), "Published", "📚", "Study night", "Exams coming? Study with us. 10% off all drinks after 6 PM, Monday to Thursday. 📚☕", { reach: "3,020" }),
+    post("Rainy day combo", "Promo", ["Facebook", "Instagram"], new Date(+base + 25 * 60000), "Approved", "🌧️", "Rainy day combo", "Rain outside, warm drinks inside. 🌧️ Hot choco + ensaymada for ₱150 today only.", { approvedBy: "Rina Dizon" }),
+    post("Customer of the week: Ate Joy", "Community", ["Instagram"], at(1, 9), "Approved", "💛", "Customer of the week", "Ate Joy has ordered the same cappuccino every morning since we opened. Salamat, Ate! 💛 #KapeIslaFamily", { approvedBy: "Rina Dizon" }),
+    post("Where our beans come from", "Behind the scenes", ["Facebook", "Instagram"], at(2, 18), "In review", "⛰️", "Bukidnon beans", "Every cup starts in the hills of Bukidnon. We buy straight from the farm, so the farmers get a fair price. ⛰️☕"),
+    post("Weekend pastry drop", "Menu", ["Instagram", "Facebook"], at(3, 8), "Drafting", "🥐", "Pastry drop", "New this weekend: ube cheese croissants. Limited batch, so come early! 🥐💜"),
+    post("Barista tip: iced coffee at home", "Tips", ["Instagram"], at(4, 12), "Drafting", "🧊", "Iced coffee tip", "Barista tip: freeze coffee into ice cubes so your iced coffee never gets watery. 🧊"),
+    post("Sunday playlist", "Community", ["Instagram"], at(6, 10), "Idea", "🎶", "Sunday playlist", ""),
+  ];
+  const STATUS = { Idea: "gray", Drafting: "yellow", "In review": "orange", "Changes requested": "red", Approved: "blue", Published: "green" };
+  const notionModel = {
+    ws: "Isla Social Studio", wsInitial: "I", current: "cal",
+    sidebar: [{ group: "Kape Isla Café" }, { id: "cal", emoji: "🗓️", label: "Content calendar" }, { id: "brand", emoji: "🎨", label: "Brand guide" }],
+    pages: {
+      cal: {
+        type: "db", emoji: "🗓️", title: "Content calendar · Kape Isla Café", desc: "Move a post to In review and the client gets it by email. Approved posts are published automatically at their time.",
+        props: [{ key: "title", name: "Post", type: "title" }, { key: "status", name: "Status", type: "status", options: STATUS, editable: true }, { key: "timeL", name: "Publish time", type: "date" }, { key: "platforms", name: "Platforms", type: "multi", options: { Facebook: "blue", Instagram: "pink" } }, { key: "pillar", name: "Pillar", type: "select", options: { Menu: "brown", "Behind the scenes": "purple", Promo: "orange", Community: "green", Tips: "blue" } }, { key: "approvedBy", name: "Approved by", type: "text" }, { key: "reach", name: "Reach", type: "number" }],
+        views: [{ id: "month", type: "calendar", name: "Calendar", date: "time", month: new Date(base), start: (() => { const d = new Date(base); d.setDate(d.getDate() - 7); return d; })(), weeks: 3, label: "Last week to next week", today: base, dot: (r) => `${r.platforms.includes("Instagram") ? "📸" : ""}${r.platforms.includes("Facebook") ? "📘" : ""} ` }, { id: "board", type: "board", name: "By status", group: "status", show: ["timeL", "platforms"] }, { id: "table", type: "table", name: "All posts", sort: (a, b) => a.time - b.time }],
+        rows: [],
+        rowPage: (r) => `<div style="max-width:300px;margin-bottom:12px;border-radius:6px;overflow:hidden"><div class="art" style="--g:${r.g}"><span>${r.emoji}</span><b>${esc(r.art)}</b></div></div><h3>Caption</h3>${r.caption ? `<p style="white-space:pre-wrap">${esc(r.caption)}</p>` : '<p style="color:#9b9a97">No caption yet.</p>'}${r.feedback ? `<div class="callout">💬<div><b>Client feedback</b><br>${esc(r.feedback)}</div></div>` : ""}${Object.keys(r.links).length ? `<h3>Published</h3>${Object.entries(r.links).map(([k, v]) => `<span class="link">${esc(k)}: ${esc(v)}</span>`).join("")}` : ""}`,
+      },
+      brand: { type: "page", emoji: "🎨", title: "Brand guide · Kape Isla Café", blocks: '<p><b>Voice:</b> warm and friendly, a little playful. Taglish is fine.</p><p><b>Colours:</b> coffee brown, cream, sea green.</p><p><b>Pillars:</b> Menu · Behind the scenes · Promo · Community · Tips.</p><p><b>Posting:</b> 5 posts a week, best at 8 AM and 6 PM.</p>' },
+    },
+  };
+  function sync(flash = []) {
+    notionModel.pages.cal.rows = posts.map((p) => ({ ...p, timeL: when(p.time), approvedBy: p.approvedBy || "", _new: flash.includes(p.id) }));
+    notionModel.pages.cal.views[0].today = now();
+  }
+  sync();
+  notionModel.onEdit = (page, row, key, value) => {
+    const p = posts.find((x) => x.id === row.id);
+    if (!p || key !== "status") return;
+    const prev = p.status; p.status = value;
+    if (value === "In review") { if (!p.caption) { p.status = prev; sync(); D.render("notion"); toast("Add a caption before sending a post for review.", "warn", 2400); return; } sendForApproval([p]); }
+    else if (value === "Approved") { p.approvedBy = "Kyle (on behalf of client)"; sync(); }
+    else sync();
+  };
+  const gmailModel = { me: { name: CLIENT.contact, email: CLIENT.email, color: "#6d4c41" }, folders: ["Inbox"], messages: [], onRender: (el) => el.querySelectorAll("[data-answer]").forEach((b) => b.addEventListener("click", () => { const [id, ans] = b.dataset.answer.split(":"); answer(id, ans); })) };
+  const fbPosts = posts.filter((p) => p.status === "Published" && p.platforms.includes("Facebook"));
+  const igPosts = posts.filter((p) => p.status === "Published" && p.platforms.includes("Instagram"));
+  const slackModel = { ws: "Isla Social Studio", active: "content", channels: ["content", "clients", "general"], topics: { content: "Approvals and publishing from Make" }, msgs: { content: [], clients: [], general: [] } };
+
+  // ================= Scenarios =================
+  const C = { notion: "#2f2f2f", gmail: "#ea4335", slack: "#4a154b", flow: "#7fba00", fb: "#1877f2", ig: "#d62976", hook: "#c1184d", drive: "#1fa463" };
+  const SA = { name: "Send posts for client approval", schedule: "Every 15 minutes", modules: [
+    { id: "a1", icon: "notion", color: C.notion, name: "Notion", sub: "Watch Data Source Items · In review", x: 0, y: 60, params: [["Filter", "Status = In review AND Approval sent is empty"]] },
+    { id: "a2", icon: "drive", color: C.drive, name: "Google Drive", sub: "Get a Share Link · design", x: 180, y: 60 },
+    { id: "a3", icon: "gmail", color: C.gmail, name: "Gmail", sub: "Send an Email · preview + buttons", x: 360, y: 60 },
+    { id: "a4", icon: "notion", color: C.notion, name: "Notion", sub: "Update a Data Source Item", x: 540, y: 60 },
+    { id: "a5", icon: "slack", color: C.slack, name: "Slack", sub: "Create a Message · #content", x: 720, y: 60 },
+  ], links: [["a1", "a2"], ["a2", "a3"], ["a3", "a4"], ["a4", "a5"]].map(([from, to]) => ({ from, to })) };
+  const SB = { name: "Client answer → Notion", schedule: "Immediately as data arrives", modules: [
+    { id: "b1", icon: "webhook", color: C.hook, name: "Webhooks", sub: "Custom webhook · approve link", x: 0, y: 110 },
+    { id: "b2", icon: "notion", color: C.notion, name: "Notion", sub: "Update a Data Source Item · status", x: 180, y: 110 },
+    { id: "b3", router: true, name: "Router", x: 350, y: 110 },
+    { id: "b4", icon: "slack", color: C.slack, name: "Slack", sub: "✅ Approved", x: 560, y: 0 },
+    { id: "b5", icon: "notion", color: C.notion, name: "Notion", sub: "Append feedback to the page", x: 560, y: 220 },
+    { id: "b6", icon: "slack", color: C.slack, name: "Slack", sub: "✏️ Changes requested", x: 740, y: 220 },
+  ], links: [{ from: "b1", to: "b2" }, { from: "b2", to: "b3" }, { from: "b3", to: "b4", filter: "Answer = approve" }, { from: "b3", to: "b5", filter: "Answer = changes" }, { from: "b5", to: "b6" }] };
+  const SC = { name: "Publish approved posts", schedule: "Every 15 minutes", modules: [
+    { id: "c1", icon: "notion", color: C.notion, name: "Notion", sub: "Search Objects · approved & due", x: 0, y: 125, params: [["Filter", "Status = Approved AND Publish time ≤ now"]] },
+    { id: "c2", icon: "aggregate", color: C.flow, name: "Iterator", sub: "One bundle per post", x: 170, y: 125 },
+    { id: "c3", router: true, name: "Router", x: 330, y: 125 },
+    { id: "c4", icon: "facebook", color: C.fb, name: "Facebook Pages", sub: "Create a Post with Photos", x: 540, y: 0 },
+    { id: "c5", icon: "instagram", color: C.ig, name: "Instagram for Business", sub: "Create a Photo Post", x: 540, y: 125 },
+    { id: "c6", icon: "notion", color: C.notion, name: "Notion", sub: "Update · Published + links", x: 540, y: 250 },
+    { id: "c7", icon: "slack", color: C.slack, name: "Slack", sub: "Create a Message · #content", x: 720, y: 250 },
+  ], links: [{ from: "c1", to: "c2" }, { from: "c2", to: "c3" }, { from: "c3", to: "c4", filter: "Platforms has Facebook" }, { from: "c3", to: "c5", filter: "Platforms has Instagram" }, { from: "c3", to: "c6" }, { from: "c6", to: "c7" }] };
+
+  // ================= Page =================
+  const harness = S.bar({ title: "Content Calendar Autopilot", sub: "Notion · Make · Gmail · Facebook · Instagram · Slack", steps: ["Plan in Notion", "Client approves", "Publish on time", "Log the links"], controls: '<label class="st-toggle"><input type="checkbox" id="follow" checked> Follow along</label><button class="st-hb" type="button" id="how">How it works</button><button class="st-hb" type="button" id="review">Send a draft for review</button><button class="st-hb primary" type="button" id="skip">Skip to the next post time</button><span class="st-clock" id="clock"></span>' });
+  const D = S.desk({
+    left: { tabs: [
+      { id: "mC", icon: "make", title: "Publish approved posts · Make", url: "https://us2.make.com/scenarios/publish-approved/edit" },
+      { id: "mA", icon: "make", title: "Send for approval · Make", url: "https://us2.make.com/scenarios/send-for-approval/edit" },
+      { id: "mB", icon: "make", title: "Client answer · Make", url: "https://us2.make.com/scenarios/client-answer/edit" },
+    ] },
+    right: { tabs: [
+      { id: "notion", icon: "notion", title: "Content calendar · Notion", url: "https://www.notion.so/islasocial/Kape-Isla-content-calendar", render: (el) => S.notion(el, notionModel) },
+      { id: "gmail", icon: "gmail", title: "Gmail · client's inbox", url: "https://mail.google.com/mail/u/0/#inbox", render: (el) => S.gmail(el, gmailModel) },
+      { id: "fb", icon: "facebook", title: "Kape Isla Café · Facebook", url: "https://www.facebook.com/kapeisla.cafe", render: renderFb },
+      { id: "ig", icon: "instagram", title: "@kapeisla.cafe · Instagram", url: "https://www.instagram.com/kapeisla.cafe/", render: renderIg },
+      { id: "slack", icon: "slack", title: "#content · Slack", url: "https://islasocial.slack.com/archives/content", render: (el) => S.slack(el, slackModel) },
+    ] },
+  });
+  const mA = S.make(D.el("mA"), { ...SA, onRun: () => { const p = posts.find((x) => x.status === "In review" && !x.sent); if (p) sendForApproval([p]); else toast("Nothing is waiting: move a post to In review in Notion first.", "info", 2400); } });
+  const mB = S.make(D.el("mB"), { ...SB, onRun: () => toast("This one runs when the client clicks Approve or Request changes in the email.", "info", 2600) });
+  const mC = S.make(D.el("mC"), { ...SC, onRun: () => publish() });
+  D.show("mC", true); D.show("notion", true);
+  document.getElementById("follow").addEventListener("change", (e) => { D.follow = e.target.checked; });
+  const clockEl = document.getElementById("clock");
+  const tick = () => { clockEl.textContent = `${nice(now())} · ${hm(now())}`; };
+  tick(); setInterval(() => { tick(); }, 30000);
+
+  // ================= Facebook and Instagram replicas =================
+  function renderFb(el) {
+    const list = fbPosts.slice().sort((a, b) => b.time - a.time);
+    el.innerHTML = `<div class="fb"><div class="fb-cover"></div><div class="fb-head"><span class="fb-av">☕</span><div><h2>${esc(CLIENT.name)}</h2><p>Coffee shop · Dumaguete City · 1.2K followers</p></div></div><div class="fb-feed">${list.map((p) => `<article class="fb-post ${p._fbNew ? "flash" : ""}"><div class="h"><i>☕</i><div><b>${esc(CLIENT.name)}</b><small>${esc(rel(p.time))} · 🌐</small></div></div><div class="t">${esc(p.caption)}</div>${art(p)}<div class="r">👍❤️ ${p._fbNew ? "Be the first to react" : Math.round(40 + p.caption.length / 3)}</div><div class="x"><span>👍 Like</span><span>💬 Comment</span><span>↗ Share</span></div></article>`).join("")}</div></div>`;
+    list.forEach((p) => { delete p._fbNew; });
+  }
+  function renderIg(el) {
+    const list = igPosts.slice().sort((a, b) => b.time - a.time);
+    const fresh = list.find((p) => p._igNew);
+    el.innerHTML = `<div class="ig"><div class="ig-top"><span class="ig-av">☕</span><div><b>${esc(CLIENT.handle)}</b><div class="n"><span><b>${list.length + 64}</b> posts</span><span><b>2,318</b> followers</span><span><b>212</b> following</span></div><p><b>${esc(CLIENT.name)}</b><br>Sea salt lattes and study nights in Dumaguete ☕🌊</p></div></div>${fresh ? `<div class="ig-cap"><b>${esc(CLIENT.handle)}</b> ${esc(fresh.caption)}</div>` : ""}<div class="ig-tabs"><span>▦ POSTS</span><span>▶ REELS</span><span>◎ TAGGED</span></div><div class="ig-grid">${list.map((p) => `<div class="cell ${p._igNew ? "flash" : ""}" title="${esc(p.caption)}">${art(p)}</div>`).join("")}${Array.from({ length: 6 }, (_, k) => `<div class="cell"><div class="art" style="--g:${G[(k + 3) % G.length]};opacity:.55"><span>${["☕", "🍰", "🌿", "🧁", "🫖", "🍪"][k]}</span></div></div>`).join("")}</div></div>`;
+    list.forEach((p) => { delete p._igNew; });
+  }
+
+  // ================= Scenario A: send for approval =================
+  let busy = false;
+  async function sendForApproval(list) {
+    if (busy) { toast("Wait for the current run to finish.", "info", 1800); return; }
+    busy = true; mA.busy(true); mA.reset(); mA.view("editor"); harness.step(1); D.show("mA");
+    const t0 = performance.now();
+    await mA.step("a1", () => ({ output: list.map((p) => ({ id: p.id, Post: p.title, Status: "In review", "Publish time": p.time.toISOString() })) }), 600);
+    await mA.step("a2", () => ({ input: { file: `${list[0].title}.png` }, output: { webViewLink: "https://drive.google.com/file/d/design" } }), 450);
+    await mA.step("a3", () => {
+      list.forEach((p) => {
+        p.sent = true;
+        gmailModel.messages.push({ id: `e${p.id}${Date.now()}`, folder: "Inbox", unread: true, from: "Isla Social Studio", fromEmail: "kyle@islasocial.example", color: "#8f3f97", subject: `Please review: "${p.title}" · goes live ${nice(p.time)}`, snippet: `${p.platforms.join(" + ")} · ${hm(p.time)} · Approve or request changes in one click`, time: hm(now()), ts: Date.now(), _new: true, post: p.id, html: approvalHtml(p, null) });
+      });
+      gmailModel._ui = { folder: "Inbox", open: gmailModel.messages[gmailModel.messages.length - 1].id };
+      gmailModel.messages[gmailModel.messages.length - 1].unread = false;
+      D.touch("gmail");
+      return { input: { to: CLIENT.email }, output: { status: "sent" } };
+    }, 700);
+    await mA.step("a4", () => { sync(list.map((p) => p.id)); D.render("notion"); return { output: { "Approval sent": now().toISOString() } }; }, 450);
+    await mA.step("a5", () => { slackModel.msgs.content.push({ app: true, icon: "make", name: "Make", time: hm(now()), _new: true, html: `<p>📨 Sent to ${esc(CLIENT.contact)} for approval: <b>${list.map((p) => esc(p.title)).join(", ")}</b></p>` }); D.touch("slack"); return { output: { ok: true } }; }, 450);
+    mA.addRun({ time: when(now()), status: "Success", took: `${((performance.now() - t0) / 1000).toFixed(1)} s`, ops: 5, note: list[0].title });
+    busy = false; mA.busy(false);
+    D.show("gmail");
+    toast("The client got the post by email. Approve it or ask for changes, as the client would.", "info", 3400);
+  }
+  function approvalHtml(p, done) {
+    return `<p>Hi ${esc(CLIENT.contact.split(" ")[0])}! Here's the next post for ${esc(CLIENT.name)}. It's scheduled for <b>${esc(when(p.time))}</b> on ${esc(p.platforms.join(" and "))}.</p><div class="appr">${art(p)}<div class="cap">${esc(p.caption)}</div><div class="meta">${esc(p.pillar)} · ${esc(p.platforms.join(" + "))}</div>${done ? `<div class="done ${done === "changes" ? "chg" : ""}">${done === "changes" ? "✏️ You asked for changes. Kyle will send a new version." : "✅ Approved. It will go live on time."}</div>` : `<div class="acts"><button class="ok" type="button" data-answer="${p.id}:approve">✅ Approve</button><button class="no" type="button" data-answer="${p.id}:changes">✏️ Request changes</button></div>`}</div><p style="color:#5f6368;font-size:13px">No reply needed: the buttons update the content calendar.</p>`;
+  }
+
+  // ================= Scenario B: client's answer =================
+  async function answer(id, ans) {
+    const p = posts.find((x) => x.id === id);
+    if (!p || p.status !== "In review") { toast("This post was already answered.", "info", 1800); return; }
+    if (busy) { toast("Wait for the current run to finish.", "info", 1800); return; }
+    busy = true; mB.busy(true); mB.reset(); mB.view("editor"); harness.step(1); D.show("mB");
+    const t0 = performance.now();
+    const feedback = ans !== "changes" ? "" : /pastry|croissant/i.test(p.title + p.caption) ? "Can we use a photo of the actual croissant? And add the price, please." : "Looks good! Can we make it shorter and add our opening hours (7 AM to 9 PM)?";
+    gmailModel.messages.forEach((m) => { if (m.post === id) m.html = approvalHtml(p, ans); });
+    D.render("gmail");
+    await mB.step("b1", () => ({ output: { post: id, answer: ans, by: CLIENT.email, at: now().toISOString() } }), 450);
+    await mB.step("b2", () => { p.status = ans === "approve" ? "Approved" : "Changes requested"; if (ans === "approve") p.approvedBy = CLIENT.contact; sync([p.id]); D.touch("notion"); return { input: { id, Status: p.status }, output: { id, Status: p.status } }; }, 550);
+    await mB.step("b3", () => ({ output: { route: ans } }), 300);
+    if (ans === "approve") {
+      mB.filter(2, "pass"); mB.filter(3, "fail"); mB.state("b5", "skip"); mB.state("b6", "skip");
+      await mB.step("b4", () => { slackModel.msgs.content.push({ app: true, icon: "make", name: "Make", time: hm(now()), _new: true, html: `<p>✅ <b>${esc(CLIENT.contact)} approved "${esc(p.title)}"</b>. It goes live ${esc(when(p.time))}.</p>` }); D.touch("slack"); return { output: { ok: true } }; }, 450);
+    } else {
+      mB.filter(2, "fail"); mB.filter(3, "pass"); mB.state("b4", "skip");
+      await mB.step("b5", () => { p.feedback = feedback; sync([p.id]); D.render("notion"); return { input: { feedback }, output: { appended: 1 } }; }, 450);
+      await mB.step("b6", () => { slackModel.msgs.content.push({ app: true, icon: "make", name: "Make", time: hm(now()), _new: true, html: `<p>✏️ <b>Changes requested on "${esc(p.title)}"</b></p><div class="sl-att" style="--c:#ecb22e"><p>"${esc(feedback)}"</p><div class="sl-ctx">Feedback was added to the post in Notion.</div></div>` }); D.touch("slack"); return { output: { ok: true } }; }, 450);
+    }
+    mB.addRun({ time: when(now()), status: "Success", took: `${((performance.now() - t0) / 1000).toFixed(1)} s`, ops: ans === "approve" ? 4 : 5, note: `${p.title}: ${ans}` });
+    busy = false; mB.busy(false);
+  }
+
+  // ================= Scenario C: publish =================
+  async function publish() {
+    if (busy) { toast("Wait for the current run to finish.", "info", 1800); return; }
+    busy = true; mC.busy(true); mC.reset(); mC.view("editor"); harness.step(2); D.show("mC");
+    const t0 = performance.now();
+    const due = posts.filter((p) => p.status === "Approved" && p.time <= now()).sort((a, b) => a.time - b.time);
+    await mC.step("c1", () => ({ input: { filter: "Status = Approved AND Publish time ≤ now" }, output: due.map((p) => ({ id: p.id, Post: p.title, Platforms: p.platforms })) }), 600);
+    if (!due.length) {
+      ["c2", "c3", "c4", "c5", "c6", "c7"].forEach((id) => mC.state(id, "skip"));
+      const next = posts.filter((p) => p.status === "Approved").sort((a, b) => a.time - b.time)[0];
+      mC.addRun({ time: when(now()), status: "Success", took: "0.3 s", ops: 1, note: "Nothing due yet" });
+      busy = false; mC.busy(false);
+      toast(next ? `Nothing is due yet. Next approved post: "${next.title}" at ${when(next.time)}.` : "No approved posts waiting.", "info", 3200);
+      return;
+    }
+    await mC.step("c2", () => ({ ops: due.length, output: due.map((p) => ({ Post: p.title })) }), 400);
+    for (const p of due) {
+      await mC.step("c3", () => ({ input: { Platforms: p.platforms }, output: { routes: p.platforms } }), 300);
+      if (p.platforms.includes("Facebook")) {
+        mC.filter(2, "pass");
+        await mC.step("c4", () => { p._fbNew = true; fbPosts.push(p); p.links.Facebook = `facebook.com/kapeisla.cafe/posts/${1000 + nid}${p.id}`; D.touch("fb"); return { input: { message: p.caption.slice(0, 60) + "…", photos: 1 }, output: { id: `1029_${p.id}`, post_id: p.links.Facebook } }; }, 600);
+      }
+      if (p.platforms.includes("Instagram")) {
+        mC.filter(3, "pass");
+        await mC.step("c5", () => { p._igNew = true; igPosts.push(p); p.links.Instagram = `instagram.com/p/Kx${p.id}${nid}`; D.touch("ig"); return { input: { caption: p.caption.slice(0, 60) + "…", image_url: "drive share link" }, output: { id: `1789_${p.id}`, permalink: p.links.Instagram } }; }, 650);
+      }
+      await mC.step("c6", () => { p.status = "Published"; sync([p.id]); D.touch("notion"); return { input: { id: p.id }, output: { Status: "Published", Links: Object.values(p.links) } }; }, 450);
+      await mC.step("c7", () => { slackModel.msgs.content.push({ app: true, icon: "make", name: "Make", time: hm(now()), _new: true, html: `<p>🚀 <b>Published "${esc(p.title)}"</b> on ${esc(p.platforms.join(" + "))}</p><div class="sl-ctx">${Object.values(p.links).map(esc).join(" · ")}</div>` }); D.touch("slack"); return { output: { ok: true } }; }, 400);
+    }
+    if (!due.some((p) => p.platforms.includes("Facebook"))) { mC.filter(2, "fail"); mC.state("c4", "skip"); }
+    if (!due.some((p) => p.platforms.includes("Instagram"))) { mC.filter(3, "fail"); mC.state("c5", "skip"); }
+    mC.addRun({ time: when(now()), status: "Success", took: `${((performance.now() - t0) / 1000).toFixed(1)} s`, ops: 2 + due.length * 4, note: due.map((p) => p.title).join(", ") });
+    busy = false; mC.busy(false);
+    harness.step(3);
+    toast(`Published ${due.length} post${due.length === 1 ? "" : "s"} and logged the links in Notion.`, "ok", 3000);
+  }
+
+  document.getElementById("skip").addEventListener("click", () => {
+    if (busy) return;
+    const next = posts.filter((p) => p.status === "Approved").sort((a, b) => a.time - b.time)[0];
+    if (!next) { toast("No approved posts are waiting. Approve one first.", "info", 2400); return; }
+    if (next.time > now()) shift += next.time - now() + 60000;
+    tick(); sync(); D.render("notion");
+    publish();
+  });
+  document.getElementById("review").addEventListener("click", () => {
+    if (busy) return;
+    const p = posts.find((x) => x.status === "Drafting" || x.status === "Changes requested") || posts.find((x) => x.status === "In review" && !x.sent);
+    if (!p) { toast("No drafts left. Add a caption to the Idea post or change a status in Notion.", "info", 2600); return; }
+    p.status = "In review"; sync([p.id]); D.render("notion");
+    sendForApproval([p]);
+  });
+  document.getElementById("how").addEventListener("click", () => S.modal("How the content calendar works", `
+    <h3>The problem</h3><p>Social media managers juggle drafts, client approvals and posting times across several clients. Approvals get lost in chat, and posts go out late, or without the client's OK.</p>
+    <h3>Notion: the calendar</h3><p>Each post is a page with its caption, design, platforms, pillar and publish time, shown as a calendar, a status board and a table.</p>
+    <h3>Three Make scenarios</h3><ol><li><b>Send for approval:</b> when a post moves to In review, the client gets an email with the design, caption and time, plus Approve and Request changes buttons.</li><li><b>Client answer:</b> the button hits a webhook. Approve sets the post to Approved; Request changes saves the feedback on the post and tells the team.</li><li><b>Publish approved posts:</b> every 15 minutes, approved posts whose time has come are published to the Facebook Page and Instagram, and the post links are written back to Notion.</li></ol>
+    <h3>Try it</h3><ul><li>Press <b>Send a draft for review</b>, then approve it, or ask for changes, in the client's inbox.</li><li>Press <b>Skip to the next post time</b> to watch approved posts go live on the Facebook and Instagram tabs.</li><li>Open any post in Notion and change its status yourself.</li></ul>
+    <h3>Good practice built in</h3><ul><li>Nothing is published without the client's approval.</li><li>The client approves from their inbox, with no new app to learn.</li><li>Links to the live posts are logged, which makes monthly reports easy.</li></ul>`));
+  if (Kit.shot) { shift += 26 * 60000; tick(); sync(); publish(); }
+})();
+</script>
+</body>
+</html>

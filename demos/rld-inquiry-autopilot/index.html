@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RLD Resort Inquiry Autopilot · n8n — Interactive demo · Kyle Bonachita</title>
+<meta name="description" content="An n8n workflow for RLD Resort's reservation inquiries: the website form, an AI Agent that sorts each inquiry, a Notion lead, a Trello card, a Gmail reply, Slack alerts with approval, and a daily follow-up check.">
+<link rel="icon" href="../../assets/favicon.svg">
+<link rel="stylesheet" href="../shared/kit.css">
+<link rel="stylesheet" href="../shared/stack.css">
+<style>
+  /* RLD Resort website (matches the live site's colours and type) */
+  .rld { min-height: 100%; font-family: "Figtree Variable", "Figtree", system-ui, sans-serif; color: #14303a; background: #fff7e8; }
+  .rld-nav { display: flex; align-items: center; gap: 22px; padding: 14px 26px; background: #0a3d5e; color: #fff7e8; }
+  .rld-nav b { font: 800 19px "Bricolage Grotesque Variable", "Trebuchet MS", sans-serif; letter-spacing: .01em; }
+  .rld-nav b span { color: #ffc93c; }
+  .rld-nav nav { display: flex; gap: 18px; margin-left: auto; font-size: 14px; }
+  .rld-nav nav span:last-child { padding: 6px 14px; font-weight: 700; color: #14303a; background: #ffc93c; border-radius: 999px; }
+  .rld-wrap { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 28px; max-width: 1080px; margin: 0 auto; padding: 30px 26px 50px; }
+  .rld-copy h2 { margin: 0 0 10px; font: 800 34px/1.08 "Bricolage Grotesque Variable", "Trebuchet MS", sans-serif; color: #0a3d5e; }
+  .rld-copy p { margin: 0 0 14px; font-size: 15px; line-height: 1.6; color: #3c5560; }
+  .rld-copy ul { margin: 0 0 18px; padding: 0; list-style: none; }
+  .rld-copy li { display: flex; gap: 10px; padding: 8px 0; font-size: 14.5px; border-bottom: 1px dashed #ecd6ae; }
+  .rld-copy li b { min-width: 98px; color: #a94a29; }
+  .rld-samples { padding: 14px 16px; background: #f8eedb; border: 1px solid #ecd6ae; border-radius: 14px; }
+  .rld-samples p { margin: 0 0 10px; font-size: 13px; font-weight: 600; color: #7d3218; }
+  .rld-samples div { display: flex; flex-wrap: wrap; gap: 8px; }
+  .rld-samples button { padding: 7px 12px; font-size: 13px; font-weight: 600; color: #0a3d5e; background: #fff; border: 1px solid #c99d62; border-radius: 999px; }
+  .rld-samples button:hover { background: #fff3d4; }
+  .rld-form { padding: 22px 22px 18px; background: #fff; border-radius: 20px; box-shadow: 0 14px 34px rgba(10, 61, 94, .14); }
+  .rld-form .head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+  .rld-form h3 { margin: 0; font: 800 22px "Bricolage Grotesque Variable", "Trebuchet MS", sans-serif; color: #0a3d5e; }
+  .rld-form .head p { margin: 0; font-size: 12.5px; font-weight: 600; color: #23774a; }
+  .rld-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .rld-field { display: grid; gap: 5px; font-size: 13px; font-weight: 600; color: #3c5560; }
+  .rld-field.full { grid-column: 1 / -1; }
+  .rld-field small { font-weight: 400; color: #7a8b91; }
+  .rld-field input, .rld-field select, .rld-field textarea { width: 100%; min-height: 42px; padding: 9px 12px; font-size: 14.5px; font-weight: 400; color: #14303a; background: #fffdf8; border: 1.5px solid #ecd6ae; border-radius: 12px; }
+  .rld-field textarea { resize: vertical; }
+  .rld-field input:focus, .rld-field select:focus, .rld-field textarea:focus { outline: 0; border-color: #1d86c4; box-shadow: 0 0 0 3px rgba(29, 134, 196, .18); }
+  .rld-field.bad input, .rld-field.bad select { border-color: #a94a29; }
+  .rld-field em { min-height: 14px; font-size: 12px; font-style: normal; font-weight: 500; color: #a94a29; }
+  .rld-send { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 12px; padding: 0; border: 0; }
+  .rld-send legend { width: 100%; margin-bottom: 6px; font-size: 13px; font-weight: 600; color: #3c5560; }
+  .rld-send label { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; font-size: 13.5px; border: 1.5px solid #ecd6ae; border-radius: 999px; cursor: pointer; }
+  .rld-send label:has(input:checked) { color: #0a3d5e; background: #fff3d4; border-color: #f5a623; }
+  .rld-btn { width: 100%; height: 48px; font: 800 16px "Bricolage Grotesque Variable", "Trebuchet MS", sans-serif; color: #14303a; background: #ffc93c; border: 0; border-radius: 999px; }
+  .rld-btn:hover:not(:disabled) { background: #ffd65f; }
+  .rld-btn:disabled { opacity: .6; }
+  .rld-status { min-height: 18px; margin: 10px 0 0; font-size: 13px; font-weight: 600; color: #23774a; text-align: center; }
+  .rld-note { margin: 6px 0 0; font-size: 12px; color: #7a8b91; text-align: center; }
+  @media (max-width: 760px) { .rld-wrap { grid-template-columns: 1fr; padding: 20px 14px 40px; } .rld-grid { grid-template-columns: 1fr; } .rld-nav nav span:not(:last-child) { display: none; } .rld-copy h2 { font-size: 27px; } }
+</style>
+</head>
+<body class="st" data-demo="rld-inquiry-autopilot" data-app="RLD Resort Inquiry Autopilot"
+  data-about="An n8n workflow I designed for RLD Resort's real reservation form. The visit types, rooms, contact channels and policies are the resort's own; the AI is only allowed to use those facts and never quotes prices, because the resort sends quotations directly."
+  data-sample="Guests and their messages are fictional, and the AI step is simulated with rules in your browser (the real workflow uses n8n's AI Agent node with a chat model). Nothing is sent to the resort or to any guest.">
+<script src="../shared/kit.js"></script>
+<script src="../shared/stack.js"></script>
+<script>
+(() => {
+  const { esc, toast } = Kit;
+  const S = Stack;
+  const now0 = new Date(); now0.setSeconds(0, 0);
+  let clockDays = 0;
+  const now = () => { const d = new Date(now0); d.setDate(d.getDate() + clockDays); return d; };
+  const dayAt = (offset, h = 10, m = 0) => { const d = new Date(now0); d.setDate(d.getDate() + offset); d.setHours(h, m, 0, 0); return d; };
+  const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const nice = (d) => d.toLocaleDateString("en-PH", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+  const short = (d) => d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  const hm = (d) => d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  const stamp = (d) => `${short(d)}, ${hm(d)}`;
+  const daysBetween = (a, b) => Math.round((new Date(iso(b)) - new Date(iso(a))) / 86400000);
+  const RESORT = { email: "rldresort2024@gmail.com", whatsapp: "+63 975 376 9041", messenger: "m.me/rld.resorts.siq", site: "rldresort.siquijor.workers.dev" };
+
+  // ================= Seed data (fictional guests) =================
+  let seq = 7;
+  const VISIT_COLORS = { "Overnight stay": "blue", "Pool day": "green", "Private event": "purple", "Pickleball court": "orange", "Not sure yet": "gray" };
+  const STATUS = { New: "gray", Replied: "blue", "Needs approval": "yellow", "Quotation sent": "orange", Booked: "green", Lost: "red" };
+  const leads = [
+    { id: "L1", emoji: "🛏️", guest: "Maria Santos", visit: "Overnight stay", date: dayAt(9), guests: 2, status: "Booked", channel: "Email", priority: "Normal", room: "Deluxe room", mobile: "+63 917 555 0142", email: "maria.santos@example.com", received: dayAt(-6, 19, 12), last: dayAt(-4, 9, 30), followups: 0, summary: "Couple, two nights, asked about the pool hours." },
+    { id: "L2", emoji: "🏊", guest: "John Paul Reyes", visit: "Pool day", date: dayAt(5), guests: 12, status: "Quotation sent", channel: "Messenger", priority: "Normal", room: "—", mobile: "+63 926 555 0187", email: "", received: dayAt(-3, 14, 5), last: dayAt(-2, 10, 15), followups: 0, summary: "Barkada pool day for 12, asked about silog meals." },
+    { id: "L3", emoji: "🎉", guest: "Andrea Lim", visit: "Private event", date: dayAt(20), guests: 35, status: "Replied", channel: "Email", priority: "Hot", room: "Event setup", mobile: "+63 905 555 0119", email: "andrea.lim@example.com", received: dayAt(-4, 21, 40), last: dayAt(-3, 8, 5), followups: 0, summary: "18th birthday for about 35 guests, wants the pool area." },
+    { id: "L4", emoji: "🏓", guest: "Mark Villanueva", visit: "Pickleball court", date: dayAt(3), guests: 4, status: "Replied", channel: "WhatsApp", priority: "Normal", room: "Court booking", mobile: "+63 977 555 0163", email: "mark.v@example.com", received: dayAt(-1, 17, 22), last: dayAt(-1, 17, 23), followups: 0, summary: "Four players, asked for a morning slot." },
+    { id: "L5", emoji: "🛏️", guest: "Bea Torres", visit: "Overnight stay", date: dayAt(-2), guests: 5, status: "Lost", channel: "Email", priority: "Normal", room: "Family room", mobile: "+63 918 555 0108", email: "bea.torres@example.com", received: dayAt(-12, 11, 2), last: dayAt(-8, 9, 0), followups: 2, summary: "Family of five; no reply after two follow-ups." },
+    { id: "L6", emoji: "❔", guest: "Carlo Mendoza", visit: "Not sure yet", date: dayAt(14), guests: 8, status: "Replied", channel: "Email", priority: "Normal", room: "Family room", mobile: "+63 939 555 0154", email: "carlo.mendoza@example.com", received: dayAt(-6, 9, 48), last: dayAt(-4, 9, 0), followups: 1, summary: "Group of eight deciding between a pool day and an overnight stay." },
+  ];
+  const cardFor = (l) => ({ id: `C${l.id}`, lead: l.id, list: { Booked: "booked", "Quotation sent": "quoted", Lost: "closed" }[l.status] || "new", title: `${l.guest} · ${l.visit} · ${short(l.date)}`, labels: [{ color: { "Overnight stay": "blue", "Pool day": "green", "Private event": "purple", "Pickleball court": "orange", "Not sure yet": "sky" }[l.visit], text: l.visit }, ...(l.priority === "Hot" ? [{ color: "red", text: "Hot" }] : [])], due: short(l.date), dueState: l.status === "Booked" ? "done" : daysBetween(now(), l.date) <= 3 ? "soon" : "", members: l.status === "Booked" ? ["Front Desk"] : undefined, checklist: [{ t: "Confirm availability", done: l.status !== "New" }, { t: "Send quotation", done: ["Quotation sent", "Booked"].includes(l.status) }, { t: "Collect requirements", done: l.status === "Booked" }, { t: "Confirm booking", done: l.status === "Booked" }], desc: `${l.guests} guest${l.guests === 1 ? "" : "s"} · ${l.channel}\n${l.summary}` });
+
+  // ================= Apps =================
+  const notionModel = {
+    ws: "RLD Resort", wsInitial: "R", current: "leads",
+    sidebar: [{ group: "Teamspace" }, { id: "leads", emoji: "📬", label: "Inquiries" }, { id: "facts", emoji: "🏝️", label: "Rooms & FAQ (AI facts)" }, { id: "templates", emoji: "✉️", label: "Reply guidelines" }],
+    pages: {
+      leads: {
+        type: "db", emoji: "📬", title: "Inquiries", desc: "Every reservation inquiry, logged by the n8n workflow. The front desk updates the status.",
+        props: [{ key: "guest", name: "Guest", type: "title" }, { key: "status", name: "Status", type: "status", options: STATUS, editable: true }, { key: "visit", name: "Visit type", type: "select", options: VISIT_COLORS }, { key: "dateLabel", name: "Preferred date", type: "date" }, { key: "guests", name: "Guests", type: "number" }, { key: "priority", name: "Priority", type: "select", options: { Hot: "red", Normal: "default" } }, { key: "room", name: "Suggested setup", type: "text" }, { key: "channel", name: "Channel", type: "select", options: { Email: "blue", Messenger: "purple", WhatsApp: "green" } }, { key: "receivedLabel", name: "Received", type: "date" }, { key: "followups", name: "Follow-ups", type: "number" }],
+        views: [{ id: "all", type: "table", name: "All inquiries", sort: (a, b) => b.received - a.received }, { id: "board", type: "board", name: "By status", group: "status", show: ["visit", "dateLabel", "guests"] }],
+        rows: [],
+        rowPage: (r) => `<div class="callout">${S.icon("sun")}<div><b>AI summary</b><br>${esc(r.summary)}</div></div><h3>Contact</h3><p>📱 ${esc(r.mobile)}${r.email ? `<br>✉️ ${esc(r.email)}` : ""}</p>${r.notes ? `<h3>Guest's message</h3><div class="quote">${esc(r.notes)}</div>` : ""}<h3>Timeline</h3><ul>${(r.timeline || [`${stamp(r.received)} · Inquiry received`]).map((t) => `<li>${esc(t)}</li>`).join("")}</ul>`,
+      },
+      facts: { type: "page", emoji: "🏝️", title: "Rooms & FAQ (AI facts)", blocks: `<div class="callout">${S.icon("sun")}<div>The AI Agent may only use the facts on this page. It never quotes prices: room rates are being finalised, so the resort sends a direct quotation.</div></div><h3>Location</h3><p>Garden-side, Polangyuta, Siquijor.</p><h3>Rooms</h3><ul><li><b>Deluxe rooms</b>: air-conditioned, for two, with a private bathroom.</li><li><b>Family Room 1 &amp; Loft Type</b>: multiple beds for group stays.</li></ul><h3>Visits</h3><ul><li>Pool days</li><li>Overnight stays</li><li>Private events: birthdays, anniversaries, reunions and group trips</li><li>RLD's own pickleball court, in front of the rooms</li></ul><h3>Good to know</h3><ul><li>A selection of silog meals is available; ask for the latest menu.</li><li>A booking is confirmed after the resort replies with the requirements. No payment is needed to inquire.</li><li>Contact: Messenger (${RESORT.messenger}), WhatsApp (${RESORT.whatsapp}) or ${RESORT.email}.</li></ul>` },
+      templates: { type: "page", emoji: "✉️", title: "Reply guidelines", blocks: '<p>Rules the workflow follows when it writes to a guest:</p><ul><li>Thank the guest by first name and repeat their details so they can correct mistakes.</li><li>Never promise availability or a price. Say the team will confirm and send a quotation.</li><li>Events, groups of 20 or more, and messages with special requests are drafted for a person to approve in Slack before sending.</li><li>Sign off as the RLD Resort team, with Messenger and WhatsApp for quick questions.</li><li>Follow up at most twice, two days apart.</li></ul>' },
+    },
+  };
+  const trelloModel = {
+    name: "RLD Reservations", bg: "linear-gradient(135deg, #0d5a8c 0%, #1d86c4 55%, #23774a 100%)",
+    members: [{ name: "Front Desk", color: "#1f845a" }, { name: "Kyle Bonachita", color: "#5e4db2" }],
+    lists: [{ id: "new", name: "New inquiries" }, { id: "quoted", name: "Quotation sent" }, { id: "booked", name: "Booked" }, { id: "closed", name: "Closed" }],
+    cards: [],
+    onMove: (c, list) => { const l = leads.find((x) => x.id === c.lead); if (!l) return; const st = { new: l.status === "New" ? "New" : "Replied", quoted: "Quotation sent", booked: "Booked", closed: "Lost" }[list]; if (st && st !== l.status) { l.status = st; syncNotion(); D.render("notion"); toast(`${l.guest}: status set to ${st} (Trello → Notion sync)`, "info", 2200); } },
+  };
+  const gmailModel = { me: { name: "RLD Resort", email: RESORT.email, color: "#0d5a8c" }, folders: ["Inbox", "Sent", "Drafts"], messages: [
+    { id: "g1", folder: "Inbox", from: "Andrea Lim", fromEmail: "andrea.lim@example.com", subject: "Re: Your inquiry for a private event", snippet: "Thank you! Can we also bring our own sound system?", time: short(dayAt(-3)), ts: +dayAt(-3, 11), unread: false, color: "#a94a29", html: "<p>Thank you! Can we also bring our own sound system and a small lechon?</p><p>Andrea</p>" },
+    { id: "g2", folder: "Sent", to: "maria.santos@example.com", toName: "Maria Santos", subject: "Your RLD Resort inquiry: Overnight stay", snippet: "Hi Maria, thank you for reaching out to RLD Resort…", time: short(dayAt(-6)), ts: +dayAt(-6, 19, 13), html: "<p>Hi Maria,</p><p>Thank you for reaching out to RLD Resort…</p>" },
+  ] };
+  const slackModel = { ws: "RLD Resort", active: "reservations", channels: ["reservations", "front-desk", "general"], topics: { reservations: "New inquiries and approvals from n8n" }, msgs: { reservations: [], "front-desk": [{ name: "Front Desk", color: "#1f845a", time: "8:02 AM", html: "<p>Morning! Pool is cleaned and the pickleball nets are up. 🌞</p>" }], general: [] }, unread: {}, onRender: (el) => el.querySelectorAll("[data-approve]").forEach((b) => b.addEventListener("click", () => approve(b.dataset.approve))) };
+
+  function syncNotion() { notionModel.pages.leads.rows = leads.map((l) => ({ ...l, dateLabel: short(l.date), receivedLabel: stamp(l.received) })); notionModel.pages.leads.rows.forEach((r) => { const l = leads.find((x) => x.id === r.id); if (l._new) { r._new = true; delete l._new; } }); }
+  notionModel.onEdit = (page, row, key, value) => { const l = leads.find((x) => x.id === row.id); if (l) { l[key] = value; const c = trelloModel.cards.find((x) => x.lead === l.id); if (c) { c.list = { "Quotation sent": "quoted", Booked: "booked", Lost: "closed" }[value] || "new"; D.render("trello"); } toast(`${l.guest}: status set to ${value}`, "info", 1800); } };
+  leads.forEach((l) => trelloModel.cards.push(cardFor(l)));
+  syncNotion();
+
+  // ================= Workflows =================
+  const NODES_A = [
+    { id: "hook", kind: "trigger", icon: "webhook", name: "Website inquiry", sub: "POST /rld-inquiry", x: 0, y: 130, params: [["HTTP Method", "POST"], ["Path", "rld-inquiry"], ["Respond", "Immediately"]] },
+    { id: "clean", icon: "code", name: "Clean up data", sub: "Code", x: 170, y: 130, params: [["Language", "JavaScript"], ["Does", "Trims names, formats the mobile number to +63, parses the date, flags dates in the past"]] },
+    { id: "agent", kind: "agent", icon: "agent", name: "AI Agent", sub: "Tools Agent", x: 340, y: 130, w: 220, params: [["Prompt", "Classify the inquiry, extract the occasion, suggest a room or setup from the Rooms & FAQ facts, summarise it and draft a reply. Never quote prices."], ["Output", "{{ structured JSON }}"]] },
+    { id: "model", kind: "sub", icon: "model", name: "Google Gemini Chat Model", x: 353, y: 290, params: [["Model", "gemini-2.5-flash"], ["Temperature", "0.2"]] },
+    { id: "facts", kind: "sub", icon: "notion", name: "Rooms & FAQ", x: 452, y: 290, params: [["Tool", "Notion: get page"], ["Page", "Rooms & FAQ (AI facts)"]] },
+    { id: "isReal", icon: "if", name: "Real inquiry?", sub: "If", x: 640, y: 130, params: [["Condition", "{{ $json.output.is_inquiry }} is true"]] },
+    { id: "notion", icon: "notion", name: "Create lead", sub: "Notion · create page", x: 810, y: 0, params: [["Database", "Inquiries"], ["Status", "New"], ["Properties", "Guest, Visit type, Preferred date, Guests, Priority, Suggested setup, Channel"]] },
+    { id: "trello", icon: "trello", name: "Create card", sub: "Trello · create card", x: 980, y: 0, params: [["Board", "RLD Reservations"], ["List", "New inquiries"], ["Checklist", "Confirm availability, Send quotation, Collect requirements, Confirm booking"]] },
+    { id: "needsOk", icon: "if", name: "Needs approval?", sub: "If", x: 810, y: 170, params: [["Condition", "{{ $json.output.needs_approval }} is true"], ["True when", "Private events, 20+ guests, special requests"]] },
+    { id: "approve", icon: "slack", name: "Ask for approval", sub: "Slack · send and wait", x: 980, y: 170, params: [["Channel", "#reservations"], ["Operation", "Send message and wait for response"], ["Response", "Approve / Edit in Gmail"]] },
+    { id: "reply", icon: "gmail", name: "Reply to guest", sub: "Gmail · send", x: 1150, y: 170, params: [["To", "{{ $json.email }}"], ["Subject", "Your RLD Resort inquiry: {{ visit }}"], ["Message", "{{ $json.output.reply }}"]] },
+    { id: "notify", icon: "slack", name: "Tell the team", sub: "Slack · send message", x: 1320, y: 170, params: [["Channel", "#reservations"], ["Message", "New inquiry summary with Notion and Trello links"]] },
+    { id: "spam", icon: "set", name: "Ignore", sub: "No reply", x: 810, y: 330, params: [["Action", "Logged as spam in the execution only. No reply, no lead."]] },
+  ];
+  const EDGES_A = [
+    { from: "hook", to: "clean" }, { from: "clean", to: "agent" }, { from: "agent", to: "model", ai: true, slot: 0.25, sublabel: "Chat Model" }, { from: "agent", to: "facts", ai: true, slot: 0.7, sublabel: "Tool" },
+    { from: "agent", to: "isReal" }, { from: "isReal", to: "notion", out: 0, outs: 2, label: "true" }, { from: "isReal", to: "needsOk", out: 0, outs: 2 }, { from: "isReal", to: "spam", out: 1, outs: 2, label: "false" },
+    { from: "notion", to: "trello" }, { from: "needsOk", to: "approve", out: 0, outs: 2, label: "true" }, { from: "needsOk", to: "reply", out: 1, outs: 2, label: "false" }, { from: "approve", to: "reply" }, { from: "reply", to: "notify" },
+  ];
+  const NODES_B = [
+    { id: "cron", kind: "trigger", icon: "clock", name: "Every day at 9:00", sub: "Schedule Trigger", x: 0, y: 80, params: [["Rule", "Every day at 09:00 (Asia/Manila)"]] },
+    { id: "query", icon: "notion", name: "Waiting 2+ days", sub: "Notion · get many", x: 170, y: 80, params: [["Database", "Inquiries"], ["Filter", "Status = Replied AND last contact ≥ 2 days ago AND follow-ups < 2"]] },
+    { id: "any", icon: "if", name: "Anyone to chase?", sub: "If", x: 340, y: 80, params: [["Condition", "{{ $items().length }} > 0"]] },
+    { id: "follow", icon: "gmail", name: "Follow-up email", sub: "Gmail · send", x: 510, y: 0, params: [["To", "{{ $json.email }}"], ["Message", "Friendly check-in: still planning? Happy to hold the date and send a quotation."]] },
+    { id: "update", icon: "notion", name: "Count follow-up", sub: "Notion · update page", x: 680, y: 0, params: [["Follow-ups", "{{ $json.followups + 1 }}"], ["Last contact", "{{ $now }}"]] },
+    { id: "sum", icon: "slack", name: "Daily summary", sub: "Slack · send message", x: 850, y: 80, params: [["Channel", "#reservations"], ["Message", "Follow-ups sent today and inquiries that need a call"]] },
+  ];
+  const EDGES_B = [{ from: "cron", to: "query" }, { from: "query", to: "any" }, { from: "any", to: "follow", out: 0, outs: 2, label: "true" }, { from: "any", to: "sum", out: 1, outs: 2, label: "false" }, { from: "follow", to: "update" }, { from: "update", to: "sum" }];
+
+  const SAMPLES = [
+    { label: "Couple, overnight stay", name: "Paolo Garcia", date: 12, email: "paolo.garcia@example.com", phone: "0917 555 0131", visit: "Overnight stay", guests: 2, channel: "email", message: "Anniversary trip, arriving by the afternoon fast craft." },
+    { label: "Birthday for 40", name: "Nicole Ramos", date: 26, email: "nicole.ramos@example.com", phone: "0926 555 0177", visit: "Private event", guests: 40, channel: "messenger", message: "Debut for my sister, around 40 guests. Can we use the pool area and order silog meals for everyone?" },
+    { label: "Pool day, family of 6", name: "Jerome Bautista", date: 4, email: "", phone: "0905 555 0123", visit: "Pool day", guests: 6, channel: "whatsapp", message: "Family pool day with two kids." },
+    { label: "Not sure yet", name: "Camille Navarro", date: 18, email: "camille.n@example.com", phone: "0918 555 0199", visit: "Not sure yet", guests: 9, channel: "email", message: "We are 9 friends, maybe stay one night and play pickleball in the morning?" },
+    { label: "Spam message", name: "SEO Expert", date: 30, email: "growth@seo-rank-fast.example", phone: "0999 555 0000", visit: "Not sure yet", guests: 1, channel: "email", message: "Boost your hotel ranking! Cheap backlinks and guest posts. Visit http://seo-rank-fast.example now." },
+  ];
+
+  // ================= Page =================
+  const harness = S.bar({ title: "RLD Resort Inquiry Autopilot", sub: "n8n · Notion · Trello · Gmail · Slack", steps: ["Guest inquires", "Clean & read", "AI sorts it", "Log it", "Reply & alert", "Follow up"], controls: '<label class="st-toggle"><input type="checkbox" id="follow" checked> Follow along</label><button class="st-hb" type="button" id="how">How it works</button><button class="st-hb" type="button" id="ff">Skip 2 days: run follow-up check</button><span class="st-clock" id="clock"></span>' });
+  const D = S.desk({
+    left: { label: "Website and automation", tabs: [
+      { id: "site", icon: "sun", title: "RLD Resort · Reservation", url: `https://${RESORT.site}/#inquire`, render: renderSite },
+      { id: "flowA", icon: "n8n", title: "Inquiry Autopilot · n8n", url: "https://rld-resort.app.n8n.cloud/workflow/inquiry-autopilot" },
+      { id: "flowB", icon: "n8n", title: "Daily follow-up · n8n", url: "https://rld-resort.app.n8n.cloud/workflow/daily-follow-up" },
+    ] },
+    right: { label: "Apps updated by the workflow", tabs: [
+      { id: "notion", icon: "notion", title: "Inquiries · Notion", url: "https://www.notion.so/rld-resort/Inquiries", render: (el) => S.notion(el, notionModel) },
+      { id: "trello", icon: "trello", title: "RLD Reservations · Trello", url: "https://trello.com/b/rld-reservations", render: (el) => S.trello(el, trelloModel) },
+      { id: "gmail", icon: "gmail", title: "Gmail · RLD Resort", url: "https://mail.google.com/mail/u/0/#inbox", render: (el) => S.gmail(el, gmailModel) },
+      { id: "slack", icon: "slack", title: "#reservations · Slack", url: "https://rld-resort.slack.com/archives/reservations", render: (el) => S.slack(el, slackModel) },
+    ] },
+  });
+  const flowA = S.n8n(D.el("flowA"), { project: "RLD Resort", name: "Inquiry Autopilot", nodes: NODES_A, edges: EDGES_A, runLabel: "Send a sample inquiry", onRun: () => sendSample(SAMPLES[0]) });
+  const flowB = S.n8n(D.el("flowB"), { project: "RLD Resort", name: "Daily follow-up check", nodes: NODES_B, edges: EDGES_B, runLabel: "Test workflow", onRun: () => runFollowups() });
+  D.show("site", true); D.show("notion", true);
+  const clockEl = document.getElementById("clock");
+  const tick = () => { clockEl.textContent = `${now().toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })} · ${hm(new Date())}`; };
+  tick(); setInterval(tick, 30000);
+  document.getElementById("follow").addEventListener("change", (e) => { D.follow = e.target.checked; });
+
+  // ================= Website form =================
+  function renderSite(el) {
+    el.innerHTML = `<div class="rld"><div class="rld-nav"><b>RLD <span>Resort</span></b><nav><span>Stay</span><span>Events</span><span>Island guide</span><span>Check availability</span></nav></div>
+      <div class="rld-wrap"><div class="rld-copy"><h2>Send your dates. We'll handle the rest.</h2><p>This is RLD Resort's reservation form. In this demo it posts to the n8n workflow, so you can watch what happens to an inquiry after the guest presses send.</p>
+      <ul><li><b>Stay</b>Air-conditioned deluxe and family rooms</li><li><b>Swim</b>Pool days in Polangyuta, Siquijor</li><li><b>Celebrate</b>Birthdays, reunions and group trips</li><li><b>Play</b>RLD's own pickleball court</li></ul>
+      <div class="rld-samples"><p>Fill the form with a sample guest:</p><div>${SAMPLES.map((s, i) => `<button type="button" data-s="${i}">${esc(s.label)}</button>`).join("")}</div></div></div>
+      <form class="rld-form" novalidate><div class="head"><h3>Reservation inquiry</h3><p>✓ No payment required</p></div><div class="rld-grid">
+        <label class="rld-field"><span>Full name</span><input name="name" autocomplete="off"><em></em></label>
+        <label class="rld-field"><span>Preferred date</span><input name="date" type="date" min="${iso(now())}"><em></em></label>
+        <label class="rld-field"><span>Email address <small>(optional)</small></span><input name="email" type="email" autocomplete="off"><em></em></label>
+        <label class="rld-field"><span>Mobile number</span><input name="phone" type="tel" autocomplete="off"><em></em></label>
+        <label class="rld-field"><span>Type of visit</span><select name="visit"><option value="">Choose one</option><option>Pool day</option><option>Overnight stay</option><option>Private event</option><option>Pickleball court</option><option>Not sure yet</option></select><em></em></label>
+        <label class="rld-field"><span>Number of guests</span><input name="guests" type="number" min="1" max="300"><em></em></label>
+        <label class="rld-field full"><span>Anything else we should know?</span><textarea name="message" rows="3"></textarea></label></div>
+        <fieldset class="rld-send"><legend>Send inquiry through</legend><label><input type="radio" name="channel" value="messenger" checked> Messenger</label><label><input type="radio" name="channel" value="whatsapp"> WhatsApp</label><label><input type="radio" name="channel" value="email"> Email</label></fieldset>
+        <button class="rld-btn" type="submit">Send inquiry</button><p class="rld-status" role="status"></p><p class="rld-note">Your details are used only to respond to this reservation inquiry.</p></form></div></div>`;
+    const form = el.querySelector("form");
+    el.querySelectorAll("[data-s]").forEach((b) => b.addEventListener("click", () => fill(form, SAMPLES[Number(b.dataset.s)])));
+    form.addEventListener("input", (e) => { const f = e.target.closest(".rld-field"); if (f) { f.classList.remove("bad"); const em = f.querySelector("em"); if (em) em.textContent = ""; } });
+    form.addEventListener("submit", (e) => { e.preventDefault(); submit(form); });
+  }
+  function fill(form, s) {
+    const d = dayAt(s.date);
+    form.name.value = s.name; form.date.value = iso(d); form.email.value = s.email; form.phone.value = s.phone; form.visit.value = s.visit; form.guests.value = s.guests; form.message.value = s.message;
+    form.querySelector(`[name="channel"][value="${s.channel}"]`).checked = true;
+    form.querySelectorAll(".rld-field").forEach((f) => { f.classList.remove("bad"); const em = f.querySelector("em"); if (em) em.textContent = ""; });
+  }
+  function submit(form) {
+    if (busy) { toast("The workflow is still running. Give it a moment.", "info", 2000); return; }
+    const bad = [];
+    const fail = (input, text) => { const f = input.closest(".rld-field"); f.classList.add("bad"); f.querySelector("em").textContent = text; bad.push(input); };
+    if (!form.name.value.trim()) fail(form.name, "Enter your name.");
+    if (!form.date.value) fail(form.date, "Choose your preferred date.");
+    else if (form.date.value < iso(now())) fail(form.date, "Pick a date from today onward.");
+    if (form.email.value && !form.email.checkValidity()) fail(form.email, "Check the email format.");
+    if (!/^\+?[\d\s()-]{7,}$/.test(form.phone.value.trim())) fail(form.phone, "Enter a mobile number, e.g. 0917 123 4567.");
+    if (!form.visit.value) fail(form.visit, "Choose the type of visit.");
+    if (!(Number(form.guests.value) >= 1)) fail(form.guests, "Enter how many guests are coming.");
+    if (bad.length) { bad[0].focus(); return; }
+    const data = { name: form.name.value.trim(), date: form.date.value, email: form.email.value.trim(), mobile: form.phone.value.trim(), visit: form.visit.value, guests: Number(form.guests.value), notes: form.message.value.trim(), channel: form.querySelector('[name="channel"]:checked').value };
+    form.querySelector(".rld-status").textContent = "Sent! RLD Resort will reply to confirm availability.";
+    form.reset();
+    runInquiry(data);
+  }
+  function sendSample(s) {
+    if (busy) return;
+    const d = dayAt(s.date);
+    runInquiry({ name: s.name, date: iso(d), email: s.email, mobile: s.phone, visit: s.visit, guests: s.guests, notes: s.message, channel: s.channel });
+  }
+
+  // ================= The logic each node runs =================
+  function cleanUp(b) {
+    const digits = b.mobile.replace(/\D/g, "");
+    const mobile = digits.startsWith("63") ? `+${digits.slice(0, 2)} ${digits.slice(2, 5)} ${digits.slice(5, 8)} ${digits.slice(8)}` : digits.startsWith("0") ? `+63 ${digits.slice(1, 4)} ${digits.slice(4, 7)} ${digits.slice(7)}` : b.mobile;
+    const name = b.name.replace(/\s+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+    const date = new Date(`${b.date}T00:00:00`);
+    return { name, first_name: name.split(" ")[0], email: b.email.toLowerCase(), mobile, visit_type: b.visit, preferred_date: b.date, preferred_date_label: nice(date), days_until: daysBetween(now(), date), guests: b.guests, channel: { messenger: "Messenger", whatsapp: "WhatsApp", email: "Email" }[b.channel], notes: b.notes, received_at: now().toISOString() };
+  }
+  // Simulated AI Agent: the same decisions the prompt asks the model for, done with rules so the demo runs offline.
+  function classify(c) {
+    const text = `${c.notes} ${c.name}`.toLowerCase();
+    const spam = /(backlink|seo|guest post|crypto|ranking|casino|loan|https?:\/\/|www\.)/.test(text);
+    if (spam) return { is_inquiry: false, reason: "Marketing message with links, not a reservation", confidence: 0.97 };
+    let visit = c.visit_type;
+    if (visit === "Not sure yet") visit = /(birthday|debut|wedding|reunion|anniversary|party|christening)/.test(text) ? "Private event" : /(night|overnight|stay|room|sleep)/.test(text) ? "Overnight stay" : /(pickleball|court|paddle)/.test(text) ? "Pickleball court" : /(swim|pool)/.test(text) ? "Pool day" : "Not sure yet";
+    const occasion = (text.match(/(debut|birthday|anniversary|reunion|wedding|christening|team building)/) || [])[1] || "";
+    const special = /(sound system|lechon|cake|decor|catering|meals|silog|kids|wheelchair|pets?|late check|early check)/.test(text);
+    const room = visit === "Overnight stay" || (c.visit_type === "Not sure yet" && /stay|night/.test(text)) ? (c.guests <= 2 ? "Deluxe room" : c.guests <= 6 ? "Family room" : "Family rooms + Loft") : visit === "Private event" ? "Event setup" : visit === "Pickleball court" ? "Court booking" : visit === "Pool day" ? "Pool day" : "To confirm";
+    const hot = visit === "Private event" || c.guests >= 20 || c.days_until <= 3;
+    const needsApproval = visit === "Private event" || c.guests >= 20 || special;
+    const bits = [c.guests === 1 ? "1 guest" : `${c.guests} guests`, visit.toLowerCase(), `on ${c.preferred_date_label}`];
+    const summary = `${occasion ? `${occasion[0].toUpperCase()}${occasion.slice(1)}: ` : ""}${bits.join(", ")}${c.notes ? `. Notes: "${c.notes.slice(0, 90)}${c.notes.length > 90 ? "…" : ""}"` : ""}`;
+    const line = { "Overnight stay": `We'll check our ${room === "Deluxe room" ? "deluxe rooms" : "family rooms"} for ${c.preferred_date_label} and send you a direct quotation.`, "Private event": `We'd love to host your ${occasion || "event"}. We'll check the date and propose a setup for about ${c.guests} guests, together with a quotation.`, "Pool day": `We'll confirm the pool for ${c.preferred_date_label} and send you the details for ${c.guests} guests.`, "Pickleball court": `We'll check the court schedule for ${c.preferred_date_label} and confirm a slot.`, "Not sure yet": "We'll suggest the best option for your group and send a quotation." }[visit];
+    const reply = `Hi ${c.first_name},\n\nThank you for your inquiry with RLD Resort! Here's what we received:\n• ${visit} on ${c.preferred_date_label}\n• ${c.guests} guest${c.guests === 1 ? "" : "s"}\n\n${line}${special ? " We've noted your requests and will answer each one." : ""}\n\nA booking is confirmed once we reply with the requirements. For quick questions, message us on Messenger (${RESORT.messenger}) or WhatsApp (${RESORT.whatsapp}).\n\nSee you in Polangyuta!\nThe RLD Resort team`;
+    return { is_inquiry: true, visit_type: visit, occasion, priority: hot ? "Hot" : "Normal", suggested_setup: room, special_requests: special, needs_approval: needsApproval, summary, reply, confidence: 0.91 };
+  }
+
+  // ================= Workflow A: a new inquiry =================
+  let busy = false;
+  let pending = null;
+  const say = (html) => `<p>${html}</p>`;
+  async function runInquiry(body) {
+    busy = true; flowA.busy(true); flowA.reset(); flowA.view("canvas"); harness.step(0);
+    const t0 = performance.now();
+    D.show("flowA");
+    await flowA.step("hook", () => ({ output: [{ headers: { "content-type": "application/json", origin: `https://${RESORT.site}` }, body }] }), 450);
+    flowA.items("hook", "clean", 1); harness.step(1);
+    const c = cleanUp(body);
+    await flowA.step("clean", () => ({ input: [{ body }], output: [c] }), 650);
+    flowA.items("clean", "agent", 1); harness.step(2);
+    flowA.state("model", "run"); flowA.state("facts", "run");
+    const ai = classify(c);
+    await flowA.step("agent", () => ({ input: [c], output: [{ output: ai }] }), 1500);
+    flowA.state("model", "ok"); flowA.state("facts", "ok");
+    flowA.data("model", { input: { messages: ["system: You reply for RLD Resort. Use only the Rooms & FAQ facts. Never quote prices.", `user: ${JSON.stringify(c)}`] }, output: { response: ai } });
+    flowA.items("agent", "isReal", 1);
+    await flowA.step("isReal", () => ({ input: [ai], output: { true: ai.is_inquiry ? 1 : 0, false: ai.is_inquiry ? 0 : 1 } }), 400);
+    if (!ai.is_inquiry) {
+      flowA.items("isReal", "spam", 1); flowA.items("isReal", "notion", 0); flowA.items("isReal", "needsOk", 0);
+      await flowA.step("spam", () => ({ input: [ai], output: [{ ignored: true, reason: ai.reason }] }), 400);
+      ["notion", "trello", "needsOk", "approve", "reply", "notify"].forEach((id) => flowA.state(id, "skip"));
+      finish(t0, `Spam ignored · ${c.name}`, "Success");
+      toast("The AI flagged this as spam: no lead, no reply, nothing for the team to do.", "warn", 3600);
+      return;
+    }
+    flowA.items("isReal", "spam", 0); flowA.items("isReal", "notion", 1); flowA.items("isReal", "needsOk", 1);
+    harness.step(3);
+    const lead = { id: `L${seq += 1}`, emoji: { "Overnight stay": "🛏️", "Pool day": "🏊", "Private event": "🎉", "Pickleball court": "🏓" }[ai.visit_type] || "❔", guest: c.name, visit: ai.visit_type, date: new Date(`${c.preferred_date}T00:00:00`), guests: c.guests, status: "New", channel: c.channel, priority: ai.priority, room: ai.suggested_setup, mobile: c.mobile, email: c.email, received: now(), last: now(), followups: 0, summary: ai.summary, notes: c.notes, timeline: [`${stamp(now())} · Inquiry received from the website (${c.channel})`, `${stamp(now())} · Sorted by the AI Agent: ${ai.visit_type}, ${ai.priority} priority`], _new: true };
+    await flowA.step("notion", () => { leads.unshift(lead); syncNotion(); D.touch("notion"); return { input: [ai], output: [{ id: `page_${lead.id.toLowerCase()}`, url: `https://www.notion.so/rld-resort/${lead.id}`, properties: { Guest: lead.guest, Status: "New", "Visit type": lead.visit, "Preferred date": c.preferred_date, Guests: lead.guests, Priority: lead.priority } }] }; }, 800);
+    flowA.items("notion", "trello", 1);
+    const card = { ...cardFor(lead), _new: true };
+    await flowA.step("trello", () => { trelloModel.cards.unshift(card); D.touch("trello"); return { input: [{ name: card.title }], output: [{ id: card.id, idList: "New inquiries", shortUrl: "https://trello.com/c/rld" + lead.id }] }; }, 800);
+    harness.step(4);
+    await flowA.step("needsOk", () => ({ input: [ai], output: { true: ai.needs_approval ? 1 : 0, false: ai.needs_approval ? 0 : 1 } }), 400);
+    if (ai.needs_approval) {
+      flowA.items("needsOk", "approve", 1); flowA.items("needsOk", "reply", 0);
+      flowA.state("approve", "run");
+      await S.delay(700);
+      flowA.state("approve", "wait");
+      flowA.data("approve", { input: [{ draft: ai.reply }], output: null });
+      lead.status = "Needs approval"; lead.timeline.push(`${stamp(now())} · Reply drafted; waiting for approval in Slack`); syncNotion();
+      slackModel.msgs.reservations.push({ app: true, icon: "n8n", name: "n8n", time: hm(new Date()), _new: true, html: `${say(`<b>Approval needed:</b> ${esc(lead.guest)} · ${esc(lead.visit)} · ${lead.guests} guests · ${esc(short(lead.date))}`)}<div class="sl-att" style="--c:#9f8fef">${say(esc(ai.summary))}<div style="white-space:pre-wrap;font-size:14px;color:#454245">${esc(ai.reply)}</div><div class="sl-btns"><span class="pri" role="button" tabindex="0" data-approve="${lead.id}">Approve &amp; send</span><span>Edit in Gmail</span></div><div class="sl-ctx">Sent by n8n · Inquiry Autopilot · waiting for a response</div></div>` });
+      D.touch("slack");
+      pending = { lead, c, ai, card, t0 };
+      flowA.addExecution({ title: `Waiting for approval · ${lead.guest}`, status: "Waiting", time: stamp(now()), took: "" });
+      flowA.busy(false); busy = false;
+      toast("This one needs a person: press Approve & send in Slack.", "info", 4000);
+      return;
+    }
+    flowA.items("needsOk", "approve", 0); flowA.items("needsOk", "reply", 1);
+    flowA.state("approve", "skip");
+    await sendReply(lead, c, ai);
+    await notifyTeam(lead, c, ai, card);
+    finish(t0, `${lead.guest} · ${lead.visit}`, "Success");
+  }
+  async function approve(id) {
+    if (!pending || pending.lead.id !== id) { toast("This approval was already handled.", "info", 1800); return; }
+    const { lead, c, ai, card, t0 } = pending;
+    pending = null; busy = true; flowA.busy(true);
+    slackModel.msgs.reservations = slackModel.msgs.reservations.map((m) => (m.html.includes(`data-approve="${id}"`) ? { ...m, html: m.html.replace(/<div class="sl-btns">[\s\S]*?<\/div>/, '<div class="sl-ctx">✅ Approved by <b>Front Desk</b> just now</div>') } : m));
+    D.render("slack");
+    D.show("flowA");
+    flowA.state("approve", "ok"); flowA.data("approve", { output: [{ approved: true, approvedBy: "Front Desk" }] });
+    flowA.items("approve", "reply", 1);
+    await sendReply(lead, c, ai);
+    await notifyTeam(lead, c, ai, card);
+    finish(t0, `${lead.guest} · ${lead.visit} (approved)`, "Success");
+  }
+  async function sendReply(lead, c, ai) {
+    await flowA.step("reply", () => {
+      if (c.email) {
+        gmailModel.messages.push({ id: `g${Date.now()}`, folder: "Sent", to: c.email, toName: c.name, subject: `Your RLD Resort inquiry: ${ai.visit_type}`, snippet: ai.reply.slice(0, 80).replace(/\n/g, " "), time: hm(new Date()), ts: Date.now(), _new: true, html: ai.reply.split("\n\n").map((p) => `<p>${esc(p).replace(/\n/g, "<br>")}</p>`).join("") });
+        gmailModel._ui = { folder: "Sent", open: null };
+        D.touch("gmail");
+        lead.status = "Replied"; lead.timeline.push(`${stamp(now())} · Reply emailed to ${c.email}`);
+      } else {
+        lead.status = "New"; lead.timeline.push(`${stamp(now())} · No email given: the team replies on ${c.channel}`);
+      }
+      lead.last = now(); syncNotion(); D.render("notion");
+      return c.email ? { input: [{ to: c.email }], output: [{ id: "18f3c2a9", labelIds: ["SENT"], threadId: "18f3c2a9" }] } : { input: [{ to: "" }], output: [{ skipped: "No email address; Slack asks the team to reply on " + c.channel }] };
+    }, 800);
+    flowA.items("reply", "notify", 1);
+  }
+  async function notifyTeam(lead, c, ai, card) {
+    await flowA.step("notify", () => {
+      slackModel.msgs.reservations.push({ app: true, icon: "n8n", name: "n8n", time: hm(new Date()), _new: true, html: `${say(`${ai.priority === "Hot" ? "🔥 " : ""}<b>New inquiry:</b> ${esc(lead.guest)}`)}<div class="sl-att" style="--c:${ai.priority === "Hot" ? "#e01e5a" : "#2eb67d"}"><div class="sl-fields"><div><b>Visit</b>${esc(lead.visit)}</div><div><b>Date</b>${esc(nice(lead.date))}</div><div><b>Guests</b>${lead.guests}</div><div><b>Suggested setup</b>${esc(lead.room)}</div><div><b>Channel</b>${esc(c.channel)}</div><div><b>Reply</b>${c.email ? "Emailed automatically" : `Please reply on ${esc(c.channel)}: ${esc(c.mobile)}`}</div></div><div class="sl-btns"><span>Open in Notion</span><span>Open Trello card</span></div><div class="sl-ctx">${esc(ai.summary)}</div></div>` });
+      D.touch("slack");
+      return { input: [{ channel: "#reservations" }], output: [{ ok: true, ts: String(Date.now() / 1000) }] };
+    }, 700);
+  }
+  function finish(t0, title, status) {
+    const took = `${((performance.now() - t0) / 1000).toFixed(1)}s`;
+    flowA.addExecution({ title, status, time: stamp(now()), took });
+    harness.step(4);
+    flowA.busy(false); busy = false;
+  }
+
+  // ================= Workflow B: the daily follow-up check =================
+  async function runFollowups() {
+    if (busy) { toast("Wait for the current run to finish.", "info", 1800); return; }
+    busy = true; flowB.busy(true); flowB.reset(); flowB.view("canvas");
+    clockDays += 2; tick();
+    harness.step(5);
+    D.show("flowB");
+    toast(`Skipped ahead to ${now().toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })}, 9:00 AM`, "info", 2600);
+    await flowB.step("cron", () => ({ output: [{ timestamp: now().toISOString(), "Readable date": `${nice(now())} 9:00 AM` }] }), 600);
+    const due = leads.filter((l) => l.status === "Replied" && l.email && daysBetween(l.last, now()) >= 2 && l.followups < 2);
+    flowB.items("cron", "query", 1);
+    await flowB.step("query", () => ({ input: [{ filter: "Status = Replied, last contact ≥ 2 days, follow-ups < 2" }], output: due.map((l) => ({ guest: l.guest, email: l.email, last_contact: iso(l.last), followups: l.followups })) }), 800);
+    flowB.items("query", "any", due.length);
+    await flowB.step("any", () => ({ output: { true: due.length ? due.length : 0, false: due.length ? 0 : 1 } }), 400);
+    if (due.length) {
+      flowB.items("any", "follow", due.length); flowB.items("any", "sum", 0);
+      await flowB.step("follow", () => {
+        due.forEach((l) => {
+          const first = l.guest.split(" ")[0];
+          const text = l.followups === 0 ? `Hi ${first},\n\nJust checking in on your ${l.visit.toLowerCase()} inquiry for ${nice(l.date)}. Are you still planning to visit? We're happy to hold the date while we prepare your quotation.\n\nThe RLD Resort team` : `Hi ${first},\n\nA last friendly note about ${nice(l.date)}. If your plans changed, no worries. Just reply when you're ready and we'll take it from there.\n\nThe RLD Resort team`;
+          gmailModel.messages.push({ id: `g${Date.now()}${l.id}`, folder: "Sent", to: l.email, toName: l.guest, subject: `Following up: your RLD Resort inquiry`, snippet: text.slice(0, 80).replace(/\n/g, " "), time: "9:00 AM", ts: Date.now(), _new: true, html: text.split("\n\n").map((p) => `<p>${esc(p).replace(/\n/g, "<br>")}</p>`).join("") });
+        });
+        gmailModel._ui = { folder: "Sent", open: null };
+        D.touch("gmail");
+        return { input: due.map((l) => ({ to: l.email })), output: due.map(() => ({ labelIds: ["SENT"] })) };
+      }, 900);
+      flowB.items("follow", "update", due.length);
+      await flowB.step("update", () => { due.forEach((l) => { l.followups += 1; l.last = now(); (l.timeline = l.timeline || [`${stamp(l.received)} · Inquiry received`]).push(`${stamp(now())} · Follow-up ${l.followups} sent`); }); syncNotion(); D.touch("notion"); return { output: due.map((l) => ({ guest: l.guest, followups: l.followups })) }; }, 700);
+      flowB.items("update", "sum", due.length);
+    } else {
+      flowB.items("any", "follow", 0); flowB.items("any", "sum", 1);
+      flowB.state("follow", "skip"); flowB.state("update", "skip");
+    }
+    const calls = leads.filter((l) => l.status === "New" && !l.email);
+    await flowB.step("sum", () => {
+      slackModel.msgs.reservations.push({ app: true, icon: "n8n", name: "n8n", time: "9:00 AM", _new: true, html: `${say("☀️ <b>Daily follow-up check</b>")}<div class="sl-att" style="--c:#36c5f0">${say(due.length ? `Sent ${due.length} follow-up${due.length === 1 ? "" : "s"}: ${due.map((l) => esc(l.guest)).join(", ")}.` : "No follow-ups were due today.")}${calls.length ? say(`📱 Still need a reply by text: ${calls.map((l) => `${esc(l.guest)} (${esc(l.channel)})`).join(", ")}.`) : ""}<div class="sl-ctx">Inquiries with 2 follow-ups and no answer are left for the team to close.</div></div>` });
+      D.touch("slack");
+      return { output: [{ ok: true }] };
+    }, 700);
+    flowB.addExecution({ title: `Daily check · ${due.length} follow-up${due.length === 1 ? "" : "s"}`, status: "Success", mode: "Schedule", time: `${short(now())}, 9:00 AM`, took: "2.9s" });
+    harness.done();
+    flowB.busy(false); busy = false;
+  }
+  document.getElementById("ff").addEventListener("click", runFollowups);
+
+  // ================= How it works =================
+  document.getElementById("how").addEventListener("click", () => S.modal("How the Inquiry Autopilot works", `
+    <h3>The problem</h3><p>RLD Resort gets inquiries through its website form, Messenger, WhatsApp and email. Each one has to be read, logged, answered and followed up by hand, and slow replies lose bookings.</p>
+    <h3>What the workflow does</h3><ol><li><b>Website inquiry (Webhook):</b> the resort's real form posts the guest's details to n8n.</li><li><b>Clean up data (Code):</b> formats names and mobile numbers and checks the date.</li><li><b>AI Agent:</b> sorts the inquiry, spots spam, suggests a room or setup and drafts a reply, using only the facts on the resort's Rooms &amp; FAQ page. It never quotes prices.</li><li><b>Notion and Trello:</b> every real inquiry becomes a lead in the Inquiries database and a card with a checklist on the front desk's board.</li><li><b>Gmail and Slack:</b> simple inquiries get an instant reply; events, big groups and special requests wait for a person to approve the draft in Slack.</li><li><b>Daily follow-up check:</b> each morning a second workflow follows up with guests who haven't answered in two days, at most twice, and posts a summary.</li></ol>
+    <h3>Try it</h3><ul><li>Pick a sample guest on the website tab, or type your own, and press <b>Send inquiry</b>.</li><li>Try <b>Birthday for 40</b> to see the approval step, and <b>Spam message</b> to see it ignored.</li><li>Click any node to see its parameters and the data that went in and out.</li><li>Change a lead's status in Notion or move its Trello card, then press <b>Skip 2 days</b> to see who gets a follow-up.</li></ul>
+    <h3>What's real and what's simulated</h3><p>RLD Resort's visit types, rooms, contact channels and policies are real. Guests are fictional, nothing is sent, and the AI step is simulated with rules in your browser; the real workflow uses n8n's AI Agent node with a Gemini chat model.</p>`));
+
+  if (Kit.shot) { sendSample(SAMPLES[1]); }
+})();
+</script>
+</body>
+</html>

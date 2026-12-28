@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Social Media Client Onboarding Kit · Zapier — Interactive demo · Kyle Bonachita</title>
+<meta name="description" content="A Zapier onboarding kit for social media managers: one intake form creates the client's Drive folder, Notion record, Trello checklist, welcome email, kickoff invite and team alert.">
+<link rel="icon" href="../../assets/favicon.svg">
+<link rel="stylesheet" href="../shared/kit.css">
+<link rel="stylesheet" href="../shared/stack.css">
+<style>
+  /* Google Forms */
+  .gf { min-height: 100%; padding: 14px 12px 50px; font-family: Roboto, "Segoe UI", Arial, sans-serif; color: #202124; background: #f0ebf8; }
+  .gf-col { display: grid; gap: 12px; max-width: 700px; margin: 0 auto; }
+  .gf-card { padding: 20px 24px; background: #fff; border: 1px solid #dadce0; border-radius: 8px; }
+  .gf-card.head { padding-top: 22px; border-top: 10px solid #673ab7; }
+  .gf-card.head h2 { margin: 0 0 8px; font-size: 28px; font-weight: 400; }
+  .gf-card.head p { margin: 0; font-size: 14px; line-height: 1.55; color: #3c4043; }
+  .gf-card.head small { display: block; margin-top: 12px; padding-top: 10px; font-size: 13px; color: #d93025; border-top: 1px solid #dadce0; }
+  .gf-q { font-size: 15px; }
+  .gf-q > b { display: block; margin-bottom: 12px; font-weight: 400; }
+  .gf-q > b i { font-style: normal; color: #d93025; }
+  .gf-q > small { display: block; margin: -6px 0 10px; font-size: 12.5px; color: #5f6368; }
+  .gf-q input[type="text"], .gf-q input[type="email"], .gf-q input[type="date"], .gf-q input[type="time"], .gf-q textarea { width: 100%; max-width: 420px; padding: 6px 0; font-size: 14.5px; background: transparent; border: 0; border-bottom: 1px solid #dadce0; }
+  .gf-q textarea { max-width: none; resize: vertical; }
+  .gf-q input:focus, .gf-q textarea:focus { outline: 0; border-bottom: 2px solid #673ab7; }
+  .gf-opts { display: grid; gap: 10px; }
+  .gf-opts label { display: flex; align-items: flex-start; gap: 12px; font-size: 14.5px; cursor: pointer; }
+  .gf-opts input { width: 18px; height: 18px; margin: 1px 0 0; accent-color: #673ab7; }
+  .gf-opts small { display: block; font-size: 12.5px; color: #5f6368; }
+  .gf-row { display: flex; flex-wrap: wrap; gap: 16px; }
+  .gf-err { display: none; margin-top: 8px; font-size: 12.5px; color: #d93025; }
+  .gf-q.bad { border-color: #d93025; }
+  .gf-q.bad .gf-err { display: block; }
+  .gf-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .gf-submit { height: 36px; padding: 0 24px; font-size: 14px; font-weight: 500; color: #fff; background: #673ab7; border: 0; border-radius: 4px; }
+  .gf-submit:hover { background: #5e35b1; }
+  .gf-fill { height: 36px; padding: 0 16px; font-size: 14px; font-weight: 500; color: #673ab7; background: #fff; border: 1px solid #dadce0; border-radius: 4px; }
+  .gf-done h2 { margin: 0 0 10px; font-size: 26px; font-weight: 400; }
+  .gf-done p { margin: 0 0 10px; color: #3c4043; }
+  .gf-done button { padding: 0; font-size: 14px; color: #673ab7; text-decoration: underline; background: none; border: 0; }
+  /* Calendar invite inside Gmail */
+  .inv { margin: 4px 0 14px; overflow: hidden; border: 1px solid #dadce0; border-radius: 8px; }
+  .inv header { display: flex; gap: 14px; padding: 14px 16px; background: #f8fafd; }
+  .inv header .d { display: grid; place-items: center; width: 52px; height: 56px; padding-top: 4px; font-size: 22px; font-weight: 500; line-height: 1; color: #1a73e8; background: #fff; border: 1px solid #dadce0; border-radius: 6px; }
+  .inv header .d small { font-size: 11px; color: #d93025; text-transform: uppercase; }
+  .inv header b { display: block; font-size: 15px; }
+  .inv header span { font-size: 13px; color: #5f6368; }
+  .inv .rsvp { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 16px; font-size: 13px; border-top: 1px solid #dadce0; }
+  .inv .rsvp button { height: 30px; padding: 0 16px; font-size: 13px; background: #fff; border: 1px solid #747775; border-radius: 15px; }
+  .inv .rsvp button.on { color: #fff; background: #1a73e8; border-color: #1a73e8; }
+  .mail-steps { margin: 0 0 14px; padding-left: 20px; }
+  .mail-steps li { margin-bottom: 6px; }
+  .mail-box { margin: 0 0 14px; padding: 12px 14px; background: #f1f3f4; border-radius: 8px; }
+</style>
+</head>
+<body class="st" data-demo="smm-onboarding-kit" data-app="Social Media Client Onboarding Kit"
+  data-about="A Zapier kit I built for social media managers: one intake form sets up a new client's folder, Notion record, Trello checklist, welcome email, kickoff call invite and team alert, in under a minute."
+  data-sample="Isla Social Studio and its clients are fictional. Every step runs in your browser; nothing is sent to Zapier, Google, Notion, Trello or Slack.">
+<script src="../shared/kit.js"></script>
+<script src="../shared/stack.js"></script>
+<script>
+(() => {
+  const { esc, toast } = Kit;
+  const S = Stack;
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+  const addBusinessDays = (d, n) => { const x = new Date(d); while (n > 0) { x.setDate(x.getDate() + 1); if (x.getDay() !== 0 && x.getDay() !== 6) n -= 1; } return x; };
+  const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const nice = (d) => d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+  const longDate = (d) => d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+  const hm = (d) => d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  const STUDIO = { name: "Isla Social Studio", owner: "Kyle Bonachita", email: "hello@islasocial.example", calendly: "calendly.com/islasocial/kickoff" };
+  const PACKAGES = {
+    Starter: { posts: 3, reels: 0, report: "Monthly report", extras: "", label: "Starter · 3 posts a week" },
+    Growth: { posts: 5, reels: 2, report: "Monthly report", extras: "2 reels a month", label: "Growth · 5 posts a week + 2 reels" },
+    Pro: { posts: 7, reels: 4, report: "Monthly report + strategy call", extras: "4 reels a month, monthly strategy call", label: "Pro · daily posts + 4 reels + strategy call" },
+  };
+
+  // ================= Apps =================
+  const PLAT = { Facebook: "blue", Instagram: "pink", TikTok: "default", LinkedIn: "blue" };
+  const clients = [
+    { id: "K1", emoji: "🍜", client: "Lomi House Dumaguete", status: "Active", pkg: "Growth", platforms: ["Facebook", "Instagram"], start: addDays(today, -95), contact: "Joan Uy", email: "joan@lomihouse.example", posts: 5, kickoff: "Done", folder: "drive/Clients/Lomi House" },
+    { id: "K2", emoji: "🏋️", client: "Coral Fitness", status: "Active", pkg: "Pro", platforms: ["Instagram", "TikTok"], start: addDays(today, -40), contact: "Migs Alcantara", email: "migs@coralfit.example", posts: 7, kickoff: "Done", folder: "drive/Clients/Coral Fitness" },
+    { id: "K3", emoji: "🌸", client: "Bloom & Twine Florals", status: "Paused", pkg: "Starter", platforms: ["Facebook"], start: addDays(today, -150), contact: "Liza Ocampo", email: "liza@bloomtwine.example", posts: 3, kickoff: "Done", folder: "drive/Clients/Bloom & Twine" },
+  ];
+  const notionModel = {
+    ws: "Isla Social Studio", wsInitial: "I", current: "clients",
+    sidebar: [{ group: "Workspace" }, { id: "clients", emoji: "🤝", label: "Clients" }, { id: "sop", emoji: "📘", label: "Onboarding SOP" }],
+    pages: {
+      clients: {
+        type: "db", emoji: "🤝", title: "Clients", desc: "One page per client: brief, package, access and links. New clients are added by the onboarding Zap.",
+        props: [{ key: "client", name: "Client", type: "title" }, { key: "status", name: "Status", type: "status", options: { Onboarding: "blue", Active: "green", Paused: "gray" }, editable: true }, { key: "pkg", name: "Package", type: "select", options: { Starter: "default", Growth: "purple", Pro: "orange" } }, { key: "platforms", name: "Platforms", type: "multi", options: PLAT }, { key: "posts", name: "Posts / week", type: "number" }, { key: "startLabel", name: "Start", type: "date" }, { key: "contact", name: "Contact", type: "person" }, { key: "kickoff", name: "Kickoff call", type: "text" }, { key: "access", name: "Meta access", type: "select", options: { Granted: "green", Pending: "yellow", "—": "default" } }],
+        views: [{ id: "table", type: "table", name: "All clients", sort: (a, b) => b.start - a.start }, { id: "board", type: "board", name: "Pipeline", group: "status", show: ["pkg", "platforms"] }],
+        rows: [],
+        rowPage: (r) => r.brief ? `<h3>Brand brief</h3><table><tbody><tr><th>Voice</th><td>${esc(r.brief.voice)}</td></tr><tr><th>Colours</th><td>${esc(r.brief.colours || "—")}</td></tr><tr><th>Goals</th><td>${esc(r.brief.goals.join(", ") || "—")}</td></tr><tr><th>Audience</th><td>${esc(r.brief.audience || "—")}</td></tr></tbody></table><h3>Plan</h3><ul><li>${esc(PACKAGES[r.pkg].label)}</li><li>First 2-week calendar due ${esc(nice(r.calendarDue))}</li><li>${esc(PACKAGES[r.pkg].report)}</li></ul><h3>Access</h3><div class="todo ${r.access === "Granted" ? "done" : ""}"><i></i><span>Partner access in Meta Business Suite (no passwords)</span></div><div class="todo"><i></i><span>Brand assets in the Drive folder</span></div><h3>Links</h3><span class="link">Drive folder: Clients / ${esc(r.client)}</span><span class="link">Trello card: ${esc(r.client)} onboarding</span>` : '<p style="color:#9b9a97">Onboarded before this kit; brief kept in the Drive folder.</p>',
+      },
+      sop: { type: "page", emoji: "📘", title: "Onboarding SOP", blocks: `<div class="callout">${S.icon("zapier")}<div>Steps 1 to 5 run automatically when the intake form is submitted. Steps 6 to 10 are done by a person, tracked on the client's Trello card.</div></div><ol><li>Intake form received</li><li>Client folder created in Drive</li><li>Client page created in Notion</li><li>Welcome email with access instructions</li><li>Kickoff call invite</li><li>Partner access in Meta Business Suite</li><li>Brand assets received</li><li>Audit of the current pages</li><li>Content pillars drafted</li><li>First 2-week calendar sent for approval</li></ol><p>Never ask a client for a password. Page access is always given through Meta Business Suite partner access.</p>` },
+    },
+  };
+  const syncNotion = () => { notionModel.pages.clients.rows = clients.map((c) => ({ ...c, startLabel: nice(c.start), access: c.access || "—" })); clients.forEach((c) => { if (c._new) { notionModel.pages.clients.rows.find((r) => r.id === c.id)._new = true; delete c._new; } }); };
+  notionModel.onEdit = (page, row, key, value) => { const c = clients.find((x) => x.id === row.id); if (c) c[key] = value; };
+  syncNotion();
+  const trelloModel = {
+    name: "Client Onboarding", bg: "linear-gradient(135deg, #8f3f97 0%, #e2618b 100%)",
+    members: [{ name: "Kyle Bonachita", color: "#5e4db2" }, { name: "Ria Content", color: "#e2618b" }],
+    lists: [{ id: "onb", name: "Onboarding" }, { id: "access", name: "Waiting on access & assets" }, { id: "first", name: "First calendar" }, { id: "active", name: "Active" }],
+    cards: [
+      { id: "T1", list: "first", title: "Coral Fitness · first calendar", labels: [{ color: "orange", text: "Pro" }], due: nice(addDays(today, 1)), dueState: "soon", checklist: [{ t: "Content pillars", done: true }, { t: "2-week calendar", done: false }], members: ["Ria Content"] },
+      { id: "T2", list: "active", title: "Lomi House Dumaguete", labels: [{ color: "purple", text: "Growth" }], checklist: [{ t: "Monthly report", done: true }], members: ["Kyle Bonachita"] },
+    ],
+  };
+  const drives = { "Clients": [{ name: "Bloom & Twine Florals", modified: nice(addDays(today, -150)) }, { name: "Coral Fitness", modified: nice(addDays(today, -40)) }, { name: "Lomi House Dumaguete", modified: nice(addDays(today, -95)) }] };
+  const driveModel = { path: ["My Drive", "Clients"], items: drives.Clients };
+  let inboxOwner = { name: "Rina Dizon", email: "rina@kapeisla.example" };
+  const gmailModel = { me: { name: inboxOwner.name, email: inboxOwner.email, color: "#a1887f" }, folders: ["Inbox", "Sent"], messages: [
+    { id: "m1", folder: "Inbox", from: "Isla Social Studio", fromEmail: STUDIO.email, subject: "Your proposal from Isla Social Studio", snippet: "Thanks for the call! Here's the proposal we discussed…", time: nice(addDays(today, -2)), ts: +addDays(today, -2), color: "#8f3f97", html: "<p>Thanks for the call! Here's the proposal we discussed. When you're ready, the intake form takes about five minutes.</p>" },
+  ], onRender: (el) => el.querySelectorAll("[data-rsvp]").forEach((b) => b.addEventListener("click", () => rsvp(b.dataset.rsvp))) };
+  const slackModel = { ws: STUDIO.name, active: "clients", channels: ["clients", "content", "general"], topics: { clients: "New clients and onboarding updates" }, msgs: { clients: [{ name: "Ria Content", color: "#e2618b", time: "9:12 AM", html: "<p>Coral Fitness pillars are in Notion. Calendar draft by tomorrow.</p>" }], content: [], general: [] } };
+
+  // ================= Zap =================
+  const STEPS = [
+    { id: "form", icon: "forms", app: "Google Forms", event: "New Form Response", title: "New Form Response in Client Intake", setup: { Form: "Client intake · Isla Social Studio", Trigger: "Instant" } },
+    { id: "lookup", icon: "formatter", app: "Formatter by Zapier", event: "Utilities · Lookup Table", title: "Look up the package details", setup: { "Lookup key": "Package", Table: "Starter → 3/wk · Growth → 5/wk + 2 reels · Pro → 7/wk + 4 reels + call" } },
+    { id: "dates", icon: "formatter", app: "Formatter by Zapier", event: "Date / Time · Add/Subtract Time", title: "Work out the first deadlines", setup: { Input: "{{zap_meta_human_now}}", Expression: "+3 business days → first calendar due" } },
+    { id: "drive", icon: "drive", app: "Google Drive", event: "Create Folder", title: "Create the client folder", setup: { Parent: "My Drive / Clients", "Folder name": "{{Business name}}" } },
+    { id: "docs", icon: "docs", app: "Google Docs", event: "Create Document from Template", title: "Fill in the brand brief", setup: { Template: "Brand brief template", Folder: "{{Folder ID}}", Placeholders: "{{business}}, {{voice}}, {{colours}}, {{goals}}, {{audience}}, {{package}}" } },
+    { id: "notion", icon: "notion", app: "Notion", event: "Create Database Item", title: "Add the client to Notion", setup: { Database: "Clients", Status: "Onboarding", Content: "Brand brief, plan, access checklist, links" } },
+    { id: "trello", icon: "trello", app: "Trello", event: "Create Card", title: "Create the onboarding card", setup: { Board: "Client Onboarding", List: "Onboarding", Checklist: "8 onboarding tasks", Due: "{{first calendar due}}" } },
+    { id: "gmail", icon: "gmail", app: "Gmail", event: "Send Email", title: "Send the welcome email", setup: { To: "{{Email}}", From: STUDIO.email, Body: "HTML · what happens next, access steps, folder link" } },
+    { id: "cal", icon: "gcal", app: "Google Calendar", event: "Create Detailed Event", title: "Invite the client to the kickoff call", setup: { Calendar: "Kyle · client calls", Attendees: "{{Email}}", Video: "Google Meet" } },
+    { id: "slack", icon: "slack", app: "Slack", event: "Send Channel Message", title: "Tell the team in #clients", setup: { Channel: "#clients", "Bot name": "Onboarding Zap" } },
+  ];
+
+  const SAMPLE = { business: "Kape Isla Café", name: "Rina Dizon", email: "rina@kapeisla.example", mobile: "0917 555 0168", pkg: "Growth", platforms: ["Facebook", "Instagram"], voice: "Warm & friendly", colours: "Coffee brown, cream, sea green", goals: ["More messages & orders", "Promote new menu items"], audience: "Students and young professionals in Dumaguete who like trying new cafés", kickoff: iso(addBusinessDays(today, 2)), time: "10:00", access: true };
+  let sent = false;
+
+  // ================= Page =================
+  const harness = S.bar({ title: "Social Media Client Onboarding Kit", sub: "Zapier · Google Forms · Drive · Notion · Trello · Gmail · Calendar · Slack", steps: ["Client fills the form", "Package & dates", "Folder & records", "Welcome & kickoff", "Team alert"], controls: '<label class="st-toggle"><input type="checkbox" id="follow" checked> Follow along</label><button class="st-hb" type="button" id="how">How it works</button><button class="st-hb" type="button" id="again">New client</button>' });
+  const D = S.desk({
+    left: { tabs: [
+      { id: "gform", icon: "forms", title: "Client intake · Google Forms", url: "https://docs.google.com/forms/d/e/isla-social-intake/viewform", render: renderForm },
+      { id: "zap", icon: "zapier", title: "Onboarding Zap · Zapier", url: "https://zapier.com/editor/smm-onboarding/published" },
+    ] },
+    right: { tabs: [
+      { id: "gmail", icon: "gmail", title: "Gmail · client's inbox", url: "https://mail.google.com/mail/u/0/#inbox", render: (el) => S.gmail(el, gmailModel) },
+      { id: "notion", icon: "notion", title: "Clients · Notion", url: "https://www.notion.so/islasocial/Clients", render: (el) => S.notion(el, notionModel) },
+      { id: "trello", icon: "trello", title: "Client Onboarding · Trello", url: "https://trello.com/b/client-onboarding", render: (el) => S.trello(el, trelloModel) },
+      { id: "drive", icon: "drive", title: "Clients · Google Drive", url: "https://drive.google.com/drive/folders/clients", render: (el) => S.drive(el, driveModel) },
+      { id: "slack", icon: "slack", title: "#clients · Slack", url: "https://islasocial.slack.com/archives/clients", render: (el) => S.slack(el, slackModel) },
+    ] },
+  });
+  const zap = S.zapier(D.el("zap"), { name: "New client → onboarding kit", steps: STEPS });
+  D.show("gform", true); D.show("notion", true);
+  document.getElementById("follow").addEventListener("change", (e) => { D.follow = e.target.checked; });
+
+  // ================= The intake form =================
+  function renderForm(el) {
+    if (sent) {
+      el.innerHTML = `<div class="gf"><div class="gf-col"><div class="gf-card head gf-done"><h2>Client intake · Isla Social Studio</h2><p>Your response has been recorded. Check your inbox for the welcome email and your kickoff call invite.</p><button type="button" id="another">Submit another response</button></div></div></div>`;
+      el.querySelector("#another").addEventListener("click", () => { sent = false; renderForm(el); });
+      return;
+    }
+    const q = (inner, cls = "") => `<div class="gf-card gf-q ${cls}">${inner}<div class="gf-err">This is a required question</div></div>`;
+    el.innerHTML = `<div class="gf"><form class="gf-col" novalidate>
+      <div class="gf-card head"><h2>Client intake · Isla Social Studio</h2><p>Welcome aboard! This takes about five minutes and tells us everything we need to start your content. Once you submit, your folder, plan and kickoff call are set up automatically.</p><small>* Indicates required question</small></div>
+      ${q('<b>Business name <i>*</i></b><input type="text" name="business">', "req")}
+      ${q('<b>Your name <i>*</i></b><input type="text" name="name">', "req")}
+      ${q('<b>Email <i>*</i></b><input type="email" name="email">', "req")}
+      ${q('<b>Package <i>*</i></b><div class="gf-opts">' + Object.entries(PACKAGES).map(([k, p]) => `<label><input type="radio" name="pkg" value="${k}"><span>${k}<small>${esc(p.label.split(" · ")[1])}</small></span></label>`).join("") + "</div>", "req")}
+      ${q('<b>Which platforms? <i>*</i></b><div class="gf-opts">' + ["Facebook", "Instagram", "TikTok", "LinkedIn"].map((p) => `<label><input type="checkbox" name="platforms" value="${p}"><span>${p}</span></label>`).join("") + "</div>", "req")}
+      ${q('<b>How should your brand sound?</b><div class="gf-opts">' + ["Warm & friendly", "Professional", "Playful", "Bold"].map((v) => `<label><input type="radio" name="voice" value="${v}"><span>${v}</span></label>`).join("") + "</div>")}
+      ${q('<b>Brand colours</b><input type="text" name="colours" placeholder="Your answer">')}
+      ${q('<b>What do you want from social media?</b><div class="gf-opts">' + ["More followers", "More messages & orders", "Promote new menu items", "Launch an event"].map((g) => `<label><input type="checkbox" name="goals" value="${g}"><span>${g}</span></label>`).join("") + "</div>")}
+      ${q('<b>Who are your customers?</b><textarea name="audience" rows="2" placeholder="Your answer"></textarea>')}
+      ${q('<b>Preferred kickoff call <i>*</i></b><small>A 30-minute Google Meet call to go through your brand and goals.</small><div class="gf-row"><input type="date" name="kickoff" min="' + iso(addDays(today, 1)) + '"><input type="time" name="time" value="10:00"></div>', "req")}
+      ${q('<b>Page access <i>*</i></b><small>We never ask for passwords. We\'ll send simple steps to add us as a partner in Meta Business Suite.</small><div class="gf-opts"><label><input type="checkbox" name="access"><span>I\'ll add Isla Social Studio as a partner in Meta Business Suite</span></label></div>', "req")}
+      <div class="gf-foot"><button class="gf-submit" type="submit">Submit</button><button class="gf-fill" type="button" id="fill">Fill with a sample client</button></div></form></div>`;
+    const form = el.querySelector("form");
+    el.querySelector("#fill").addEventListener("click", () => fill(form, SAMPLE));
+    form.addEventListener("change", (e) => e.target.closest(".gf-q")?.classList.remove("bad"));
+    form.addEventListener("input", (e) => e.target.closest(".gf-q")?.classList.remove("bad"));
+    form.addEventListener("submit", (e) => { e.preventDefault(); submit(form); });
+  }
+  function fill(form, s) {
+    form.business.value = s.business; form.name.value = s.name; form.email.value = s.email;
+    form.querySelectorAll('[name="pkg"]').forEach((r) => { r.checked = r.value === s.pkg; });
+    form.querySelectorAll('[name="platforms"]').forEach((c) => { c.checked = s.platforms.includes(c.value); });
+    form.querySelectorAll('[name="voice"]').forEach((r) => { r.checked = r.value === s.voice; });
+    form.colours.value = s.colours; form.audience.value = s.audience;
+    form.querySelectorAll('[name="goals"]').forEach((c) => { c.checked = s.goals.includes(c.value); });
+    form.kickoff.value = s.kickoff; form.time.value = s.time; form.access.checked = s.access;
+    form.querySelectorAll(".gf-q").forEach((x) => x.classList.remove("bad"));
+  }
+  function submit(form) {
+    if (busy) return;
+    const val = (n) => form.querySelector(`[name="${n}"]:checked`)?.value || "";
+    const all = (n) => [...form.querySelectorAll(`[name="${n}"]:checked`)].map((x) => x.value);
+    const data = { business: form.business.value.trim(), name: form.name.value.trim(), email: form.email.value.trim(), pkg: val("pkg"), platforms: all("platforms"), voice: val("voice") || "Warm & friendly", colours: form.colours.value.trim(), goals: all("goals"), audience: form.audience.value.trim(), kickoff: form.kickoff.value, time: form.time.value || "10:00", access: form.access.checked };
+    const need = [["business", !data.business], ["name", !data.name], ["email", !/^\S+@\S+\.\S+$/.test(data.email)], ["pkg", !data.pkg], ["platforms", !data.platforms.length], ["kickoff", !data.kickoff || data.kickoff <= iso(today)], ["access", !data.access]];
+    let first = null;
+    need.forEach(([n, bad]) => { if (!bad) return; const card = form.querySelector(`[name="${n}"]`).closest(".gf-q"); card.classList.add("bad"); first = first || card; });
+    if (first) { first.scrollIntoView({ block: "center" }); return; }
+    sent = true; D.render("gform");
+    runZap(data);
+  }
+
+  // ================= Running the Zap =================
+  let busy = false;
+  let seq = 3;
+  async function runZap(f) {
+    busy = true; zap.reset(); zap.view("editor"); harness.step(0);
+    D.show("zap");
+    const t0 = performance.now();
+    inboxOwner = { name: f.name, email: f.email };
+    gmailModel.me = { name: f.name, email: f.email, color: "#a1887f" };
+    gmailModel.messages.forEach((m) => { if (m.folder === "Inbox" && m.id === "m1") m.to = f.email; });
+    await zap.step("form", () => ({ out: { "Business name": f.business, "Your name": f.name, Email: f.email, Package: f.pkg, Platforms: f.platforms.join(", "), "Brand voice": f.voice, "Brand colours": f.colours || "—", Goals: f.goals.join(", ") || "—", "Kickoff call": `${f.kickoff} ${f.time}`, "Partner access": f.access ? "Yes" : "No", Timestamp: new Date().toLocaleString() } }), 500);
+    harness.step(1);
+    const pkg = PACKAGES[f.pkg];
+    await zap.step("lookup", () => ({ in: { "Lookup key": f.pkg }, out: { "Posts per week": pkg.posts, "Reels per month": pkg.reels, Extras: pkg.extras || "—", Report: pkg.report } }));
+    const calendarDue = addBusinessDays(today, 3);
+    const kickoff = new Date(`${f.kickoff}T${f.time}:00`);
+    await zap.step("dates", () => ({ in: { Today: iso(today), Add: "+3 business days" }, out: { "First calendar due": iso(calendarDue), "Kickoff (formatted)": `${longDate(kickoff)} at ${hm(kickoff)}`, "First posts go live": iso(addBusinessDays(calendarDue, 2)) } }));
+    harness.step(2);
+    await zap.step("drive", () => {
+      drives.Clients.unshift({ name: f.business, modified: "just now", _new: true });
+      driveModel.path = ["My Drive", "Clients"]; driveModel.items = drives.Clients;
+      D.touch("drive");
+      return { in: { "Folder name": f.business, Parent: "Clients" }, out: { ID: "1fA9xQ…", "Web view link": `https://drive.google.com/drive/folders/${f.business.toLowerCase().replace(/\W+/g, "-")}` } };
+    }, 700);
+    await zap.step("docs", () => {
+      driveModel.path = ["My Drive", "Clients", f.business]; driveModel.items = [{ name: `${f.business} · brand brief`, icon: "docs", modified: "just now", _new: true }];
+      D.touch("drive");
+      return { in: { Template: "Brand brief template", business: f.business, voice: f.voice, goals: f.goals.join(", ") || "—" }, out: { "Document ID": "1Bq7…", Title: `${f.business} · brand brief`, "Alternate link": "https://docs.google.com/document/d/1Bq7…/edit" } };
+    }, 700);
+    const id = `K${seq += 1}`;
+    const client = { id, emoji: "☕", client: f.business, status: "Onboarding", pkg: f.pkg, platforms: f.platforms, start: today, contact: f.name, email: f.email, posts: pkg.posts, kickoff: `${nice(kickoff)} ${hm(kickoff)}`, access: "Pending", calendarDue, brief: { voice: f.voice, colours: f.colours, goals: f.goals, audience: f.audience }, _new: true };
+    await zap.step("notion", () => { clients.unshift(client); syncNotion(); notionModel._ui = { page: "clients", views: {}, peek: id }; D.touch("notion"); return { in: { Client: f.business, Status: "Onboarding", Package: f.pkg }, out: { ID: `notion_${id}`, URL: `https://www.notion.so/islasocial/${encodeURIComponent(f.business)}` } }; }, 800);
+    await zap.step("trello", () => {
+      trelloModel.cards.unshift({ id: `T${id}`, list: "onb", title: `${f.business} · onboarding`, labels: [{ color: { Starter: "sky", Growth: "purple", Pro: "orange" }[f.pkg], text: f.pkg }, ...f.platforms.map((p) => ({ color: { Facebook: "blue", Instagram: "pink", TikTok: "lime", LinkedIn: "sky" }[p], text: p }))], due: nice(calendarDue), dueState: "soon", members: ["Kyle Bonachita"], desc: `${f.name} · ${f.email}\n${pkg.label}\nKickoff: ${longDate(kickoff)} at ${hm(kickoff)}`, checklistName: "Onboarding", checklist: [{ t: "Welcome email sent (automatic)", done: true }, { t: "Kickoff call invite sent (automatic)", done: true }, { t: "Partner access in Meta Business Suite", done: false }, { t: "Brand assets in the Drive folder", done: false }, { t: "Audit the current pages", done: false }, { t: "Draft content pillars", done: false }, { t: "First 2-week calendar for approval", done: false }, { t: "Set up scheduling", done: false }], _new: true });
+      D.touch("trello");
+      return { in: { Board: "Client Onboarding", List: "Onboarding", Name: `${f.business} · onboarding` }, out: { ID: `T${id}`, "Short URL": "https://trello.com/c/onb" + id, "Checklist items": 8 } };
+    }, 800);
+    harness.step(3);
+    const first = f.name.split(" ")[0];
+    await zap.step("gmail", () => {
+      gmailModel.messages.push({ id: `w${id}`, folder: "Inbox", unread: true, from: STUDIO.name, fromEmail: STUDIO.email, color: "#8f3f97", to: f.email, subject: `Welcome to Isla Social Studio, ${f.business}! Here's what happens next`, snippet: `Hi ${first}, we're so glad to have you. Here's your plan for the next two weeks…`, time: hm(new Date()), ts: Date.now(), _new: true, html: `<p>Hi ${esc(first)},</p><p>We're so glad to have ${esc(f.business)} on board! Here's your plan for the next two weeks.</p><div class="mail-box"><b>Your package:</b> ${esc(pkg.label)}<br><b>Platforms:</b> ${esc(f.platforms.join(", "))}</div><ol class="mail-steps"><li><b>Kickoff call</b> on ${esc(longDate(kickoff))} at ${esc(hm(kickoff))}. The invite is in your inbox.</li><li><b>Give us page access</b> (no passwords needed): in Meta Business Suite, open <i>Settings → Business settings → Partners</i>, add Isla Social Studio with Business ID <b>000000000000000</b>, and share your Facebook Page and Instagram account.</li><li><b>Drop your logo and photos</b> into your shared folder: <u>Clients / ${esc(f.business)}</u>.</li><li><b>Approve your first 2-week content calendar</b>, which we'll send by ${esc(longDate(calendarDue))}.</li></ol><p>Questions? Just reply to this email.</p><p>Talk soon,<br>Kyle · Isla Social Studio</p>` });
+      gmailModel._ui = { folder: "Inbox", open: `w${id}` };
+      gmailModel.messages.find((m) => m.id === `w${id}`).unread = false;
+      D.touch("gmail");
+      return { in: { To: f.email, Subject: `Welcome to Isla Social Studio, ${f.business}!` }, out: { ID: "18f4b2…", "Label IDs": "SENT" } };
+    }, 900);
+    await zap.step("cal", () => {
+      gmailModel.messages.push({ id: `i${id}`, folder: "Inbox", unread: true, from: "Kyle Bonachita", fromEmail: STUDIO.email, color: "#1a73e8", to: f.email, subject: `Invitation: Kickoff call · ${f.business} @ ${nice(kickoff)} ${hm(kickoff)}`, snippet: "Google Meet · 30 min · You have been invited", time: hm(new Date()), ts: Date.now() + 1, _new: true, tag: "Invitation", html: `<div class="inv"><header><span class="d"><small>${kickoff.toLocaleDateString("en-US", { month: "short" })}</small>${kickoff.getDate()}</span><div><b>Kickoff call · ${esc(f.business)}</b><span>${esc(longDate(kickoff))} · ${esc(hm(kickoff))} – ${esc(hm(new Date(+kickoff + 1800000)))}<br>Google Meet · meet.google.com/isla-kick-off</span></div></header><div class="rsvp"><span>Going?</span><button type="button" data-rsvp="yes">Yes</button><button type="button" data-rsvp="maybe">Maybe</button><button type="button" data-rsvp="no">No</button></div></div><p>Agenda: your brand and goals, page access, the first two weeks of content.</p>` });
+      gmailModel._ui = { folder: "Inbox", open: null };
+      D.touch("gmail");
+      return { in: { Summary: `Kickoff call · ${f.business}`, Start: `${f.kickoff} ${f.time}`, Attendees: f.email }, out: { ID: "evt_9c1…", "Hangout link": "meet.google.com/isla-kick-off", Status: "confirmed" } };
+    }, 800);
+    harness.step(4);
+    await zap.step("slack", () => {
+      slackModel.msgs.clients.push({ app: true, icon: "zapier", name: "Onboarding Zap", time: hm(new Date()), _new: true, html: `<p>🎉 <b>New client: ${esc(f.business)}</b></p><div class="sl-att" style="--c:#8f3f97"><div class="sl-fields"><div><b>Package</b>${esc(pkg.label)}</div><div><b>Platforms</b>${esc(f.platforms.join(", "))}</div><div><b>Kickoff</b>${esc(nice(kickoff))} ${esc(hm(kickoff))}</div><div><b>First calendar due</b>${esc(nice(calendarDue))}</div></div><div class="sl-btns"><span>Open in Notion</span><span>Open Trello card</span><span>Open folder</span></div><div class="sl-ctx">Welcome email and invite sent to ${esc(f.email)}</div></div>` });
+      D.touch("slack");
+      return { in: { Channel: "#clients" }, out: { ok: true } };
+    }, 700);
+    zap.addRun({ time: new Date().toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }), status: "Success", tasks: STEPS.length - 1, title: f.business });
+    harness.done();
+    busy = false;
+    toast(`${f.business} is set up: ${STEPS.length - 1} tasks in ${((performance.now() - t0) / 1000).toFixed(1)} seconds.`, "ok", 3600);
+  }
+  function rsvp(v) {
+    const label = { yes: "Yes", maybe: "Maybe", no: "No" }[v];
+    gmailModel.messages.forEach((m) => { if (m.tag === "Invitation") m.html = m.html.replace(/ class="on"/g, "").replace(`data-rsvp="${v}"`, `data-rsvp="${v}" class="on"`); });
+    D.render("gmail");
+    const c = clients.find((x) => x.status === "Onboarding" && x.email === inboxOwner.email);
+    if (c && v === "yes") { c.kickoff = `${c.kickoff} · accepted`; syncNotion(); D.render("notion"); }
+    toast(`RSVP: ${label}. Google Calendar updates the event for both of you.`, "info", 2400);
+  }
+
+  document.getElementById("again").addEventListener("click", () => { if (busy) return; sent = false; D.render("gform"); D.show("gform", true); toast("Form cleared. Fill it in for another client.", "info", 1800); });
+  document.getElementById("how").addEventListener("click", () => S.modal("How the onboarding kit works", `
+    <h3>The problem</h3><p>Every new social media client means the same setup: a folder, a client record, a checklist, a welcome email, a kickoff call and a heads-up to the team. Done by hand it takes an hour, and steps get missed.</p>
+    <h3>What the Zap does</h3><ol><li><b>Google Forms:</b> the client fills in one intake form: package, platforms, brand voice, goals and a kickoff time.</li><li><b>Formatter:</b> looks up what the package includes and works out the first deadlines in business days.</li><li><b>Google Drive and Docs:</b> creates the client's folder and fills a brand brief document from a template with the form answers.</li><li><b>Notion:</b> adds the client to the Clients database with the brief and an access checklist.</li><li><b>Trello:</b> creates the onboarding card with eight tasks and a due date.</li><li><b>Gmail and Google Calendar:</b> sends a welcome email with clear next steps and invites the client to the kickoff call.</li><li><b>Slack:</b> tells the team in #clients.</li></ol>
+    <h3>Good practice built in</h3><ul><li>Clients never share passwords: access is given through Meta Business Suite partner access.</li><li>One source of truth: Notion holds the brief, Trello holds the work, Drive holds the files.</li><li>Nine tasks per client on Zapier. The free plan only allows two-step Zaps, so this kit runs on a paid plan or a trial.</li></ul>
+    <h3>Try it</h3><p>Press <b>Fill with a sample client</b>, then <b>Submit</b>. Afterwards, open the welcome email and RSVP to the invite, tick items on the Trello card, or change the client's status in Notion.</p>`));
+  if (Kit.shot) { D.render("gform"); const form = D.el("gform").querySelector("form"); fill(form, SAMPLE); submit(form); }
+})();
+</script>
+</body>
+</html>

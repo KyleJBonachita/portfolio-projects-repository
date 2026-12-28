@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RLD Resort Weekly Report · n8n — Interactive demo · Kyle Bonachita</title>
+<meta name="description" content="An n8n workflow that turns a week of RLD Resort inquiries in Notion into a Monday report: numbers, a chart, a short summary, and copies in Gmail, Slack, Notion and Google Sheets.">
+<link rel="icon" href="../../assets/favicon.svg">
+<link rel="stylesheet" href="../shared/kit.css">
+<link rel="stylesheet" href="../shared/stack.css">
+<style>
+  .rep { max-width: 640px; margin: 4px 0 10px; font-family: Arial, Helvetica, sans-serif; color: #14303a; }
+  .rep .hd { padding: 18px 20px; color: #fff7e8; background: #0a3d5e; border-radius: 10px 10px 0 0; }
+  .rep .hd b { display: block; font-size: 19px; }
+  .rep .hd span { font-size: 13px; opacity: .85; }
+  .rep .bd { padding: 16px 20px 18px; background: #fff; border: 1px solid #e3d5bb; border-top: 0; border-radius: 0 0 10px 10px; }
+  .rep .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+  .rep .kpi { padding: 10px 10px 9px; background: #fff7e8; border: 1px solid #ecd6ae; border-radius: 8px; }
+  .rep .kpi small { display: block; font-size: 11px; color: #7d3218; text-transform: uppercase; letter-spacing: .04em; }
+  .rep .kpi b { display: block; margin-top: 2px; font-size: 22px; }
+  .rep .kpi i { font-size: 12px; font-style: normal; }
+  .rep .up { color: #23774a; } .rep .down { color: #a94a29; }
+  .rep h4 { margin: 14px 0 6px; font-size: 14px; color: #0a3d5e; }
+  .rep p { margin: 0 0 10px; font-size: 14px; line-height: 1.55; }
+  .rep table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .rep th { padding: 6px 8px; font-size: 11.5px; text-align: left; color: #7d3218; background: #f8eedb; }
+  .rep td { padding: 6px 8px; border-bottom: 1px solid #f0e6d2; }
+  .rep td.n, .rep th.n { text-align: right; }
+  .rep .ai { padding: 10px 12px; font-size: 14px; line-height: 1.55; background: #eef7fb; border-left: 4px solid #1d86c4; border-radius: 4px; }
+  .rep .chart svg { display: block; width: 100%; height: auto; }
+  .rep .foot { margin-top: 12px; font-size: 11.5px; color: #7a8b91; }
+  .rep ul { margin: 0 0 8px; padding-left: 18px; font-size: 13.5px; line-height: 1.55; }
+  .sl-chart { max-width: 420px; margin-top: 6px; border: 1px solid #e2e2e2; border-radius: 6px; overflow: hidden; }
+  @media (max-width: 640px) { .rep .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>
+</head>
+<body class="st" data-demo="weekly-report" data-app="RLD Resort Weekly Report"
+  data-about="An n8n workflow I designed for RLD Resort: every Monday it reads the past two weeks of inquiries from the Notion database the Inquiry Autopilot fills, works out the numbers, and sends the owners a one-page report."
+  data-sample="The inquiries are fictional sample data, and the summary is written with rules in your browser (the real workflow uses an LLM node). Every number is calculated live from the sample rows; nothing is sent.">
+<script src="../shared/kit.js"></script>
+<script src="../shared/stack.js"></script>
+<script>
+(() => {
+  const { esc, toast, rng } = Kit;
+  const S = Stack;
+  const r = rng(20260215);
+  const pick = (l) => l[Math.floor(r() * l.length)];
+  const int = (a, b) => a + Math.floor(r() * (b - a + 1));
+  const today = new Date(); today.setHours(7, 0, 0, 0);
+  const monday = (() => { const d = new Date(today); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; })();
+  const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+  const weekStart = addDays(monday, -7); const prevStart = addDays(monday, -14);
+  const short = (d) => d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  const range = (a) => `${short(a)}–${short(addDays(a, 6))}`;
+  const VISITS = ["Overnight stay", "Pool day", "Private event", "Pickleball court", "Not sure yet"];
+  const CHANNELS = ["Messenger", "WhatsApp", "Email"];
+  const FIRST = ["Maria", "John Paul", "Andrea", "Mark", "Bea", "Carlo", "Paolo", "Nicole", "Jerome", "Camille", "Rafael", "Sofia", "Kevin", "Hannah", "Joy", "Rey"];
+  const LAST = ["Santos", "Reyes", "Lim", "Villanueva", "Torres", "Mendoza", "Garcia", "Ramos", "Bautista", "Navarro", "Flores", "Cabahug"];
+  let seq = 100;
+  function makeLead(day, extra = {}) {
+    const visit = pick(["Overnight stay", "Overnight stay", "Pool day", "Pool day", "Pool day", "Private event", "Pickleball court", "Not sure yet"]);
+    const guests = visit === "Private event" ? int(15, 45) : visit === "Pool day" ? int(2, 15) : visit === "Pickleball court" ? int(2, 8) : int(1, 8);
+    const received = new Date(day); received.setHours(int(8, 22), int(0, 59));
+    const reply = visit === "Private event" ? int(20, 140) : int(1, 25);
+    const status = pick(["Booked", "Booked", "Quotation sent", "Replied", "Replied", "Lost", "New"]);
+    seq += 1;
+    return { id: `L${seq}`, guest: `${pick(FIRST)} ${pick(LAST)}`, visit, guests, channel: pick(CHANNELS), received, replyMins: status === "New" ? null : reply, status, priority: visit === "Private event" || guests >= 20 ? "Hot" : "Normal", ...extra };
+  }
+  const leads = [];
+  for (let d = 0; d < 14; d += 1) { const day = addDays(prevStart, d); const n = int(1, 3) + (day.getDay() === 5 || day.getDay() === 6 ? 1 : 0) + (d >= 7 && r() < 0.35 ? 1 : 0); for (let k = 0; k < n; k += 1) leads.push(makeLead(day)); }
+  const history = [{ week: range(addDays(monday, -49)), inquiries: 14, booked: 4, guests: 142, reply: 22 }, { week: range(addDays(monday, -42)), inquiries: 17, booked: 6, guests: 168, reply: 19 }, { week: range(addDays(monday, -35)), inquiries: 15, booked: 5, guests: 151, reply: 17 }, { week: range(addDays(monday, -28)), inquiries: 19, booked: 7, guests: 190, reply: 15 }, { week: range(addDays(monday, -21)), inquiries: 16, booked: 6, guests: 163, reply: 14 }];
+
+  // ================= The numbers (the Code node) =================
+  const median = (a) => { const s = a.filter((x) => x != null).sort((x, y) => x - y); if (!s.length) return null; const m = Math.floor(s.length / 2); return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2); };
+  function compute() {
+    const inWeek = (l, start) => l.received >= start && l.received < addDays(start, 7);
+    const cur = leads.filter((l) => inWeek(l, weekStart)); const prev = leads.filter((l) => inWeek(l, prevStart));
+    const days = Array.from({ length: 7 }, (_, k) => addDays(weekStart, k));
+    const perDay = days.map((d) => cur.filter((l) => l.received.toDateString() === d.toDateString()).length);
+    const perDayPrev = days.map((_, k) => prev.filter((l) => l.received.toDateString() === addDays(prevStart, k).toDateString()).length);
+    const by = (list, key, keys) => keys.map((k) => ({ key: k, n: list.filter((l) => l[key] === k).length, booked: list.filter((l) => l[key] === k && l.status === "Booked").length }));
+    const booked = cur.filter((l) => l.status === "Booked").length;
+    const openHot = cur.filter((l) => l.priority === "Hot" && !["Booked", "Lost"].includes(l.status));
+    const unanswered = cur.filter((l) => l.status === "New");
+    const busiest = days[perDay.indexOf(Math.max(...perDay))];
+    return {
+      week: range(weekStart), inquiries: cur.length, prevInquiries: prev.length, change: prev.length ? Math.round(((cur.length - prev.length) / prev.length) * 100) : 0,
+      guests: cur.reduce((s, l) => s + l.guests, 0), booked, bookedRate: cur.length ? Math.round((booked / cur.length) * 100) : 0, prevBooked: prev.filter((l) => l.status === "Booked").length,
+      replyMedian: median(cur.map((l) => l.replyMins)), prevReplyMedian: median(prev.map((l) => l.replyMins)),
+      perDay, perDayPrev, dayLabels: days.map((d) => d.toLocaleDateString("en-US", { weekday: "short" })), busiest: busiest.toLocaleDateString("en-US", { weekday: "long" }),
+      byVisit: by(cur, "visit", VISITS).filter((x) => x.n), byChannel: by(cur, "channel", CHANNELS),
+      openHot: openHot.map((l) => ({ guest: l.guest, visit: l.visit, guests: l.guests, status: l.status })), unanswered: unanswered.map((l) => ({ guest: l.guest, channel: l.channel })),
+    };
+  }
+  // The summary the LLM node is asked for, written with rules here.
+  function summarise(k) {
+    const top = k.byVisit.slice().sort((a, b) => b.n - a.n)[0];
+    const trend = k.change > 5 ? `up ${k.change}% on the week before` : k.change < -5 ? `down ${Math.abs(k.change)}% on the week before` : "about the same as the week before";
+    const reply = k.replyMedian == null ? "" : ` Half of all inquiries got a first reply within ${k.replyMedian} minutes${k.prevReplyMedian && k.replyMedian < k.prevReplyMedian ? `, faster than last week's ${k.prevReplyMedian}` : ""}.`;
+    const attention = k.openHot.length ? ` ${k.openHot.length} large group or event inquir${k.openHot.length === 1 ? "y is" : "ies are"} still open, so a phone call this week could help close ${k.openHot.length === 1 ? "it" : "them"}.` : " Every event inquiry has been answered or closed.";
+    return `RLD Resort had ${k.inquiries} inquiries last week, ${trend}, asking for ${k.guests} guests in total. ${top ? `${top.key} was the most requested (${top.n}), and ${k.busiest} was the busiest day.` : ""}${reply}${attention}`;
+  }
+  function chartSvg(k, w = 600, h = 210) {
+    const L = 28; const B = 26; const T = 10; const max = Math.max(4, ...k.perDay, ...k.perDayPrev); const step = Math.ceil(max / 4);
+    const ymax = step * 4; const bw = (w - L - 10) / 7;
+    const y = (v) => T + (h - T - B) * (1 - v / ymax);
+    let s = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Inquiries per day"><rect width="${w}" height="${h}" fill="#fff"/>`;
+    for (let g = 0; g <= 4; g += 1) { const yy = y(g * step); s += `<line x1="${L}" x2="${w - 10}" y1="${yy}" y2="${yy}" stroke="#eee4d0"/><text x="${L - 6}" y="${yy + 4}" font-size="10" text-anchor="end" fill="#7a8b91">${g * step}</text>`; }
+    k.perDay.forEach((v, i) => { const x = L + i * bw; const pv = k.perDayPrev[i]; s += `<rect x="${x + bw * 0.16}" y="${y(pv)}" width="${bw * 0.3}" height="${y(0) - y(pv)}" fill="#ecd6ae" rx="2"/><rect x="${x + bw * 0.48}" y="${y(v)}" width="${bw * 0.36}" height="${y(0) - y(v)}" fill="#1d86c4" rx="2"/><text x="${x + bw / 2}" y="${h - 8}" font-size="11" text-anchor="middle" fill="#3c5560">${k.dayLabels[i]}</text>`; });
+    s += `<rect x="${w - 190}" y="6" width="9" height="9" fill="#1d86c4"/><text x="${w - 177}" y="14" font-size="10.5" fill="#3c5560">Last week</text><rect x="${w - 110}" y="6" width="9" height="9" fill="#ecd6ae"/><text x="${w - 97}" y="14" font-size="10.5" fill="#3c5560">Week before</text></svg>`;
+    return s;
+  }
+  function reportHtml(k, summary) {
+    const delta = (a, b, unit = "", lowerIsBetter = false) => { if (b == null || a == null) return ""; const d = a - b; if (!d) return '<i>no change</i>'; const good = lowerIsBetter ? d < 0 : d > 0; return `<i class="${good ? "up" : "down"}">${d > 0 ? "▲" : "▼"} ${Math.abs(d)}${unit} vs week before</i>`; };
+    return `<div class="rep"><div class="hd"><b>RLD Resort · Weekly inquiry report</b><span>${esc(k.week)} · sent Monday at 7:00 AM</span></div><div class="bd">
+      <div class="kpis"><div class="kpi"><small>Inquiries</small><b>${k.inquiries}</b>${delta(k.inquiries, k.prevInquiries)}</div><div class="kpi"><small>Guests asked for</small><b>${k.guests}</b></div><div class="kpi"><small>Booked</small><b>${k.booked}</b><i>${k.bookedRate}% of inquiries</i></div><div class="kpi"><small>First reply (median)</small><b>${k.replyMedian == null ? "—" : `${k.replyMedian} min`}</b>${delta(k.replyMedian, k.prevReplyMedian, " min", true)}</div></div>
+      <h4>Summary</h4><div class="ai">${esc(summary)}</div>
+      <h4>Inquiries per day</h4><div class="chart">${chartSvg(k)}</div>
+      <h4>By type of visit</h4><table><thead><tr><th>Visit</th><th class="n">Inquiries</th><th class="n">Booked</th></tr></thead><tbody>${k.byVisit.map((x) => `<tr><td>${esc(x.key)}</td><td class="n">${x.n}</td><td class="n">${x.booked}</td></tr>`).join("")}</tbody></table>
+      <h4>By channel</h4><table><thead><tr><th>Channel</th><th class="n">Inquiries</th></tr></thead><tbody>${k.byChannel.map((x) => `<tr><td>${esc(x.key)}</td><td class="n">${x.n}</td></tr>`).join("")}</tbody></table>
+      <h4>Needs attention</h4>${k.openHot.length || k.unanswered.length ? `<ul>${k.openHot.map((l) => `<li>🔥 ${esc(l.guest)}: ${esc(l.visit)} for ${l.guests} guests (${esc(l.status)})</li>`).join("")}${k.unanswered.map((l) => `<li>📱 ${esc(l.guest)} is still waiting for a reply on ${esc(l.channel)}</li>`).join("")}</ul>` : "<p>Nothing open. 🎉</p>"}
+      <p class="foot">Generated by n8n from the Inquiries database in Notion. Reply to this email with questions.</p></div></div>`;
+  }
+
+  // ================= Apps =================
+  const notionModel = {
+    ws: "RLD Resort", wsInitial: "R", current: "reports",
+    sidebar: [{ group: "Teamspace" }, { id: "inq", emoji: "📬", label: "Inquiries" }, { id: "reports", emoji: "📈", label: "Weekly reports" }],
+    pages: {
+      inq: { type: "db", emoji: "📬", title: "Inquiries", desc: "Filled by the Inquiry Autopilot. The weekly report reads the last 14 days.", props: [{ key: "guest", name: "Guest", type: "title" }, { key: "status", name: "Status", type: "status", options: { New: "gray", Replied: "blue", "Quotation sent": "orange", Booked: "green", Lost: "red" } }, { key: "visit", name: "Visit type", type: "select", options: { "Overnight stay": "blue", "Pool day": "green", "Private event": "purple", "Pickleball court": "orange", "Not sure yet": "gray" } }, { key: "guests", name: "Guests", type: "number" }, { key: "channel", name: "Channel", type: "select", options: { Email: "blue", Messenger: "purple", WhatsApp: "green" } }, { key: "receivedL", name: "Received", type: "date" }], views: [{ id: "t", type: "table", name: "Last 14 days", sort: (a, b) => b.received - a.received }], rows: [] },
+      reports: { type: "db", emoji: "📈", title: "Weekly reports", desc: "One page per week, saved by the report workflow.", props: [{ key: "title", name: "Week", type: "title" }, { key: "inquiries", name: "Inquiries", type: "number" }, { key: "booked", name: "Booked", type: "number" }, { key: "guests", name: "Guests", type: "number" }, { key: "reply", name: "Median reply", type: "text" }], views: [{ id: "t", type: "table", name: "All weeks" }], rows: history.slice().reverse().map((h, i) => ({ id: `w${i}`, title: `Week of ${h.week}`, inquiries: h.inquiries, booked: h.booked, guests: h.guests, reply: `${h.reply} min` })), rowPage: (row) => row.html || '<p style="color:#9b9a97">Saved before this demo started.</p>' },
+    },
+  };
+  const syncInq = () => { notionModel.pages.inq.rows = leads.filter((l) => l.received >= prevStart).map((l) => ({ ...l, receivedL: `${short(l.received)}, ${l.received.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}` })); };
+  syncInq();
+  const gmailModel = { me: { name: "RLD Resort", email: "rldresort2024@gmail.com", color: "#0d5a8c" }, folders: ["Inbox", "Sent"], messages: history.slice(-2).map((h, i) => ({ id: `old${i}`, folder: "Inbox", from: "RLD Weekly Report (n8n)", fromEmail: "reports@rld-resort.app.n8n.cloud", subject: `Weekly inquiry report · ${h.week}`, snippet: `${h.inquiries} inquiries · ${h.booked} booked · median reply ${h.reply} min`, time: h.week.split("–")[1], ts: i, color: "#0a3d5e", html: `<p>${h.inquiries} inquiries · ${h.booked} booked · median first reply ${h.reply} minutes.</p>` })) };
+  const slackModel = { ws: "RLD Resort", active: "reservations", channels: ["reservations", "front-desk", "general"], topics: { reservations: "New inquiries, approvals and the Monday report" }, msgs: { reservations: [], "front-desk": [], general: [] } };
+  const sheetModel = { title: "RLD weekly KPIs", sheet: "Weekly", cols: ["Week", "Inquiries", "Booked", "Booked %", "Guests", "Median reply (min)"], colWidths: [130, 80, 70, 80, 70, 130], rows: history.map((h) => ({ cells: [h.week, h.inquiries, h.booked, `${Math.round((h.booked / h.inquiries) * 100)}%`, h.guests, h.reply] })) };
+
+  // ================= Workflow =================
+  const NODES = [
+    { id: "cron", kind: "trigger", icon: "clock", name: "Every Monday 7:00", sub: "Schedule Trigger", x: 0, y: 120, params: [["Rule", "Weeks · Monday · 07:00 (Asia/Manila)"]] },
+    { id: "get", icon: "notion", name: "Last 14 days", sub: "Notion · get many", x: 170, y: 120, params: [["Database", "Inquiries"], ["Filter", "Received on or after {{ $today.minus(14, 'days') }}"]] },
+    { id: "calc", icon: "code", name: "Work out the numbers", sub: "Code", x: 340, y: 120, params: [["Language", "JavaScript"], ["Does", "Splits the two weeks; counts by day, visit type and channel; median first reply; open event inquiries"]] },
+    { id: "chart", icon: "http", name: "Chart image", sub: "QuickChart", x: 510, y: 10, params: [["Chart type", "Bar"], ["Data", "{{ $json.perDay }} vs {{ $json.perDayPrev }}"]] },
+    { id: "llm", kind: "agent", icon: "agent", name: "Write the summary", sub: "Basic LLM Chain", x: 470, y: 200, w: 200, params: [["Prompt", "Write three plain sentences for a resort owner from these numbers. No jargon, no invented numbers."]] },
+    { id: "model", kind: "sub", icon: "model", name: "Gemini Chat Model", x: 533, y: 345, params: [["Model", "gemini-2.5-flash"], ["Temperature", "0.3"]] },
+    { id: "merge", icon: "merge", name: "Combine", sub: "Merge · by position", x: 720, y: 120 },
+    { id: "html", icon: "code", name: "Build the email", sub: "HTML", x: 890, y: 120, params: [["Template", "KPI tiles, summary, chart, tables, needs attention"]] },
+    { id: "mail", icon: "gmail", name: "Email the owners", sub: "Gmail · send", x: 1060, y: 0, params: [["To", "Owners"], ["Subject", "Weekly inquiry report · {{ $json.week }}"]] },
+    { id: "slack", icon: "slack", name: "Post the highlights", sub: "Slack · send message", x: 1060, y: 160, params: [["Channel", "#reservations"]] },
+    { id: "page", icon: "notion", name: "Save the report", sub: "Notion · create page", x: 1230, y: 0, params: [["Database", "Weekly reports"]] },
+    { id: "sheet", icon: "sheets", name: "Add to KPI history", sub: "Google Sheets · append row", x: 1230, y: 160, params: [["Spreadsheet", "RLD weekly KPIs"], ["Sheet", "Weekly"]] },
+  ];
+  const EDGES = [{ from: "cron", to: "get" }, { from: "get", to: "calc" }, { from: "calc", to: "chart" }, { from: "calc", to: "llm" }, { from: "llm", to: "model", ai: true, slot: 0.5, sublabel: "Model" }, { from: "chart", to: "merge" }, { from: "llm", to: "merge" }, { from: "merge", to: "html" }, { from: "html", to: "mail" }, { from: "html", to: "slack" }, { from: "mail", to: "page" }, { from: "slack", to: "sheet" }];
+
+  // ================= Page =================
+  const harness = S.bar({ title: "RLD Resort Weekly Report", sub: "n8n · Notion · Gmail · Slack · Google Sheets", steps: ["Monday 7:00", "Read Notion", "Crunch & chart", "Summarise", "Send & save"], controls: '<label class="st-toggle"><input type="checkbox" id="follow" checked> Follow along</label><button class="st-hb" type="button" id="how">How it works</button><button class="st-hb" type="button" id="more">Add 5 inquiries to last week</button>' });
+  const D = S.desk({
+    left: { tabs: [{ id: "flow", icon: "n8n", title: "Weekly report · n8n", url: "https://rld-resort.app.n8n.cloud/workflow/weekly-report" }] },
+    right: { tabs: [
+      { id: "gmail", icon: "gmail", title: "Gmail · RLD Resort", url: "https://mail.google.com/mail/u/0/#inbox", render: (el) => S.gmail(el, gmailModel) },
+      { id: "slack", icon: "slack", title: "#reservations · Slack", url: "https://rld-resort.slack.com/archives/reservations", render: (el) => S.slack(el, slackModel) },
+      { id: "notion", icon: "notion", title: "Weekly reports · Notion", url: "https://www.notion.so/rld-resort/Weekly-reports", render: (el) => S.notion(el, notionModel) },
+      { id: "sheet", icon: "sheets", title: "RLD weekly KPIs · Sheets", url: "https://docs.google.com/spreadsheets/d/rld-weekly-kpis", render: (el) => S.sheets(el, sheetModel) },
+    ] },
+  });
+  const flow = S.n8n(D.el("flow"), { project: "RLD Resort", name: "Weekly inquiry report", nodes: NODES, edges: EDGES, runLabel: "Test workflow", onRun: () => run() });
+  D.show("flow", true); D.show("gmail", true);
+  document.getElementById("follow").addEventListener("change", (e) => { D.follow = e.target.checked; });
+  let busy = false;
+  let runs = 0;
+  async function run() {
+    if (busy) return;
+    busy = true; flow.busy(true); flow.reset(); flow.view("canvas"); harness.step(0); D.show("flow");
+    const t0 = performance.now();
+    await flow.step("cron", () => ({ output: [{ timestamp: today.toISOString(), "Day of week": "Monday", Hour: "07" }] }), 500);
+    flow.items("cron", "get", 1); harness.step(1);
+    const rows = leads.filter((l) => l.received >= prevStart && l.received < monday);
+    await flow.step("get", () => ({ input: [{ filter: `Received ≥ ${short(prevStart)}` }], output: rows.slice(0, 6).map((l) => ({ guest: l.guest, visit: l.visit, guests: l.guests, channel: l.channel, status: l.status, received: l.received.toISOString() })).concat(rows.length > 6 ? [{ "…": `${rows.length - 6} more items` }] : []) }), 750);
+    flow.items("get", "calc", rows.length); harness.step(2);
+    const k = compute();
+    await flow.step("calc", () => ({ input: [{ items: rows.length }], output: [{ week: k.week, inquiries: k.inquiries, prevInquiries: k.prevInquiries, change: `${k.change}%`, guests: k.guests, booked: k.booked, bookedRate: `${k.bookedRate}%`, replyMedianMins: k.replyMedian, perDay: k.perDay, byVisit: k.byVisit.map((x) => `${x.key}: ${x.n}`), openHot: k.openHot.length }] }), 800);
+    flow.items("calc", "chart", 1); flow.items("calc", "llm", 1);
+    await flow.step("chart", () => ({ input: [{ labels: k.dayLabels, data: [k.perDay, k.perDayPrev] }], output: [{ mimeType: "image/png", fileName: "inquiries-per-day.png" }] }), 650);
+    harness.step(3);
+    flow.state("model", "run");
+    const summary = summarise(k);
+    await flow.step("llm", () => ({ input: [{ numbers: `${k.inquiries} inquiries, ${k.change}% change, ${k.booked} booked…` }], output: [{ text: summary }] }), 1300);
+    flow.state("model", "ok"); flow.data("model", { input: { prompt: "Three plain sentences for the owner" }, output: { text: summary } });
+    flow.items("chart", "merge", 1); flow.items("llm", "merge", 1);
+    await flow.step("merge", () => ({ output: [{ summary: `${summary.slice(0, 60)}…`, chart: "inquiries-per-day.png" }] }), 400);
+    flow.items("merge", "html", 1); harness.step(4);
+    const html = reportHtml(k, summary);
+    await flow.step("html", () => ({ output: [{ html: `${html.slice(0, 120)}…` }] }), 500);
+    flow.items("html", "mail", 1); flow.items("html", "slack", 1);
+    runs += 1;
+    await flow.step("mail", () => { gmailModel.messages.push({ id: `rep${runs}`, folder: "Inbox", unread: true, from: "RLD Weekly Report (n8n)", fromEmail: "reports@rld-resort.app.n8n.cloud", subject: `Weekly inquiry report · ${k.week}`, snippet: `${k.inquiries} inquiries (${k.change >= 0 ? "+" : ""}${k.change}%) · ${k.booked} booked · ${k.guests} guests`, time: "7:00 AM", ts: Date.now(), color: "#0a3d5e", _new: true, html }); gmailModel._ui = { folder: "Inbox", open: `rep${runs}` }; gmailModel.messages.find((m) => m.id === `rep${runs}`).unread = false; D.touch("gmail"); return { input: [{ to: "owners" }], output: [{ labelIds: ["SENT"] }] }; }, 700);
+    await flow.step("slack", () => { slackModel.msgs.reservations.push({ app: true, icon: "n8n", name: "n8n", time: "7:00 AM", _new: true, html: `<p>📈 <b>Weekly report · ${esc(k.week)}</b></p><div class="sl-att" style="--c:#1d86c4"><div class="sl-fields"><div><b>Inquiries</b>${k.inquiries} (${k.change >= 0 ? "+" : ""}${k.change}%)</div><div><b>Booked</b>${k.booked} · ${k.bookedRate}%</div><div><b>Guests</b>${k.guests}</div><div><b>Median first reply</b>${k.replyMedian == null ? "—" : `${k.replyMedian} min`}</div></div><div class="sl-chart">${chartSvg(k, 520, 200)}</div><p>${esc(summary)}</p><div class="sl-ctx">Full report emailed to the owners · saved in Notion</div></div>` }); D.touch("slack"); return { output: [{ ok: true }] }; }, 650);
+    flow.items("mail", "page", 1); flow.items("slack", "sheet", 1);
+    await flow.step("page", () => { const pg = notionModel.pages.reports; pg.rows.unshift({ id: `nw${runs}`, title: `Week of ${k.week}${runs > 1 ? ` (run ${runs})` : ""}`, inquiries: k.inquiries, booked: k.booked, guests: k.guests, reply: k.replyMedian == null ? "—" : `${k.replyMedian} min`, html, _new: true }); notionModel._ui = { page: "reports", views: {}, peek: null }; D.touch("notion"); return { output: [{ url: "https://www.notion.so/rld-resort/weekly" }] }; }, 550);
+    await flow.step("sheet", () => { sheetModel.rows.push({ cells: [k.week, k.inquiries, k.booked, `${k.bookedRate}%`, k.guests, k.replyMedian == null ? "—" : k.replyMedian], _new: true }); D.touch("sheet"); return { output: [{ updatedRange: `Weekly!A${sheetModel.rows.length + 1}:F${sheetModel.rows.length + 1}` }] }; }, 550);
+    flow.addExecution({ title: `Weekly report · ${k.week}`, status: "Success", mode: "Schedule", time: `${short(today)}, 7:00 AM`, took: `${((performance.now() - t0) / 1000).toFixed(1)}s` });
+    harness.done();
+    busy = false; flow.busy(false);
+    D.show("gmail");
+    toast(`Report sent: ${k.inquiries} inquiries, ${k.booked} booked. Every number was calculated from the Notion rows.`, "ok", 3600);
+  }
+  document.getElementById("more").addEventListener("click", () => {
+    if (busy) return;
+    for (let i = 0; i < 5; i += 1) leads.push(makeLead(addDays(weekStart, int(0, 6)), { status: "New" }));
+    syncInq(); notionModel._ui = { page: "inq", views: {}, peek: null }; D.render("notion"); D.show("notion", true);
+    toast("5 new inquiries added to last week in Notion. Run the workflow again to see the report change.", "info", 3200);
+  });
+  document.getElementById("how").addEventListener("click", () => S.modal("How the weekly report works", `
+    <h3>The problem</h3><p>Owners want to know how the week went without opening five apps. Putting a report together by hand takes an hour, so it usually doesn't happen.</p>
+    <h3>What the workflow does</h3><ol><li><b>Every Monday at 7:00</b> a Schedule Trigger starts the workflow.</li><li><b>Notion:</b> it reads the last 14 days from the Inquiries database that the Inquiry Autopilot fills.</li><li><b>Code:</b> it splits the two weeks and works out inquiries, guests, bookings, the median first-reply time, the busiest day, and breakdowns by visit type and channel.</li><li><b>QuickChart and an LLM:</b> it draws the daily chart and asks the model for three plain sentences that use only those numbers.</li><li><b>Send and save:</b> the owners get the report by email, the team gets the highlights in Slack, the full report is saved in Notion, and a row is added to a Google Sheets KPI history.</li></ol>
+    <h3>Try it</h3><p>Press <b>Test workflow</b>. Then press <b>Add 5 inquiries to last week</b> and run it again: the totals, the chart and the "needs attention" list all change, because they're calculated from the rows.</p>`));
+  if (Kit.shot) run();
+})();
+</script>
+</body>
+</html>

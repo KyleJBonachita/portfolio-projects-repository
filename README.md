@@ -6,7 +6,7 @@ Tools I built on my own initiative at HCLTech Philippines to support NVIDIA's GR
 
 The directory is also featured in my portfolio's *Project Showcase* at https://kylejbonachita.github.io/#projects.
 
-A second section, **School & data projects**, holds my own work outside the job: my undergraduate and high school theses and two data-quality reviews of public datasets, each rebuilt as an interactive demo.
+A second section, **School & data projects**, holds my own work outside the job: my BS Computer Science and high school theses and two data-quality reviews of public datasets, each rebuilt as an interactive demo.
 
 ## Projects
 
@@ -39,7 +39,7 @@ These are my own projects, not NVIDIA or HCLTech tools.
 
 | Project | What it is | What the demo shows | Source |
 | --- | --- | --- | --- |
-| [Credit Card Anomaly Detection](https://kylejbonachita.github.io/portfolio-projects-repository/demos/credit-card-anomaly/) | My undergraduate thesis at Negros Oriental State University (2024): *Optimized OC-SVM Using Grid Search for Enhanced Credit Card Anomaly Detection* | A notebook you can re-run: a One-Class SVM that really trains in the browser on simulated transactions, an editable grid search with an F1 heatmap, the learned frontier and an alert threshold | Private |
+| [Credit Card Anomaly Detection](https://kylejbonachita.github.io/portfolio-projects-repository/demos/credit-card-anomaly/) | My BS Computer Science thesis at Negros Oriental State University (2024): *Optimized OC-SVM Using Grid Search for Enhanced Credit Card Anomaly Detection* | A notebook you can re-run: a One-Class SVM that really trains in the browser on simulated transactions, an editable grid search with an F1 heatmap, the learned frontier and an alert threshold | Private |
 | [RFID Attendance Management System](https://kylejbonachita.github.io/portfolio-projects-repository/demos/rfid-attendance/) | My high school thesis at Siquijor State College: a Java program, an Arduino and an RFID reader that recorded attendance in a central database, recreated from my past records | The gate display students see when they tap their ID (USB readers work too), and an office program styled like a Java desktop program: students, attendance logs, guardian texts and print-ready reports | Private |
 | [Hotel Booking Record Review](https://kylejbonachita.github.io/portfolio-projects-repository/demos/hotel-booking-review/) | A Python check of 36,275 public hotel bookings | A data-cleaning tool: run both checks over 36,275 rows, filter to the 115 flagged bookings (37 impossible arrival dates, 78 zero-night stays) and fix them with an undo history | [Public](https://github.com/KyleJBonachita/kylebonachita-va-portfolio/blob/main/scripts/hotel_qa.py) |
 | [Sales & Inventory Record Review](https://kylejbonachita.github.io/portfolio-projects-repository/demos/sales-inventory-review/) | A Python reconciliation of 128,975 order lines against a 9,271-row inventory list | A validation report: 15 checks with their real counts, why deleting repeated Order IDs would remove 8,597 real lines, and example rows to resolve | [Public](https://github.com/KyleJBonachita/kylebonachita-va-portfolio/blob/main/scripts/ecommerce_qa.py) |
@@ -51,11 +51,32 @@ These are my own projects, not NVIDIA or HCLTech tools.
   <a href="https://kylejbonachita.github.io/portfolio-projects-repository/demos/sales-inventory-review/"><img src="assets/shots/sales-inventory-review.webp" alt="Sales and Inventory Record Review demo: the validation report for the sales file" width="49%"></a>
 </p>
 
+## Automation systems
+
+Five automations with n8n, Make, Zapier, Notion, Trello and Airtable. Each demo shows the automation tool next to the apps it updates, and runs every step with sample data.
+
+| Project | What it is | What the demo shows | Built with |
+| --- | --- | --- | --- |
+| [RLD Resort Inquiry Autopilot](https://kylejbonachita.github.io/portfolio-projects-repository/demos/rld-inquiry-autopilot/) | An n8n workflow designed for my client RLD Resort's real reservation form | Submit an inquiry and watch the AI Agent sort it, a Notion lead and Trello card appear, the reply go out, events wait for approval in Slack, and the daily follow-up | n8n, AI Agent, Notion, Trello, Gmail, Slack |
+| [Social Media Client Onboarding Kit](https://kylejbonachita.github.io/portfolio-projects-repository/demos/smm-onboarding-kit/) | A Zapier kit for social media managers | One intake form creates the Drive folder, brand brief, Notion client page and Trello checklist, then sends the welcome email and kickoff invite | Zapier, Google Forms, Docs, Drive, Notion, Trello, Gmail, Calendar, Slack |
+| [B2B Client Billing Tracker](https://kylejbonachita.github.io/portfolio-projects-repository/demos/b2b-billing-tracker/) | An Airtable base with three Make scenarios for agencies with business clients | Monthly invoices as PDFs, a reminder router by days late, and payments marked from a webhook, with full or part payments | Make, Airtable, Google Docs, Gmail, Slack |
+| [Content Calendar Autopilot](https://kylejbonachita.github.io/portfolio-projects-repository/demos/content-calendar/) | A Notion content calendar with client approval and auto-publishing | Send a post for approval, approve it from the client's inbox, then watch it go live on the Facebook and Instagram replicas | Notion, Make, Gmail, Facebook, Instagram, Slack |
+| [RLD Resort Weekly Report](https://kylejbonachita.github.io/portfolio-projects-repository/demos/weekly-report/) | An n8n workflow that reports on RLD Resort's week of inquiries | A Monday email with numbers, a chart and a summary calculated from the Notion rows, plus Slack, Notion and Google Sheets copies | n8n, Notion, QuickChart, Gmail, Slack, Google Sheets |
+
+<p>
+  <a href="https://kylejbonachita.github.io/portfolio-projects-repository/demos/rld-inquiry-autopilot/"><img src="assets/shots/rld-inquiry-autopilot.webp" alt="RLD Resort Inquiry Autopilot: the n8n workflow waiting for approval in Slack" width="49%"></a>
+  <a href="https://kylejbonachita.github.io/portfolio-projects-repository/demos/smm-onboarding-kit/"><img src="assets/shots/smm-onboarding-kit.webp" alt="Social Media Client Onboarding Kit: the Zapier steps after a new client signs up" width="49%"></a>
+  <a href="https://kylejbonachita.github.io/portfolio-projects-repository/demos/b2b-billing-tracker/"><img src="assets/shots/b2b-billing-tracker.webp" alt="B2B Client Billing Tracker: the Make invoicing scenario and the Airtable base" width="49%"></a>
+  <a href="https://kylejbonachita.github.io/portfolio-projects-repository/demos/content-calendar/"><img src="assets/shots/content-calendar.webp" alt="Content Calendar Autopilot: the Make publishing scenario and the Notion calendar" width="49%"></a>
+  <a href="https://kylejbonachita.github.io/portfolio-projects-repository/demos/weekly-report/"><img src="assets/shots/weekly-report.webp" alt="RLD Resort Weekly Report: the n8n workflow and the Monday email" width="49%"></a>
+</p>
+
 ## About the demos
 
 - Each demo is a **recreation** of the original tool's interface and main workflow. They were written from scratch for this portfolio.
 - All names, emails, IDs, serial numbers, devices, floor layouts and numbers are **fictional sample data**. No NVIDIA or HCLTech source code, internal data, credentials or internal links are included.
 - In the two data-quality demos, the totals are the real results from my scripts on public datasets; the rows are synthetic stand-ins or invented examples. The thesis notebook uses the same method as the thesis; only its data are simulated samples, so the exact numbers differ. The RFID demo was recreated from my past records of the original system; its students, card numbers and phone numbers are fictional, and it isn't an official Siquijor State College system.
+- In the automation demos, the n8n, Make, Zapier, Notion, Trello, Airtable, Gmail and Slack screens are replicas drawn in the browser. The logic runs for real on sample data; nothing is sent to those services. RLD Resort's visit types, rooms and contact channels are its real public details; its guests are fictional.
 - Nothing is sent or saved. Reloading a demo resets it.
 - "Source" links go only to my own public repositories. The other tools live in private repositories.
 - NVIDIA, GR00T and HCLTech are trademarks of their owners. They are named only to describe where this work was done.
@@ -72,6 +93,7 @@ assets/shots/*.webp      1280×800 screenshots used by the directory
 assets/thumbs/*.webp     800×500 thumbnails used by the main portfolio's pop-up
 demos/<id>/index.html    One self-contained demo per project
 demos/shared/kit.*       Shared demo helpers: back-to-projects pill, toasts, CSV download, small SVG charts
+demos/shared/stack.*     Automation demos: the n8n, Make and Zapier editors and the apps they update
 scripts/                 Screenshot generator (Playwright Chromium)
 ```
 

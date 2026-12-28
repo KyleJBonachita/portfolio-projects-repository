@@ -109,7 +109,7 @@
 </style>
 </head>
 <body data-demo="credit-card-anomaly" data-app="Credit Card Anomaly Detection (notebook)"
-  data-about="A re-runnable notebook of my undergraduate thesis at Negros Oriental State University (2024). The method is the thesis method: scale the features, train a One-Class SVM and tune its settings with a grid search. Each cell shows the scikit-learn code; your browser runs an equivalent JavaScript version of the same ν-One-Class SVM formulation."
+  data-about="A re-runnable notebook of my BS Computer Science thesis at Negros Oriental State University (2024). The method is the thesis method: scale the features, train a One-Class SVM and tune its settings with a grid search. Each cell shows the scikit-learn code; your browser runs an equivalent JavaScript version of the same ν-One-Class SVM formulation."
   data-sample="Only the data are samples: simulated transactions, so the exact numbers differ from the thesis. Nothing is sent or saved.">
 
 <div class="lab">
@@ -401,7 +401,7 @@
   const need = (...names) => { for (const n of names) if (!(n in K)) throw new PyError("NameError", `name '${n}' is not defined`); };
   const NB = [
     { md: `# Optimized OC-SVM Using Grid Search for Enhanced Credit Card Anomaly Detection
-<span class="byline">Kyle Josef M. Bonachita · Undergraduate thesis · Negros Oriental State University · 2024</span>
+<span class="byline">Kyle Josef M. Bonachita · BS Computer Science thesis · Negros Oriental State University · 2024</span>
 
 A One-Class SVM learns the shape of normal spending and flags transactions that fall outside it. Its two settings, ν and γ, decide how many transactions get flagged, so this thesis tunes them with a grid search instead of guessing.
 

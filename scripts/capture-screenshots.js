@@ -24,12 +24,17 @@ const PREP = {
   "sales-inventory-review": [["wait", 600]],
   "credit-card-anomaly": [["wait", 2500], ["eval", "document.querySelector('.cell[data-i=\"15\"]').scrollIntoView({ block: 'start' })"], ["wait", 300]],
   "rfid-attendance": [["wait", 900]],
+  "rld-inquiry-autopilot": [["wait", 1800]],
+  "smm-onboarding-kit": [["wait", 1800]],
+  "b2b-billing-tracker": [["wait", 1800]],
+  "content-calendar": [["wait", 1800]],
+  "weekly-report": [["wait", 1800]],
 };
 
 function loadProjects() {
   const ctx = {};
   new Function("window", fs.readFileSync(path.join(ROOT, "data", "projects.js"), "utf8"))(ctx);
-  return [...ctx.PROJECTS, ...(ctx.MORE_PROJECTS || [])];
+  return [...ctx.PROJECTS, ...(ctx.MORE_PROJECTS || []), ...(ctx.AUTOMATION_PROJECTS || [])];
 }
 
 (async () => {
