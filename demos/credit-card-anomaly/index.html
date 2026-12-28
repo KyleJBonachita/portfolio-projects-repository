@@ -109,8 +109,8 @@
 </style>
 </head>
 <body data-demo="credit-card-anomaly" data-app="Credit Card Anomaly Detection (notebook)"
-  data-about="A re-runnable notebook of my undergraduate thesis at Negros Oriental State University (2024). Each cell shows the scikit-learn code for the step; your browser runs an equivalent JavaScript version, including a real ν-One-Class SVM solver."
-  data-sample="The transactions are simulated, so the numbers come from this simulation and not from the thesis results. Nothing is sent or saved.">
+  data-about="A re-runnable notebook of my undergraduate thesis at Negros Oriental State University (2024). The method is the thesis method: scale the features, train a One-Class SVM and tune its settings with a grid search. Each cell shows the scikit-learn code; your browser runs an equivalent JavaScript version of the same ν-One-Class SVM formulation."
+  data-sample="Only the data are samples: simulated transactions, so the exact numbers differ from the thesis. Nothing is sent or saved.">
 
 <div class="lab">
   <nav class="menubar" aria-label="Menu">
@@ -405,7 +405,7 @@
 
 A One-Class SVM learns the shape of normal spending and flags transactions that fall outside it. Its two settings, ν and γ, decide how many transactions get flagged, so this thesis tunes them with a grid search instead of guessing.
 
-> **About this notebook.** It's a browser re-run of the method, not the original notebook or data. Transactions are simulated with two readable features (amount and time of day) so the frontier can be drawn. Each cell shows the scikit-learn code; your browser runs an equivalent JavaScript version, including a ν-One-Class SVM solver. Numbers here come from the simulation, not from the thesis.` },
+> **About this notebook.** The method is the one from my thesis: scale the transaction features, train a One-Class SVM and tune its settings with a grid search. The solver uses the standard ν-One-Class SVM formulation, the same one scikit-learn's \`OneClassSVM\` implements. Each cell shows the scikit-learn code while your browser runs an equivalent JavaScript version. Only the data are samples: simulated transactions with two readable features (amount and time of day) so the frontier can be drawn, which is why the exact numbers differ from the thesis.` },
     { code: `import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt

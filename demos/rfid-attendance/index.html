@@ -11,7 +11,7 @@
   :root {
     --ui: "Segoe UI", Tahoma, system-ui, sans-serif; --mono: Consolas, "Courier New", monospace;
     --sw-bg: #f2f2f2; --sw-panel: #fff; --sw-line: #c4c4c4; --sw-line2: #e1e1e1; --sw-ink: #1d1d1d; --sw-muted: #6e6e6e; --sw-sel: #2675bf; --sw-focus: #89b0d4;
-    --gate: #0e4a2f; --gate2: #13603d; --gold: #e2b33c;
+    --gate: #141414; --gate2: #262626; --gold: #f5c400; --gold2: #ffd83d;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; }
@@ -40,13 +40,13 @@
   /* Gate display */
   .gatewrap { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 14px; padding: 14px; }
   .gate { display: grid; grid-template-rows: auto 1fr auto auto; min-height: calc(100vh - 66px); overflow: hidden; background: #e8ebee; border: 1px solid #9aa3ad; box-shadow: 0 6px 18px rgba(0, 0, 0, .18); }
-  .g-head { display: flex; align-items: center; gap: 16px; padding: 12px 20px; color: #fff; background: linear-gradient(#13603d, #0e4a2f); border-bottom: 4px solid var(--gold); }
-  .seal { display: grid; place-items: center; flex: none; width: 58px; height: 58px; font: 700 15px Georgia, "Times New Roman", serif; color: var(--gate); background: #fff; border: 3px solid var(--gold); border-radius: 50%; }
+  .g-head { display: flex; align-items: center; gap: 16px; padding: 12px 20px; color: #fff; background: linear-gradient(#262626, #141414); border-bottom: 5px solid var(--gold); }
+  .seal { display: grid; place-items: center; flex: none; width: 58px; height: 58px; font: 900 16px/1 "Arial Black", "Segoe UI", sans-serif; letter-spacing: .02em; color: #141414; background: var(--gold); border: 3px solid #141414; border-radius: 50%; box-shadow: 0 0 0 2px var(--gold); }
   .g-head h1 { margin: 0; font: 700 25px/1.1 Georgia, "Times New Roman", serif; letter-spacing: .04em; }
-  .g-head p { margin: 3px 0 0; font-size: 13px; color: #cfe3d6; letter-spacing: .02em; }
+  .g-head p { margin: 3px 0 0; font-size: 13px; color: var(--gold2); letter-spacing: .02em; }
   .g-clock { margin-left: auto; text-align: right; }
   .g-clock b { display: block; font: 700 38px/1 Tahoma, Verdana, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
-  .g-clock span { font-size: 13.5px; color: #cfe3d6; }
+  .g-clock span { font-size: 13.5px; color: #e0e0e0; }
   .g-body { display: grid; grid-template-columns: 230px minmax(0, 1fr); align-items: start; gap: 18px; padding: 18px 20px 12px; }
   .photo { display: grid; grid-template-rows: auto auto; align-content: start; gap: 8px; }
   .photo .pic { position: relative; width: 100%; aspect-ratio: 3 / 4; background: #cfd6dd; border: 1px solid #8f99a3; box-shadow: inset 0 0 0 4px #fff; }
@@ -65,13 +65,13 @@
   .banner.flash { animation: flash .6s ease; }
   @keyframes flash { 0% { filter: brightness(1.5); } 100% { filter: none; } }
   .logs { background: #fff; border: 1px solid #b8c0c8; }
-  .logs h2 { margin: 0; padding: 6px 12px; font-size: 12px; font-weight: 700; color: #fff; letter-spacing: .06em; background: #4b5560; }
+  .logs h2 { margin: 0; padding: 6px 12px; font-size: 12px; font-weight: 700; color: var(--gold); letter-spacing: .06em; background: #1f1f1f; }
   .logs table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
   .logs td { padding: 5px 12px; border-bottom: 1px solid #e6e9ec; white-space: nowrap; }
   .logs td.t { width: 110px; font-family: Tahoma, Verdana, sans-serif; font-variant-numeric: tabular-nums; }
   .logs td.k { width: 120px; font-weight: 700; }
   .logs .in { color: #1f7a3d; } .logs .late { color: #c46a07; } .logs .outk { color: #1f5f9e; }
-  .g-foot { overflow: hidden; padding: 7px 0; font-size: 14px; color: #fff; white-space: nowrap; background: var(--gate); }
+  .g-foot { overflow: hidden; padding: 7px 0; font-size: 14px; font-weight: 600; color: #141414; white-space: nowrap; background: var(--gold); }
   .g-foot span { display: inline-block; padding-left: 100%; animation: marquee 26s linear infinite; }
   @keyframes marquee { to { transform: translateX(-100%); } }
   .g-stats { display: flex; gap: 0; background: #fff; border-top: 1px solid #b8c0c8; }
@@ -100,7 +100,7 @@
   .officewrap { padding: 16px; }
   .window { max-width: 1240px; margin: 0 auto; background: var(--sw-bg); border: 1px solid #8a8a8a; box-shadow: 0 10px 30px rgba(0, 0, 0, .25); }
   .titlebar { display: flex; align-items: center; gap: 8px; height: 30px; padding-left: 8px; font-size: 12px; background: #fff; border-bottom: 1px solid #d9d9d9; }
-  .titlebar .ico { display: grid; place-items: center; width: 16px; height: 16px; font: 700 8px var(--ui); color: #fff; background: var(--gate); border-radius: 2px; }
+  .titlebar .ico { display: grid; place-items: center; width: 16px; height: 16px; font: 900 7px var(--ui); color: #141414; background: var(--gold); border: 1px solid #141414; border-radius: 50%; }
   .titlebar .ctl { display: flex; margin-left: auto; }
   .titlebar .ctl span { display: grid; place-items: center; width: 44px; height: 30px; font-size: 13px; color: #444; }
   .titlebar .ctl span:last-child:hover { color: #fff; background: #e81123; }
@@ -155,7 +155,7 @@
   .viewer { max-height: 640px; overflow: auto; padding: 16px; background: #8c8c8c; border: 1px solid var(--sw-line); }
   .page { width: 100%; max-width: 760px; min-height: 520px; margin: 0 auto; padding: 34px 40px; color: #000; background: #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, .4); }
   .page .ph { display: flex; align-items: center; gap: 14px; padding-bottom: 10px; border-bottom: 2px solid #000; }
-  .page .ph .seal { width: 46px; height: 46px; font-size: 12px; border-width: 2px; }
+  .page .ph .seal { width: 46px; height: 46px; font-size: 12px; border-width: 2px; box-shadow: none; }
   .page .ph b { display: block; font: 700 16px Georgia, "Times New Roman", serif; letter-spacing: .03em; }
   .page .ph small { font-size: 11px; }
   .page h4 { margin: 14px 0 2px; font: 700 14px Georgia, serif; text-align: center; text-transform: uppercase; }
@@ -219,7 +219,7 @@
 </style>
 </head>
 <body data-demo="rfid-attendance" data-app="RFID Attendance Monitoring System"
-  data-about="My high school thesis at Siquijor State College was an RFID attendance system: students tapped their ID cards at the gate and every time-in and time-out was recorded centrally. The original files are lost, so I rebuilt it: the gate display and the office program."
+  data-about="My high school thesis at Siquijor State College: a Java program connected to an Arduino and an RFID reader that recorded every student's time-in and time-out in a central database. The original files are lost, so I recreated it here from my past records of the system."
   data-sample="Every student, LRN, card number and phone number here is fictional, and this isn't an official Siquijor State College system. Nothing is sent or saved; reloading resets it.">
 
 <div class="harness" role="toolbar" aria-label="Demo controls">
@@ -692,7 +692,7 @@
     attendance: [["Manual Entry…", "Ctrl+M", () => action("manual")], ["Mark Absentees Now", "", () => action("absent")], null, ["Today", "", () => { tab = "today"; selectTab(); }], ["Attendance Log", "", () => { tab = "log"; selectTab(); }]],
     reports: [["Daily Attendance Report", "", () => { f.report = "daily"; tab = "reports"; selectTab(); }], ["20-Day Summary by Section", "", () => { f.report = "summary"; tab = "reports"; selectTab(); }], ["Students with 3+ Absences", "", () => { f.report = "absences"; tab = "reports"; selectTab(); }]],
     tools: [["SMS Outbox", "", () => { tab = "sms"; selectTab(); }], ["Audit Log", "", () => { tab = "audit"; selectTab(); }], null, ["Settings…", "", () => { tab = "settings"; selectTab(); }]],
-    help: [["About", "", () => dialog("About", '<p style="margin:0 0 8px"><b>SSC Attendance Monitoring System 2.0</b></p><p style="margin:0 0 8px">A rebuild of my high school thesis at Siquijor State College. The original used an RFID reader and an Arduino feeding a central database; those files were lost, so this version recreates it in the browser.</p><p style="margin:0;color:var(--sw-muted)">All students, LRNs, card numbers and phone numbers are fictional. Not an official Siquijor State College system.</p>', [{ label: "OK", def: true }])]],
+    help: [["About", "", () => dialog("About", '<p style="margin:0 0 8px"><b>SSC Attendance Monitoring System 2.0</b></p><p style="margin:0 0 8px">My high school thesis at Siquijor State College, recreated from my past records of the system after the original files were lost.</p><p style="margin:0 0 8px"><b>How it worked:</b> an Arduino read each ID card through an RFID reader and sent the card number over USB to a Java program. The program matched the card to a registered student, saved a timestamped time-in or time-out in a central database, and let the office review the records.</p><p style="margin:0 0 8px"><b>What it was for:</b> replacing the handwritten attendance sheet with records the office could pull up at any time.</p><p style="margin:0;color:var(--sw-muted)">All students, LRNs, card numbers and phone numbers are fictional. Not an official Siquijor State College system.</p>', [{ label: "OK", def: true }])]],
   };
   function selectTab() { $$("#tabs button").forEach((x) => x.setAttribute("aria-selected", String(x.dataset.tab === tab))); selRow = null; renderTab(); }
   const popup = $("#popup");
